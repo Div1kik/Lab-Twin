@@ -141,22 +141,43 @@ export class LabRenderer {
     this.cam.zoom = 1.0;
   }
 
-  _isShearPc(eq) {
-    return eq.id === 'shear_pc' || (eq.name && eq.name.toLowerCase().includes('пк сдвига'));
+  _shouldSkip(eq) {
+    if (!eq) return true;
+    if (eq.id === 'shear_pc' || (eq.name && eq.name.toLowerCase().includes('пк сдвига'))) return true;
+    if (eq.id === 'tooling_rack' || (eq.name && eq.name.toLowerCase().includes('стеллаж оснастки'))) return true;
+    return false;
   }
 
-  // Place shear device vertically along the partition wall in the blue-marked spot
-  _placeShearByWall(equipmentList) {
-    const shear = equipmentList.find((e) => e.id === 'shear_device');
-    if (shear) {
-      shear.x = 228;
-      shear.y = 264;
-      shear.w = 64;
-      shear.h = 98;
+  // Apply user layout adjustments: larger shear unit by wall, ~30% smaller Vp/Vs bench, shift right side left to wall
+  _applyLayoutAdjustments(equipmentList) {
+    const rightIds = new Set([
+      'txt_stand',
+      'txt_oil',
+      'photo_zone',
+      'rack_right',
+      'russian_press',
+      'chinese_press',
+      'chinese_pc'
+    ]);
+
+    for (const eq of equipmentList) {
+      if (this._shouldSkip(eq)) continue;
+
+      if (eq.id === 'shear_device') {
+        eq.x = 224;
+        eq.y = 256;
+        eq.w = 72;
+        eq.h = 112;
+      } else if (eq.id === 'vp_vs_stand') {
+        eq.w = Math.round((eq.w || 88) * 0.7);
+        eq.h = Math.round((eq.h || 54) * 0.7);
+      } else if (rightIds.has(eq.id) && !eq._shiftedLeft) {
+        eq.x = Math.max(580, eq.x - 42);
+        eq._shiftedLeft = true;
+      }
     }
   }
 
-  // Wall-mounted monitor next to the partition wall without any label
   _drawWallMonitor(ctx, wallX, yCenter) {
     ctx.save();
     ctx.fillStyle = '#475569';
@@ -170,7 +191,7 @@ export class LabRenderer {
 
   render(room, equipmentList, staffList, hoveredItem) {
     this.t += 0.04;
-    this._placeShearByWall(equipmentList);
+    this._applyLayoutAdjustments(equipmentList);
 
     const ctx = this.ctx;
     const { width, height } = this.canvas;
@@ -251,6 +272,7 @@ export class LabRenderer {
     }
 
     for (const z of room.zones || []) {
+      if (z.label && z.label.toLowerCase().includes('сверлильные станки / склад')) continue;
       ctx.save();
       ctx.beginPath(); ctx.rect(z.x, z.y, z.w, z.h); ctx.clip();
       ctx.fillStyle = 'rgba(51, 65, 85, 0.22)';
@@ -277,11 +299,22 @@ export class LabRenderer {
       ctx.beginPath(); ctx.moveTo(w.x1, w.y1); ctx.lineTo(w.x2, w.y2); ctx.stroke();
     }
 
-    // Wall-mounted monitor near shear unit without any text label
+    // Blue-marked partition wall line on right side of press_hall
+    if (room.id === 'press_hall') {
+      const wallRightX = 724;
+      ctx.strokeStyle = 'rgba(15, 23, 42, 0.24)';
+      ctx.lineWidth = 10;
+      ctx.beginPath(); ctx.moveTo(wallRightX + 3, padTop + 3); ctx.lineTo(wallRightX + 3, padTop + floorH - 3); ctx.stroke();
+      ctx.strokeStyle = '#334155';
+      ctx.lineWidth = 7;
+      ctx.beginPath(); ctx.moveTo(wallRightX, padTop); ctx.lineTo(wallRightX, padTop + floorH); ctx.stroke();
+    }
+
+    // Wall-mounted monitor near shear unit without any label
     if (equipmentList.some((e) => e.id === 'shear_device')) {
       const partWall = (room.walls || []).find((w) => Math.abs(w.x1 - w.x2) < 12 && w.x1 > 150 && w.x1 < 300);
       const wallX = partWall ? partWall.x1 : 216;
-      this._drawWallMonitor(ctx, wallX, 312);
+      this._drawWallMonitor(ctx, wallX, 310);
     }
 
     if (room.stairs) {
@@ -316,7 +349,7 @@ export class LabRenderer {
 
     const drawables = [];
     for (const eq of equipmentList) {
-      if (this._isShearPc(eq)) continue;
+      if (this._shouldSkip(eq)) continue;
       drawables.push({ kind: 'eq', ySort: eq.y + eq.h, data: eq });
     }
     for (const npc of staffList) drawables.push({ kind: 'npc', ySort: npc.y + 12, data: npc });
@@ -324,7 +357,7 @@ export class LabRenderer {
 
     for (const item of drawables) {
       const isHovered = hoveredItem && hoveredItem.id === item.data.id;
-      if (item.kind === 'eq') this.drawLabRig25D(ctx, item.data, isHovered);
+      if (item.kind === 'eq') this.drawSketched25DMachine(ctx, item.data, isHovered);
       else this.drawAvatar(ctx, item.data, isHovered);
     }
 
@@ -382,163 +415,152 @@ export class LabRenderer {
     ctx.fillText(hudText, 19, height - 14);
   }
 
-  drawLabRig25D(ctx, eq, isHovered) {
+  // Sketched 2.5D equipment silhouettes without dark/gray square cards
+  drawSketched25DMachine(ctx, eq, isHovered) {
     ctx.save();
     const { x, y, w, h } = eq;
     const cx = x + w * 0.5;
-    const cy = y + h * 0.44;
-    const lip = 8;
+    const cy = y + h * 0.43;
 
     if (isHovered) {
       ctx.shadowColor = '#38bdf8';
       ctx.shadowBlur = 14;
     }
 
-    ctx.fillStyle = 'rgba(15, 23, 42, 0.25)';
-    this.roundRect(ctx, x + 4, y + 5, w, h, 7, true, false);
+    // Floor shadow
+    ctx.fillStyle = 'rgba(15, 23, 42, 0.24)';
+    ctx.beginPath();
+    ctx.ellipse(cx + 4, cy + h * 0.34, Math.min(w * 0.45, 44), 8, 0, 0, Math.PI * 2);
+    ctx.fill();
 
     if (eq.id === 'shear_device') {
-      // ASIS Pro shear stand vertical along wall: blue base, chrome columns, actuator & carriage
+      // Larger ASIS Pro shear stand vertical along wall
       ctx.fillStyle = '#1d4ed8';
-      this.roundRect(ctx, x + 4, y + h - lip, w - 8, lip, 4, true, false);
+      this.roundRect(ctx, x + 4, y + h - 12, w - 8, 10, 4, true, false);
       ctx.fillStyle = '#e2e8f0';
-      this.roundRect(ctx, x + 6, y + 4, w - 12, h - lip - 2, 5, true, true);
-
-      // Twin chrome guide columns
+      this.roundRect(ctx, x + 6, y + 4, w - 12, h - 14, 5, true, true);
       ctx.fillStyle = '#cbd5e1';
-      ctx.fillRect(x + 12, y + 10, 4, h - 24);
-      ctx.fillRect(x + w - 16, y + 10, 4, h - 24);
-
-      // Upper actuator & crossbeam
+      ctx.fillRect(x + 14, y + 12, 4, h - 30);
+      ctx.fillRect(x + w - 18, y + 12, 4, h - 30);
       ctx.fillStyle = '#1d4ed8';
-      ctx.fillRect(x + 10, y + 8, w - 20, 7);
+      ctx.fillRect(x + 10, y + 10, w - 20, 8);
       ctx.fillStyle = '#94a3b8';
-      ctx.fillRect(cx - 5, y + 15, 10, 14);
-
-      // Shear specimen carriage
+      ctx.fillRect(cx - 6, y + 18, 12, 18);
       ctx.fillStyle = '#f8fafc';
-      this.roundRect(ctx, cx - 12, cy + 2, 24, 14, 3, true, true);
+      this.roundRect(ctx, cx - 14, cy + 4, 28, 16, 3, true, true);
       ctx.fillStyle = '#0284c7';
-      ctx.fillRect(cx - 6, cy + 5, 12, 8);
+      ctx.fillRect(cx - 7, cy + 7, 14, 10);
     } else if (eq.id === 'italian_press') {
-      // Matest press + Servo Plus console
-      const mainW = Math.max(54, w * 0.68);
+      // Matest blue-frame press with twin columns, cylinder & Servo Plus console on right
+      const mainW = Math.max(54, w * 0.66);
       ctx.fillStyle = '#1e3a8a';
-      this.roundRect(ctx, x + 2, y + h - lip, mainW, lip, 4, true, false);
+      this.roundRect(ctx, x + 4, y + h - 12, mainW, 9, 3, true, false);
+      ctx.fillRect(x + 8, y + 6, 6, h - 16);
+      ctx.fillRect(x + mainW - 10, y + 6, 6, h - 16);
+      this.roundRect(ctx, x + 4, y + 4, mainW, 9, 3, true, false);
       ctx.fillStyle = '#cbd5e1';
-      this.roundRect(ctx, x + 2, y + 2, mainW, h - lip, 5, true, true);
-      ctx.fillStyle = '#1e3a8a';
-      ctx.fillRect(x + 2, y + 2, mainW, 7);
-      ctx.fillRect(x + 6, y + 9, 5, h - lip - 12);
-      ctx.fillRect(x + mainW - 9, y + 9, 5, h - lip - 12);
+      ctx.fillRect(x + 14, y + 13, mainW - 22, h - 25);
       ctx.fillStyle = '#475569';
-      ctx.fillRect(x + mainW * 0.5 - 5, cy - 5, 12, 12);
+      this.roundRect(ctx, x + mainW * 0.5 - 5, cy - 5, 12, 13, 2, true, false);
 
       const consX = x + mainW + 6;
       const consW = Math.max(16, w - mainW - 8);
       ctx.fillStyle = '#e2e8f0';
-      this.roundRect(ctx, consX, y + 5, consW, h - 10, 4, true, true);
+      this.roundRect(ctx, consX, y + 6, consW, h - 12, 4, true, true);
       ctx.fillStyle = '#1e3a8a';
-      ctx.fillRect(consX + 3, y + 8, consW - 6, 8);
+      ctx.fillRect(consX + 3, y + 9, consW - 6, 8);
       ctx.fillStyle = '#facc15';
-      ctx.fillRect(consX + 3, y + h - 14, consW - 6, 3);
+      ctx.fillRect(consX + 3, y + h - 15, consW - 6, 3);
     } else if (eq.id === 'russian_press') {
-      // Zippa 4-column press + hydraulic cabinet
-      const mainW = Math.max(54, w * 0.68);
+      // Four-column Zippa steel press + side hydraulic cabinet
+      const mainW = Math.max(54, w * 0.66);
       ctx.fillStyle = '#334155';
-      this.roundRect(ctx, x + 2, y + h - lip, mainW, lip, 4, true, false);
-      ctx.fillStyle = '#94a3b8';
-      this.roundRect(ctx, x + 2, y + 2, mainW, h - lip, 5, true, true);
-      ctx.fillStyle = '#475569';
-      ctx.fillRect(x + 2, y + 2, mainW, 7);
+      this.roundRect(ctx, x + 4, y + h - 12, mainW, 9, 3, true, false);
+      ctx.fillStyle = '#64748b';
+      this.roundRect(ctx, x + 6, y + 4, mainW - 4, 8, 3, true, false);
       ctx.fillStyle = '#cbd5e1';
-      ctx.fillRect(x + 7, y + 9, 4, h - lip - 12);
-      ctx.fillRect(x + mainW - 9, y + 9, 4, h - lip - 12);
-      ctx.fillStyle = '#1e293b';
-      ctx.fillRect(x + mainW * 0.5 - 5, cy - 5, 12, 12);
+      ctx.fillRect(x + 10, y + 12, 4, h - 24);
+      ctx.fillRect(x + mainW - 10, y + 12, 4, h - 24);
+      ctx.fillStyle = '#475569';
+      this.roundRect(ctx, x + mainW * 0.5 - 6, cy - 5, 13, 13, 2, true, false);
 
       const cabX = x + mainW + 6;
       const cabW = Math.max(16, w - mainW - 8);
-      ctx.fillStyle = '#64748b';
-      this.roundRect(ctx, cabX, y + 6, cabW, h - 11, 4, true, true);
+      ctx.fillStyle = '#94a3b8';
+      this.roundRect(ctx, cabX, y + 7, cabW, h - 13, 4, true, true);
     } else if (eq.id === 'chinese_press') {
-      // Tension press near exit
+      // Tension press near exit with green tray, load frame & split grip
       ctx.fillStyle = '#15803d';
-      this.roundRect(ctx, x + 2, y + h - lip, w - 4, lip, 4, true, false);
-      ctx.fillStyle = '#e7decb';
-      this.roundRect(ctx, x + 2, y + 2, w - 4, h - lip, 5, true, true);
-      ctx.fillStyle = '#16a34a';
-      ctx.fillRect(x + 8, y + 6, w - 16, 5);
-      ctx.fillStyle = '#64748b';
-      ctx.fillRect(cx - 3, y + 11, 6, h - lip - 14);
+      this.roundRect(ctx, x + 6, y + h - 11, w - 12, 8, 3, true, false);
       ctx.fillStyle = '#cbd5e1';
-      this.roundRect(ctx, cx - 11, cy - 6, 22, 12, 2, true, true);
+      ctx.fillRect(x + 12, y + 6, w - 24, 6);
+      ctx.fillStyle = '#64748b';
+      ctx.fillRect(cx - 3, y + 12, 6, h - 23);
+      ctx.fillStyle = '#e7decb';
+      this.roundRect(ctx, cx - 12, cy - 6, 24, 13, 3, true, true);
       ctx.fillStyle = '#ef4444';
       ctx.beginPath(); ctx.arc(cx, cy, 4, 0, Math.PI * 2); ctx.fill();
     } else if (eq.id === 'txt_stand' || eq.id === 'deform_press') {
+      // Triaxial / deformation stand with legs/frame & green accents
       ctx.fillStyle = '#15803d';
-      this.roundRect(ctx, x + 2, y + h - lip, w - 4, lip, 4, true, false);
+      ctx.fillRect(x + 10, y + h - 12, 5, 9);
+      ctx.fillRect(x + w - 15, y + h - 12, 5, 9);
       ctx.fillStyle = '#e7decb';
-      this.roundRect(ctx, x + 2, y + 2, w - 4, h - lip, 5, true, true);
-      ctx.strokeStyle = '#16a34a'; ctx.lineWidth = 3;
-      ctx.beginPath();
-      ctx.moveTo(x + 14, y + 8); ctx.lineTo(x + 14, y + h - lip - 4);
-      ctx.moveTo(x + w - 14, y + 8); ctx.lineTo(x + w - 14, y + h - lip - 4);
-      ctx.stroke();
+      this.roundRect(ctx, x + 8, y + 5, w - 16, h - 16, 4, true, true);
       ctx.fillStyle = '#16a34a';
-      this.roundRect(ctx, cx - 7, cy - 6, 14, 12, 2, true, false);
+      this.roundRect(ctx, cx - 7, cy - 6, 14, 13, 2, true, false);
     } else if (eq.id === 'vp_vs_stand') {
-      ctx.fillStyle = '#475569';
-      this.roundRect(ctx, x + 2, y + h - lip, w - 4, lip, 4, true, false);
-      ctx.fillStyle = '#e2e8f0';
-      this.roundRect(ctx, x + 2, y + 2, w - 4, h - lip, 5, true, true);
+      // Smaller table (~30%) with compact ultrasonic unit, two probes & specimen
+      ctx.fillStyle = '#64748b';
+      ctx.fillRect(x + 5, y + h - 8, 4, 6);
+      ctx.fillRect(x + w - 9, y + h - 8, 4, 6);
+      ctx.fillStyle = '#cbd5e1';
+      this.roundRect(ctx, x + 3, y + 4, w - 6, h - 11, 3, true, true);
       ctx.fillStyle = '#0284c7';
-      ctx.fillRect(x + 10, cy - 7, 9, 14);
-      ctx.fillRect(x + w - 19, cy - 7, 9, 14);
-      ctx.fillStyle = '#475569';
-      ctx.fillRect(cx - 7, cy - 5, 14, 10);
+      ctx.fillRect(x + 7, cy - 4, 6, 8);
+      ctx.fillRect(x + w - 13, cy - 4, 6, 8);
+      ctx.fillStyle = '#334155';
+      ctx.fillRect(cx - 4, cy - 3, 8, 6);
     } else if (eq.id.includes('drill')) {
       ctx.fillStyle = '#334155';
-      this.roundRect(ctx, x + 4, y + h - lip, w - 8, lip, 4, true, false);
-      ctx.fillStyle = '#cbd5e1';
-      this.roundRect(ctx, x + 4, y + 2, w - 8, h - lip, 5, true, true);
-      ctx.strokeStyle = '#0284c7'; ctx.lineWidth = 3.5;
-      ctx.beginPath(); ctx.moveTo(x + 18, y + 8); ctx.lineTo(x + 18, y + h - lip - 4); ctx.stroke();
+      this.roundRect(ctx, cx - 18, cy + 7, 36, 7, 3, true, false);
+      ctx.fillStyle = '#0284c7';
+      ctx.fillRect(cx - 12, cy - 14, 6, 22);
+      this.roundRect(ctx, cx - 16, cy - 16, 30, 8, 3, true, false);
       ctx.fillStyle = '#38bdf8';
       ctx.beginPath(); ctx.ellipse(cx + 5, cy + 2, 12, 5.5, 0, 0, Math.PI * 2); ctx.fill();
     } else if (eq.id.includes('table') || eq.id.includes('rack')) {
-      ctx.fillStyle = '#64748b';
-      this.roundRect(ctx, x + 2, y + h - lip, w - 4, lip, 4, true, false);
-      ctx.fillStyle = '#d1d5db';
-      this.roundRect(ctx, x + 2, y + 2, w - 4, h - lip, 5, true, true);
-      ctx.fillStyle = '#334155';
-      for (let rx = x + 16; rx < x + w - 14; rx += 22) {
-        ctx.beginPath(); ctx.arc(rx, cy - 3, 4.2, 0, Math.PI * 2); ctx.fill();
-        ctx.beginPath(); ctx.arc(rx, cy + 6, 4.2, 0, Math.PI * 2); ctx.fill();
+      // Core cylinders on bench/rack without gray card
+      ctx.fillStyle = '#475569';
+      for (let i = -2; i <= 2; i++) {
+        ctx.beginPath(); ctx.ellipse(cx + i * 15, cy - 3, 4.5, 7, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.ellipse(cx + i * 15, cy + 7, 4.5, 7, 0, 0, Math.PI * 2); ctx.fill();
       }
     } else {
+      // Compact side unit / oil station / PC with legs
       ctx.fillStyle = '#475569';
-      this.roundRect(ctx, x + 2, y + h - lip, w - 4, lip, 4, true, false);
+      ctx.fillRect(x + 10, y + h - 10, 4, 7);
+      ctx.fillRect(x + w - 14, y + h - 10, 4, 7);
       ctx.fillStyle = '#cbd5e1';
-      this.roundRect(ctx, x + 2, y + 2, w - 4, h - lip, 5, true, true);
-      ctx.fillStyle = '#1e293b';
-      this.roundRect(ctx, x + 8, y + 7, w - 16, Math.max(8, h - lip - 14), 3, true, false);
+      this.roundRect(ctx, x + 7, y + 5, w - 14, h - 14, 4, true, true);
+      ctx.fillStyle = '#0284c7';
+      ctx.fillRect(x + 11, y + 9, Math.max(6, w - 22), Math.max(5, h - 22));
     }
 
     ctx.shadowBlur = 0;
 
     if (eq.interactive) {
       ctx.fillStyle = '#0f172a';
-      ctx.beginPath(); ctx.arc(x + w - 11, y + 11, 7, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = '#38bdf8'; ctx.font = 'bold 8.5px sans-serif'; ctx.textAlign = 'center';
-      ctx.fillText('\u25b6', x + w - 10.5, y + 13.8);
+      ctx.beginPath(); ctx.arc(x + w - 10, y + 10, 6.5, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#38bdf8'; ctx.font = 'bold 8px sans-serif'; ctx.textAlign = 'center';
+      ctx.fillText('\u25b6', x + w - 9.5, y + 12.6);
     }
 
     ctx.font = eq.interactive ? 'bold 10.5px sans-serif' : '9.5px sans-serif';
     const tw = ctx.measureText(eq.name).width + 10;
     const lx = cx;
-    const ly = y + h - 8;
-    ctx.fillStyle = 'rgba(15, 23, 42, 0.86)';
+    const ly = y + h - 7;
+    ctx.fillStyle = 'rgba(15, 23, 42, 0.88)';
     this.roundRect(ctx, lx - tw * 0.5, ly - 7.5, tw, 14, 4, true, false);
     ctx.fillStyle = isHovered ? '#38bdf8' : '#f8fafc';
     ctx.textAlign = 'center';
