@@ -13,6 +13,91 @@ let currentFloorId = 'basement';
 let currentRoomId = 'press_hall';
 let hoveredItem = null;
 
+// ==================== VISUAL LAYOUT EDITOR STATE ====================
+let editMode = false;
+let selectedEq = null;
+let dragAction = null; // 'move' | 'resize'
+let dragOffset = { x: 0, y: 0 };
+const SNAP = 4;
+
+const editorBar = document.createElement('div');
+editorBar.style.cssText = 'position:fixed;bottom:52px;left:50%;transform:translateX(-50%);z-index:900;background:rgba(15,23,42,0.95);border:1px solid #38bdf8;border-radius:10px;padding:8px 14px;display:flex;gap:8px;align-items:center;font-family:sans-serif;font-size:12px;color:#f8fafc;box-shadow:0 8px 24px rgba(0,0,0,0.45);';
+editorBar.innerHTML = `
+  <button id="edToggle" style="background:#0284c7;color:#fff;border:none;border-radius:6px;padding:6px 10px;font-weight:700;cursor:pointer;">🛠 Редактор: ВЫКЛ</button>
+  <span id="edInfo" style="color:#94a3b8;display:none;">Кликни прибор · Тяни · Угол = размер</span>
+  <button id="edRotate" style="display:none;background:#334155;color:#fff;border:1px solid #475569;border-radius:6px;padding:6px 10px;cursor:pointer;">↻ Повернуть (90°)</button>
+  <button id="edExport" style="display:none;background:#16a34a;color:#fff;border:none;border-radius:6px;padding:6px 10px;font-weight:700;cursor:pointer;">📋 Скопировать координаты</button>
+`;
+document.body.appendChild(editorBar);
+
+const edToggle = editorBar.querySelector('#edToggle');
+const edInfo = editorBar.querySelector('#edInfo');
+const edRotate = editorBar.querySelector('#edRotate');
+const edExport = editorBar.querySelector('#edExport');
+
+function toggleEditMode(force) {
+  editMode = typeof force === 'boolean' ? force : !editMode;
+  renderer.editMode = editMode;
+  if (!editMode) {
+    selectedEq = null;
+    renderer.selectedId = null;
+  }
+  edToggle.textContent = editMode ? '🛠 Редактор: ВКЛ' : '🛠 Редактор: ВЫКЛ';
+  edToggle.style.background = editMode ? '#f59e0b' : '#0284c7';
+  edToggle.style.color = editMode ? '#0f172a' : '#fff';
+  edInfo.style.display = editMode ? 'inline' : 'none';
+  edRotate.style.display = editMode ? 'inline-block' : 'none';
+  edExport.style.display = editMode ? 'inline-block' : 'none';
+}
+
+edToggle.onclick = () => toggleEditMode();
+
+window.addEventListener('keydown', (e) => {
+  if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')) return;
+  if (e.key === 'e' || e.key === 'E' || e.key === 'у' || e.key === 'У') toggleEditMode();
+  if ((e.key === 'q' || e.key === 'Q' || e.key === 'й' || e.key === 'Й') && editMode && selectedEq) {
+    rotateSelected();
+  }
+});
+
+function rotateSelected() {
+  if (!selectedEq) return;
+  selectedEq.rot = ((selectedEq.rot || 0) + 90) % 360;
+  const oldW = selectedEq.w;
+  selectedEq.w = selectedEq.h;
+  selectedEq.h = oldW;
+  updateEdInfo();
+}
+
+function updateEdInfo() {
+  if (!selectedEq) {
+    edInfo.textContent = 'Кликни прибор · Тяни · Угол = размер';
+    return;
+  }
+  edInfo.textContent = `${selectedEq.name}: x=${selectedEq.x}, y=${selectedEq.y}, w=${selectedEq.w}, h=${selectedEq.h}, rot=${selectedEq.rot || 0}°`;
+}
+
+edRotate.onclick = rotateSelected;
+
+edExport.onclick = () => {
+  const lines = EQUIPMENT.filter((e) => e.roomId === currentRoomId).map(
+    (e) => `  { id: '${e.id}', name: '${e.name}', x: ${e.x}, y: ${e.y}, w: ${e.w}, h: ${e.h}, rot: ${e.rot || 0} },`
+  );
+  const dump = `// Координаты для ${currentRoomId}:\n` + lines.join('\n');
+  navigator.clipboard?.writeText(dump);
+  openModal(`
+    <div class="modal-header">
+      <div>
+        <div class="modal-title">Экспорт координат (${currentRoomId})</div>
+        <div class="modal-tag">Скопировано в буфер обмена — вставь сюда в чат или в equipment.js</div>
+      </div>
+      <button id="mClose">✕</button>
+    </div>
+    <textarea readonly style="width:100%;height:240px;background:#0f172a;color:#38bdf8;border:1px solid #334155;border-radius:8px;padding:10px;font-family:monospace;font-size:12px;">${dump}</textarea>
+  `);
+  modalContent.querySelector('#mClose').onclick = closeModal;
+};
+
 const npcState = STAFF.map((s) => ({
   ...s,
   wpIndex: 0,
@@ -116,13 +201,29 @@ document.getElementById('btnFloors').addEventListener('click', () => {
 
 function getCanvasPos(e) {
   const rect = canvas.getBoundingClientRect();
+  const sx = ((e.clientX - rect.left) / rect.width) * canvas.width;
+  const sy = ((e.clientY - rect.top) / rect.height) * canvas.height;
+  // Convert screen canvas coords to world coords accounting for camera pan & zoom
+  const cx = canvas.width * 0.5;
+  const cy = canvas.height * 0.5;
   return {
-    x: ((e.clientX - rect.left) / rect.width) * canvas.width,
-    y: ((e.clientY - rect.top) / rect.height) * canvas.height
+    x: (sx - cx - renderer.cam.x) / renderer.cam.zoom + cx,
+    y: (sy - cy - renderer.cam.y) / renderer.cam.zoom + cy
   };
 }
 
 function hitTest(x, y) {
+  if (editMode) {
+    const allEq = EQUIPMENT.filter((eq) => eq.roomId === currentRoomId);
+    for (let i = allEq.length - 1; i >= 0; i--) {
+      const eq = allEq[i];
+      if (x >= eq.x && x <= eq.x + eq.w && y >= eq.y && y <= eq.y + eq.h) {
+        return { kind: 'eq', data: eq };
+      }
+    }
+    return null;
+  }
+
   const visibleStaff = npcState.filter((n) => n.roomId === currentRoomId);
   for (const npc of visibleStaff) {
     if (Math.hypot(x - npc.x, y - npc.y) <= 18) return { kind: 'npc', data: npc };
@@ -136,14 +237,50 @@ function hitTest(x, y) {
   return null;
 }
 
-canvas.addEventListener('mousemove', (e) => {
+canvas.addEventListener('mousedown', (e) => {
+  if (!editMode || e.button !== 0) return;
   const { x, y } = getCanvasPos(e);
   const hit = hitTest(x, y);
+  if (hit && hit.kind === 'eq') {
+    selectedEq = hit.data;
+    renderer.selectedId = selectedEq.id;
+    updateEdInfo();
+    const nearCorner = x >= selectedEq.x + selectedEq.w - 14 && y >= selectedEq.y + selectedEq.h - 14;
+    dragAction = nearCorner ? 'resize' : 'move';
+    dragOffset = { x: x - selectedEq.x, y: y - selectedEq.y };
+  } else {
+    selectedEq = null;
+    renderer.selectedId = null;
+    updateEdInfo();
+  }
+});
+
+canvas.addEventListener('mousemove', (e) => {
+  const { x, y } = getCanvasPos(e);
+
+  if (editMode && dragAction && selectedEq) {
+    if (dragAction === 'move') {
+      selectedEq.x = Math.round((x - dragOffset.x) / SNAP) * SNAP;
+      selectedEq.y = Math.round((y - dragOffset.y) / SNAP) * SNAP;
+    } else if (dragAction === 'resize') {
+      selectedEq.w = Math.max(24, Math.round((x - selectedEq.x) / SNAP) * SNAP);
+      selectedEq.h = Math.max(24, Math.round((y - selectedEq.y) / SNAP) * SNAP);
+    }
+    updateEdInfo();
+    return;
+  }
+
+  const hit = hitTest(x, y);
   hoveredItem = hit ? hit.data : null;
-  canvas.style.cursor = hit ? 'pointer' : 'default';
+  canvas.style.cursor = editMode ? (hit ? 'move' : 'crosshair') : hit ? 'pointer' : 'default';
+});
+
+window.addEventListener('mouseup', () => {
+  dragAction = null;
 });
 
 canvas.addEventListener('click', (e) => {
+  if (editMode) return;
   const { x, y } = getCanvasPos(e);
   const hit = hitTest(x, y);
   if (!hit) return;
