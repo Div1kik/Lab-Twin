@@ -12,14 +12,12 @@ export class LabRenderer {
 
     ctx.clearRect(0, 0, width, height);
 
-    // Realistic lab floor (warm concrete / light slate)
     const floorGrad = ctx.createLinearGradient(0, 20, 0, height - 20);
     floorGrad.addColorStop(0, room.id === 'core_opening' ? '#8d949e' : '#98958d');
     floorGrad.addColorStop(1, room.id === 'core_opening' ? '#a4aab2' : '#b3afa6');
     ctx.fillStyle = floorGrad;
     ctx.fillRect(0, 0, width, height);
 
-    // Subtle concrete / tile joints
     ctx.strokeStyle = 'rgba(30, 41, 59, 0.12)';
     ctx.lineWidth = 1;
     for (let x = 60; x < width - 20; x += 60) {
@@ -29,7 +27,17 @@ export class LabRenderer {
       ctx.beginPath(); ctx.moveTo(20, y); ctx.lineTo(width - 20, y); ctx.stroke();
     }
 
-    // Wall baseboard / perimeter
+    // Floor drainage grate in sample_prep (seen in real prep & mixing room)
+    if (room.id === 'sample_prep') {
+      ctx.fillStyle = '#475569';
+      ctx.fillRect(60, 268, 720, 12);
+      ctx.strokeStyle = '#cbd5e1';
+      ctx.lineWidth = 1.2;
+      for (let gx = 64; gx < 778; gx += 8) {
+        ctx.beginPath(); ctx.moveTo(gx, 269); ctx.lineTo(gx, 279); ctx.stroke();
+      }
+    }
+
     ctx.strokeStyle = '#475569';
     ctx.lineWidth = 10;
     ctx.strokeRect(20, 20, width - 40, height - 40);
@@ -37,7 +45,6 @@ export class LabRenderer {
     ctx.lineWidth = 2;
     ctx.strokeRect(16, 16, width - 32, height - 32);
 
-    // Restricted / workshop zone
     for (const z of room.zones || []) {
       ctx.save(); ctx.beginPath(); ctx.rect(z.x, z.y, z.w, z.h); ctx.clip();
       ctx.fillStyle = 'rgba(71, 85, 105, 0.34)'; ctx.fillRect(z.x, z.y, z.w, z.h);
@@ -52,13 +59,11 @@ export class LabRenderer {
       z.label.split('\n').forEach((line, idx) => ctx.fillText(line, z.x + z.w / 2, z.y + z.h - 28 + idx * 14));
     }
 
-    // Hydraulic line TXT <-> Oil station
     if (room.id === 'press_hall') {
       ctx.strokeStyle = '#dc2626'; ctx.lineWidth = 3.5; ctx.setLineDash([6, 3]);
       ctx.beginPath(); ctx.moveTo(955, 95); ctx.lineTo(972, 95); ctx.stroke(); ctx.setLineDash([]);
     }
 
-    // Walls
     for (const w of room.walls || []) {
       const thick = w.thickness || 7;
       ctx.strokeStyle = 'rgba(15, 23, 42, 0.28)'; ctx.lineWidth = thick + 4; ctx.lineCap = 'round';
@@ -67,7 +72,6 @@ export class LabRenderer {
       ctx.beginPath(); ctx.moveTo(w.x1, w.y1); ctx.lineTo(w.x2, w.y2); ctx.stroke();
     }
 
-    // Stairs
     if (room.stairs) {
       const s = room.stairs;
       ctx.fillStyle = 'rgba(15, 23, 42, 0.28)'; ctx.fillRect(s.x + 4, s.y + 5, s.w, s.h);
@@ -105,7 +109,6 @@ export class LabRenderer {
     const accent = eq.interactive ? eq.color : '#64748b';
 
     if (eq.id.includes('press') || eq.id === 'txt_stand') {
-      // Navy/steel press frame, twin chrome columns, glass/enclosure and core sample
       ctx.fillStyle = 'rgba(226, 232, 240, 0.14)';
       this.roundRect(ctx, x + 8, y + 8, w - 16, h - 14, 5, true, false);
       ctx.fillStyle = '#e2e8f0';
@@ -116,22 +119,42 @@ export class LabRenderer {
       ctx.fillRect(x + 10, y + h - 17, w - 20, 7);
       ctx.fillStyle = '#cbd5e1';
       ctx.fillRect(x + w / 2 - 6, y + h / 2 - 8, 12, 15);
+    } else if (eq.id.includes('saw')) {
+      // Stone saw PRIME style: rail frame, black blade guard & large cutting disc
+      ctx.fillStyle = '#334155';
+      ctx.fillRect(x + 10, y + 26, w - 20, 6);
+      ctx.fillStyle = '#0f172a';
+      ctx.beginPath(); ctx.arc(x + w / 2, y + 24, 15, Math.PI, 0); ctx.fill();
+      ctx.strokeStyle = '#ef4444'; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(x + w / 2 - 8, y + 17); ctx.lineTo(x + w / 2 + 8, y + 17); ctx.stroke();
+      ctx.strokeStyle = '#cbd5e1'; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.arc(x + w / 2, y + 26, 12, 0, Math.PI); ctx.stroke();
+    } else if (eq.id.includes('grinder')) {
+      // Twin-disc grinding station
+      ctx.fillStyle = '#3b82f6'; ctx.globalAlpha = 0.25;
+      this.roundRect(ctx, x + 6, y + 8, w - 12, h - 16, 6, true, false); ctx.globalAlpha = 1;
+      ctx.strokeStyle = '#f8fafc'; ctx.lineWidth = 2.2;
+      ctx.beginPath(); ctx.arc(x + w * 0.34, y + 26, 9, 0, Math.PI * 2); ctx.stroke();
+      ctx.beginPath(); ctx.arc(x + w * 0.66, y + 26, 9, 0, Math.PI * 2); ctx.stroke();
+    } else if (eq.id.includes('crusher')) {
+      // Jaw crusher with flywheel & motor
+      ctx.fillStyle = '#0d9488'; ctx.globalAlpha = 0.3;
+      this.roundRect(ctx, x + 8, y + 8, w - 16, h - 16, 5, true, false); ctx.globalAlpha = 1;
+      ctx.strokeStyle = '#cbd5e1'; ctx.lineWidth = 2.5;
+      ctx.beginPath(); ctx.arc(x + w - 18, y + 24, 10, 0, Math.PI * 2); ctx.stroke();
     } else if (eq.id.includes('table') || eq.id.includes('rack')) {
-      // Lab cart / rack with core cylinders & wooden crate tones
+      // Rack / table with sieves, blue core boxes & samples
       ctx.fillStyle = '#2563eb'; ctx.globalAlpha = 0.35;
       this.roundRect(ctx, x + 5, y + 7, w - 10, h - 12, 5, true, false); ctx.globalAlpha = 1;
       ctx.fillStyle = '#cbd5e1';
       for (let cx = x + 14; cx < x + w - 18; cx += 22) {
-        ctx.beginPath(); ctx.arc(cx, y + h / 2 - 3, 5, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.arc(cx, y + h / 2 - 4, 5, 0, Math.PI * 2); ctx.fill();
       }
     } else if (eq.id.includes('core_boxes')) {
-      ctx.fillStyle = '#b45309';
+      ctx.fillStyle = '#2563eb';
       for (let cx = x + 14; cx < x + w - 22; cx += 28) {
         this.roundRect(ctx, cx, y + 12, 20, h - 22, 4, true, false);
       }
-    } else if (eq.id.includes('grinder') || eq.id.includes('saw')) {
-      ctx.strokeStyle = '#f8fafc'; ctx.lineWidth = 2.5;
-      ctx.beginPath(); ctx.arc(x + w - 20, y + h - 18, 9, 0, Math.PI * 2); ctx.stroke();
     } else if (eq.id === 'cryo_chamber') {
       ctx.fillStyle = 'rgba(56, 189, 248, 0.25)';
       this.roundRect(ctx, x + 6, y + 6, w - 12, h - 12, 6, true, false);
@@ -139,10 +162,13 @@ export class LabRenderer {
       ctx.fillStyle = 'rgba(245, 158, 11, 0.22)';
       this.roundRect(ctx, x + 6, y + 6, w - 12, h - 12, 6, true, false);
     } else if (eq.id === 'mixing_station') {
+      // Mixing station: digital scale, red organizer bins & planetary mixer
       ctx.fillStyle = '#e2e8f0';
-      ctx.beginPath(); ctx.arc(x + w - 22, y + h / 2 + 2, 11, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = '#1e293b';
-      ctx.beginPath(); ctx.arc(x + w - 22, y + h / 2 + 2, 6, 0, Math.PI * 2); ctx.fill();
+      ctx.fillRect(x + 16, y + 22, 26, 20);
+      ctx.fillStyle = '#dc2626';
+      ctx.fillRect(x + w - 34, y + 18, 20, 28);
+      ctx.fillStyle = '#0d9488';
+      ctx.beginPath(); ctx.arc(x + w / 2, y + 58, 12, 0, Math.PI * 2); ctx.fill();
     }
 
     if (isHovered) {
