@@ -111,23 +111,22 @@ export const EQUIPMENT = [
   { id: 'grinder_2', roomId: 'sample_prep', name: 'Шлифовальный станок (2 диска)', x: 588, y: 396, w: 44, h: 36, rot: 0, color: '#14b8a6', interactive: false },
   {
     id: 'saw_2', roomId: 'sample_prep', name: 'Пила №2',
-    x: 680, y: 400, w: 28, h: 64, rot: 0, color: '#10b981', interactive: true,
+    x: 656, y: 400, w: 28, h: 64, rot: 0, color: '#10b981', interactive: true,
     gost: 'Подготовка цилиндров',
     method: 'Дополнительная отрезная пила для резки керна и заготовок.',
     gameType: 'prep', gameTitle: 'Распиловка керна на пиле №2'
   },
-  { id: 'crusher_2', roomId: 'sample_prep', name: 'Дробилка №2', x: 752, y: 396, w: 28, h: 72, rot: 0, color: '#64748b', interactive: false },
-  { id: 'sink_2', roomId: 'sample_prep', name: 'Раковина №2', x: 816, y: 404, w: 48, h: 36, rot: 0, color: '#0284c7', interactive: false },
   {
     id: 'saw_3', roomId: 'sample_prep', name: 'Большая камнерезная пила №3',
-    x: 904, y: 204, w: 54, h: 92, rot: 0, color: '#10b981', interactive: true,
+    x: 692, y: 386, w: 48, h: 86, rot: 0, color: '#10b981', interactive: true,
     gost: 'Крупногабаритный распил',
     method: 'Крупная камнерезная пила повышенной мощности для распиловки массивного керна и крупных блоков.',
     gameType: 'prep', gameTitle: 'Распиловка на большой пиле №3'
   },
+  { id: 'crusher_2', roomId: 'sample_prep', name: 'Дробилка №2', x: 752, y: 396, w: 28, h: 72, rot: 0, color: '#64748b', interactive: false },
+  { id: 'sink_2', roomId: 'sample_prep', name: 'Раковина №2', x: 816, y: 404, w: 48, h: 36, rot: 0, color: '#0284c7', interactive: false },
 
   { id: 'climate_chamber', roomId: 'sample_prep', name: 'Камера поддержания состояния', x: 932, y: 312, w: 132, h: 80, rot: 0, color: '#0ea5e9', interactive: false },
-  { id: 'roller_shutter', roomId: 'sample_prep', name: 'Роллета (2 м)', x: 1066, y: 42, w: 64, h: 104, rot: 0, color: '#64748b', interactive: false },
   {
     id: 'mix_station', roomId: 'sample_prep', name: 'Стенд замесов (Весы + Мешалка + Миксер)',
     x: 904, y: 556, w: 184, h: 96, rot: 90, color: '#a855f7', interactive: true,
@@ -137,10 +136,11 @@ export const EQUIPMENT = [
   },
 
   { id: 'prep_scales_left', roomId: 'sample_prep', name: 'Стол + Весы', x: 40, y: 588, w: 200, h: 64, rot: 0, color: '#475569', interactive: false },
-  { id: 'rack_c1', roomId: 'sample_prep', name: 'Стеллаж [С]', x: 256, y: 548, w: 24, h: 104, rot: 0, color: '#334155', interactive: false },
-  { id: 'rack_bottom_wall', roomId: 'sample_prep', name: 'Стеллаж [С]', x: 340, y: 548, w: 24, h: 104, rot: 0, color: '#334155', interactive: false },
-  { id: 'rack_c2', roomId: 'sample_prep', name: 'Стеллаж [С]', x: 524, y: 548, w: 24, h: 104, rot: 0, color: '#334155', interactive: false },
-  { id: 'rack_c3', roomId: 'sample_prep', name: 'Стеллаж [С]', x: 764, y: 548, w: 24, h: 104, rot: 0, color: '#334155', interactive: false },
-  { id: 'mini_drill', roomId: 'sample_prep', name: 'Мини-буровая установка', x: 794, y: 548, w: 48, h: 104, rot: 0, color: '#0284c7', interactive: false },
-  { id: 'rack_c4', roomId: 'sample_prep', name: 'Стеллаж [С]', x: 848, y: 548, w: 24, h: 104, rot: 0, color: '#334155', interactive: false }
+  { id: 'rack_c1', roomId: 'sample_prep', name: 'Стеллаж [С]', x: 256, y: 572, w: 24, h: 80, rot: 0, color: '#334155', interactive: false },
+  { id: 'rack_bottom_wall', roomId: 'sample_prep', name: 'Стеллаж [С]', x: 340, y: 572, w: 24, h: 80, rot: 0, color: '#334155', interactive: false },
+  { id: 'rack_c2', roomId: 'sample_prep', name: 'Стеллаж [С]', x: 524, y: 572, w: 24, h: 80, rot: 0, color: '#334155', interactive: false },
+  { id: 'rack_c3', roomId: 'sample_prep', name: 'Стеллаж [С]', x: 764, y: 572, w: 24, h: 80, rot: 0, color: '#334155', interactive: false },
+  { id: 'mini_drill', roomId: 'sample_prep', name: 'Мини-буровая установка', x: 794, y: 596, w: 56, h: 56, rot: 0, color: '#0284c7', interactive: false },
+  { id: 'rack_c4', roomId: 'sample_prep', name: 'Стеллаж [С]', x: 856, y: 572, w: 24, h: 80, rot: 0, color: '#334155', interactive: false }
+];
 ];
