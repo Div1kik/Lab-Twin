@@ -164,7 +164,6 @@ export class LabRenderer {
     const floorW = width - padX * 2;
     const floorH = height - padTop - padBottom;
 
-    // Back wall
     ctx.fillStyle = '#4e5662';
     ctx.fillRect(padX, padTop - 18, floorW, 18);
     ctx.strokeStyle = 'rgba(255, 255, 255, 0.12)';
@@ -176,7 +175,6 @@ export class LabRenderer {
     ctx.lineWidth = 1.6;
     ctx.beginPath(); ctx.moveTo(padX, padTop - 18); ctx.lineTo(padX + floorW, padTop - 18); ctx.stroke();
 
-    // Lab floor
     const floorGrad = ctx.createLinearGradient(0, padTop, 0, padTop + floorH);
     if (room.id === 'core_opening') {
       floorGrad.addColorStop(0, '#8d95a0');
@@ -188,7 +186,6 @@ export class LabRenderer {
     ctx.fillStyle = floorGrad;
     ctx.fillRect(padX, padTop, floorW, floorH);
 
-    // Floor tile grid
     ctx.strokeStyle = 'rgba(15, 23, 42, 0.085)';
     ctx.lineWidth = 1;
     for (let x = padX + 48; x < padX + floorW; x += 48) {
@@ -198,7 +195,6 @@ export class LabRenderer {
       ctx.beginPath(); ctx.moveTo(padX, y); ctx.lineTo(padX + floorW, y); ctx.stroke();
     }
 
-    // Core opening trays
     if (room.id === 'core_opening') {
       for (let r = 0; r < 2; r++) {
         for (let c = 0; c < 3; c++) {
@@ -215,13 +211,11 @@ export class LabRenderer {
       }
     }
 
-    // Drainage trough in sample_prep
     if (room.id === 'sample_prep') {
       ctx.fillStyle = '#334155';
       ctx.fillRect(70, 268, 710, 10);
     }
 
-    // Zones
     for (const z of room.zones || []) {
       ctx.save();
       ctx.beginPath(); ctx.rect(z.x, z.y, z.w, z.h); ctx.clip();
@@ -234,12 +228,10 @@ export class LabRenderer {
       z.label.split('\n').forEach((line, idx) => ctx.fillText(line, z.x + z.w / 2, z.y + z.h - 24 + idx * 13));
     }
 
-    // Perimeter border
     ctx.strokeStyle = '#334155';
     ctx.lineWidth = 5;
     ctx.strokeRect(padX, padTop, floorW, floorH);
 
-    // Internal walls
     for (const w of room.walls || []) {
       ctx.strokeStyle = 'rgba(15, 23, 42, 0.24)';
       ctx.lineWidth = (w.thickness || 7) + 4;
@@ -251,7 +243,6 @@ export class LabRenderer {
       ctx.beginPath(); ctx.moveTo(w.x1, w.y1); ctx.lineTo(w.x2, w.y2); ctx.stroke();
     }
 
-    // Stairs
     if (room.stairs) {
       const s = room.stairs;
       ctx.fillStyle = '#334155'; ctx.fillRect(s.x, s.y, s.w, s.h);
@@ -264,7 +255,6 @@ export class LabRenderer {
       s.label.split('\n').forEach((line, idx) => ctx.fillText(line, s.x + s.w / 2, s.y - 16 + idx * 12));
     }
 
-    // Smooth walk phase
     for (const npc of staffList) {
       const prev = this.prevPos.get(npc.id);
       const dist = prev ? Math.hypot(npc.x - prev.x, npc.y - prev.y) : 0;
@@ -290,13 +280,12 @@ export class LabRenderer {
 
     for (const item of drawables) {
       const isHovered = hoveredItem && hoveredItem.id === item.data.id;
-      if (item.kind === 'eq') this.drawStand(ctx, item.data, isHovered);
+      if (item.kind === 'eq') this.drawColorful3DFigure(ctx, item.data, isHovered);
       else this.drawAvatar(ctx, item.data, isHovered);
     }
 
     ctx.restore();
 
-    // Compact touch/mouse zoom buttons
     const btnSize = 28;
     const gap = 5;
     const baseX = width - (btnSize * 3 + gap * 2 + 12);
@@ -349,97 +338,120 @@ export class LabRenderer {
     ctx.fillText(hudText, 19, height - 14);
   }
 
-  getPalette(eq) {
-    if (eq.id === 'italian_press' || eq.id === 'shear_device') {
-      return { body: '#eef2f6', lip: '#94a3b8', accent: '#0284c7', trim: '#38bdf8' };
-    }
-    if (eq.id === 'russian_press') {
-      return { body: '#86909c', lip: '#475569', accent: '#cbd5e1', trim: '#cbd5e1' };
-    }
-    if (eq.id === 'chinese_press' || eq.id === 'txt_stand' || eq.id === 'deform_press') {
-      return { body: '#dfd4c1', lip: '#b5a892', accent: '#15803d', trim: '#4ade80' };
-    }
-    return { body: '#cbd5e1', lip: '#64748b', accent: '#475569', trim: '#94a3b8' };
-  }
-
-  drawStand(ctx, eq, isHovered) {
+  // Colored volumetric 2.5D machine figure with no gray square card around it
+  drawColorful3DFigure(ctx, eq, isHovered) {
     ctx.save();
     const { x, y, w, h } = eq;
-    const pal = this.getPalette(eq);
-    const lip = 7;
-
-    ctx.fillStyle = 'rgba(15, 23, 42, 0.22)';
-    this.roundRect(ctx, x + 3, y + 4, w, h, 7, true, false);
-
-    ctx.fillStyle = pal.lip;
-    this.roundRect(ctx, x, y + h - lip, w, lip, 5, true, false);
-
-    ctx.fillStyle = pal.body;
-    this.roundRect(ctx, x, y, w, h - lip * 0.5, 7, true, false);
+    const midX = x + w * 0.5;
+    const midY = y + h * 0.44;
+    const depth3D = 9;
 
     if (isHovered) {
-      ctx.shadowColor = pal.trim;
-      ctx.shadowBlur = 12;
+      ctx.shadowColor = '#38bdf8';
+      ctx.shadowBlur = 14;
     }
-    ctx.strokeStyle = isHovered ? '#ffffff' : (eq.interactive ? pal.accent : '#475569');
-    ctx.lineWidth = isHovered ? 2.5 : 1.7;
-    this.roundRect(ctx, x, y, w, h - lip * 0.5, 7, false, true);
-    ctx.shadowBlur = 0;
 
-    const topH = h - lip * 0.5;
-    const midX = x + w * 0.5;
-    const midY = y + topH * 0.44;
+    // Ground contact shadow
+    ctx.fillStyle = 'rgba(15, 23, 42, 0.25)';
+    this.roundRect(ctx, x + 6, y + 7, w - 8, h - 4, 8, true, false);
 
-    if (eq.id.includes('press') || eq.id === 'txt_stand' || eq.id === 'deform_press') {
-      const colPad = Math.min(18, w * 0.16);
-      ctx.strokeStyle = pal.accent;
-      ctx.lineWidth = 3;
-      ctx.beginPath();
-      ctx.moveTo(x + colPad, y + 8); ctx.lineTo(x + colPad, y + topH - 8);
-      ctx.moveTo(x + w - colPad, y + 8); ctx.lineTo(x + w - colPad, y + topH - 8);
-      ctx.stroke();
-
-      ctx.fillStyle = '#0f172a';
-      ctx.fillRect(x + colPad - 2, y + 8, w - colPad * 2 + 4, 5);
+    if (eq.id === 'italian_press' || eq.id === 'shear_device') {
+      // White + sky/cobalt blue 3D press / shear figure
+      ctx.fillStyle = '#0369a1';
+      this.roundRect(ctx, x + 6, y + h - 14, w - 12, 11, 4, true, false);
+      ctx.fillStyle = '#0284c7';
+      ctx.fillRect(x + 12, y + 6, 7, h - 16);
+      ctx.fillRect(x + w - 19, y + 6, 7, h - 16);
+      ctx.fillStyle = '#f8fafc';
+      this.roundRect(ctx, x + 8, y + 3, w - 16, 10, 4, true, false);
+      ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 1.6;
+      this.roundRect(ctx, x + 8, y + 3, w - 16, 10, 4, false, true);
+      ctx.fillStyle = '#0284c7';
+      this.roundRect(ctx, midX - 7, midY - 6, 14, 13, 3, true, false);
+    } else if (eq.id === 'russian_press') {
+      // Industrial steel grey Zippo 3D press
+      ctx.fillStyle = '#334155';
+      this.roundRect(ctx, x + 6, y + h - 14, w - 12, 11, 4, true, false);
       ctx.fillStyle = '#475569';
-      ctx.fillRect(midX - 6, midY - 6, 12, 13);
-    } else if (eq.id === 'shear_device') {
-      ctx.strokeStyle = pal.accent; ctx.lineWidth = 3;
-      ctx.beginPath(); ctx.moveTo(x + 12, midY); ctx.lineTo(x + w - 12, midY); ctx.stroke();
-      ctx.fillStyle = pal.accent;
-      ctx.fillRect(midX - 8, midY - 5, 16, 10);
+      ctx.fillRect(x + 13, y + 6, 7, h - 16);
+      ctx.fillRect(x + w - 20, y + 6, 7, h - 16);
+      ctx.fillStyle = '#94a3b8';
+      this.roundRect(ctx, x + 8, y + 3, w - 16, 10, 4, true, false);
+      ctx.strokeStyle = '#cbd5e1'; ctx.lineWidth = 1.4;
+      this.roundRect(ctx, x + 8, y + 3, w - 16, 10, 4, false, true);
+      ctx.fillStyle = '#1e293b';
+      this.roundRect(ctx, midX - 6, midY - 6, 12, 13, 2, true, false);
+    } else if (eq.id === 'chinese_press' || eq.id === 'txt_stand' || eq.id === 'deform_press') {
+      // Warm beige + vivid green 3D stand
+      ctx.fillStyle = '#15803d';
+      this.roundRect(ctx, x + 6, y + h - 14, w - 12, 11, 4, true, false);
+      ctx.fillStyle = '#16a34a';
+      ctx.fillRect(x + 12, y + 6, 7, h - 16);
+      ctx.fillRect(x + w - 19, y + 6, 7, h - 16);
+      ctx.fillStyle = '#e7decb';
+      this.roundRect(ctx, x + 8, y + 3, w - 16, 10, 4, true, false);
+      ctx.strokeStyle = '#22c55e'; ctx.lineWidth = 1.6;
+      this.roundRect(ctx, x + 8, y + 3, w - 16, 10, 4, false, true);
+      ctx.fillStyle = '#16a34a';
+      this.roundRect(ctx, midX - 7, midY - 6, 14, 13, 3, true, false);
     } else if (eq.id === 'vp_vs_stand') {
-      ctx.fillStyle = pal.accent;
-      ctx.fillRect(x + 10, midY - 6, 8, 12);
-      ctx.fillRect(x + w - 18, midY - 6, 8, 12);
-      ctx.fillStyle = '#475569';
-      ctx.fillRect(midX - 6, midY - 5, 12, 10);
+      // Ultrasonic Vp/Vs transducers + blue wave beam
+      ctx.fillStyle = '#0284c7';
+      this.roundRect(ctx, x + 8, midY - 9, 12, 18, 3, true, false);
+      this.roundRect(ctx, x + w - 20, midY - 9, 12, 18, 3, true, false);
+      ctx.fillStyle = '#38bdf8';
+      this.roundRect(ctx, midX - 8, midY - 6, 16, 12, 2, true, false);
+      ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      ctx.moveTo(x + 21, midY); ctx.lineTo(midX - 9, midY);
+      ctx.moveTo(midX + 9, midY); ctx.lineTo(x + w - 21, midY);
+      ctx.stroke();
     } else if (eq.id.includes('drill')) {
-      ctx.strokeStyle = '#334155'; ctx.lineWidth = 3;
-      ctx.beginPath(); ctx.moveTo(x + 16, y + 8); ctx.lineTo(x + 16, y + topH - 8); ctx.stroke();
-      ctx.fillStyle = '#64748b';
-      ctx.beginPath(); ctx.ellipse(midX + 4, midY + 2, 11, 5, 0, 0, Math.PI * 2); ctx.fill();
+      // Drill press column + spindle + round chuck table
+      ctx.fillStyle = '#334155';
+      this.roundRect(ctx, x + 10, y + h - 13, w - 20, 9, 4, true, false);
+      ctx.fillStyle = '#0284c7';
+      ctx.fillRect(x + 16, y + 8, 6, h - 18);
+      this.roundRect(ctx, x + 12, y + 5, w - 24, 10, 3, true, false);
+      ctx.fillStyle = '#38bdf8';
+      ctx.beginPath(); ctx.ellipse(midX + 5, midY + 3, 13, 6, 0, 0, Math.PI * 2); ctx.fill();
     } else if (eq.id.includes('table') || eq.id.includes('rack')) {
+      // Colored top + 3D side lip + core cylinders
       ctx.fillStyle = '#475569';
-      for (let cx = x + 16; cx < x + w - 14; cx += 24) {
-        ctx.beginPath(); ctx.arc(cx, midY, 4.2, 0, Math.PI * 2); ctx.fill();
+      this.roundRect(ctx, x + 6, y + h - 13, w - 12, depth3D, 3, true, false);
+      ctx.fillStyle = '#cbd5e1';
+      this.roundRect(ctx, x + 6, y + 4, w - 12, h - 15, 5, true, false);
+      ctx.fillStyle = '#0284c7';
+      for (let cx = x + 16; cx < x + w - 14; cx += 22) {
+        ctx.beginPath(); ctx.arc(cx, midY - 2, 4.5, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.arc(cx, midY + 6, 4.5, 0, Math.PI * 2); ctx.fill();
       }
+    } else {
+      // PC / auxiliary unit with colored screen/accent & 3D base
+      ctx.fillStyle = '#334155';
+      this.roundRect(ctx, x + 8, y + h - 12, w - 16, 8, 3, true, false);
+      ctx.fillStyle = '#1e293b';
+      this.roundRect(ctx, x + 8, y + 5, w - 16, Math.max(10, h - 18), 4, true, false);
+      ctx.fillStyle = '#38bdf8';
+      ctx.fillRect(x + 11, y + 8, Math.max(6, w - 22), Math.max(5, h - 24));
     }
+
+    ctx.shadowBlur = 0;
 
     if (eq.interactive) {
       ctx.fillStyle = '#0f172a';
-      ctx.beginPath(); ctx.arc(x + w - 11, y + 11, 7, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = '#38bdf8'; ctx.font = 'bold 8.5px sans-serif'; ctx.textAlign = 'center';
-      ctx.fillText('\u25b6', x + w - 10.5, y + 13.8);
+      ctx.beginPath(); ctx.arc(x + w - 10, y + 10, 6.5, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#38bdf8'; ctx.font = 'bold 8px sans-serif'; ctx.textAlign = 'center';
+      ctx.fillText('\u25b6', x + w - 9.5, y + 12.6);
     }
 
-    ctx.font = eq.interactive ? 'bold 11px sans-serif' : '10px sans-serif';
-    const tw = ctx.measureText(eq.name).width + 12;
+    ctx.font = eq.interactive ? 'bold 10.5px sans-serif' : '9.5px sans-serif';
+    const tw = ctx.measureText(eq.name).width + 10;
     const lx = midX;
-    const ly = y + topH - 10;
-    ctx.fillStyle = 'rgba(15, 23, 42, 0.84)';
-    this.roundRect(ctx, lx - tw * 0.5, ly - 8, tw, 15, 4, true, false);
-    ctx.fillStyle = '#f8fafc';
+    const ly = y + h - 7;
+    ctx.fillStyle = 'rgba(15, 23, 42, 0.88)';
+    this.roundRect(ctx, lx - tw * 0.5, ly - 7.5, tw, 14, 4, true, false);
+    ctx.fillStyle = isHovered ? '#38bdf8' : '#f8fafc';
     ctx.textAlign = 'center';
     ctx.fillText(eq.name, lx, ly + 3);
 
