@@ -6,14 +6,17 @@ export class LabRenderer {
     this.prevPos = new Map();
     this.walkPhase = new Map();
 
+    // Free camera with pan, zoom, yaw (rotation) and pitch (tilt)
     this.cam = {
       x: 0,
       y: 0,
-      zoom: 1.0
+      zoom: 1.0,
+      yaw: -0.06,
+      pitch: 0.92
     };
-    this._dragging = false;
+    this._dragMode = null; // 'pan' | 'orbit' | null
     this._dragStart = { x: 0, y: 0 };
-    this._camStart = { x: 0, y: 0 };
+    this._camStart = { x: 0, y: 0, yaw: 0, pitch: 0 };
     this._spaceDown = false;
     this._bindCamera();
   }
@@ -24,6 +27,18 @@ export class LabRenderer {
 
     window.addEventListener('keydown', (e) => {
       if (e.code === 'Space') this._spaceDown = true;
+      if (e.key === 'q' || e.key === 'Q' || e.key === 'й' || e.key === 'Й') {
+        this.cam.yaw = Math.max(-0.38, this.cam.yaw - 0.04);
+      }
+      if (e.key === 'e' || e.key === 'E' || e.key === 'у' || e.key === 'У') {
+        this.cam.yaw = Math.min(0.38, this.cam.yaw + 0.04);
+      }
+      if (e.key === 'z' || e.key === 'Z' || e.key === 'я' || e.key === 'Я') {
+        this.cam.pitch = Math.max(0.68, this.cam.pitch - 0.04);
+      }
+      if (e.key === 'x' || e.key === 'X' || e.key === 'ч' || e.key === 'Ч') {
+        this.cam.pitch = Math.min(1.15, this.cam.pitch + 0.04);
+      }
       if (e.key === 'r' || e.key === 'R' || e.key === 'к' || e.key === 'К') {
         this.resetCamera();
       }
@@ -36,24 +51,41 @@ export class LabRenderer {
     this.canvas.addEventListener('contextmenu', (e) => e.preventDefault());
 
     this.canvas.addEventListener('mousedown', (e) => {
-      if (e.button === 2 || e.button === 1 || (e.button === 0 && this._spaceDown)) {
-        this._dragging = true;
-        this._dragStart = { x: e.clientX, y: e.clientY };
-        this._camStart = { x: this.cam.x, y: this.cam.y };
-        this.canvas.style.cursor = 'grabbing';
-        e.preventDefault();
+      if (e.button === 0 && e.shiftKey) {
+        this._dragMode = 'orbit';
+      } else if (e.button === 2 || e.button === 1 || (e.button === 0 && this._spaceDown)) {
+        this._dragMode = 'pan';
+      } else {
+        this._dragMode = null;
+        return;
       }
+      this._dragStart = { x: e.clientX, y: e.clientY };
+      this._camStart = {
+        x: this.cam.x,
+        y: this.cam.y,
+        yaw: this.cam.yaw,
+        pitch: this.cam.pitch
+      };
+      this.canvas.style.cursor = 'grabbing';
+      e.preventDefault();
     });
 
     window.addEventListener('mousemove', (e) => {
-      if (!this._dragging) return;
-      this.cam.x = this._camStart.x + (e.clientX - this._dragStart.x);
-      this.cam.y = this._camStart.y + (e.clientY - this._dragStart.y);
+      if (!this._dragMode) return;
+      const dx = e.clientX - this._dragStart.x;
+      const dy = e.clientY - this._dragStart.y;
+      if (this._dragMode === 'pan') {
+        this.cam.x = this._camStart.x + dx;
+        this.cam.y = this._camStart.y + dy;
+      } else if (this._dragMode === 'orbit') {
+        this.cam.yaw = Math.max(-0.4, Math.min(0.4, this._camStart.yaw + dx * 0.003));
+        this.cam.pitch = Math.max(0.68, Math.min(1.15, this._camStart.pitch + dy * 0.003));
+      }
     });
 
     window.addEventListener('mouseup', () => {
-      if (this._dragging) {
-        this._dragging = false;
+      if (this._dragMode) {
+        this._dragMode = null;
         this.canvas.style.cursor = 'default';
       }
     });
@@ -73,153 +105,218 @@ export class LabRenderer {
     this.cam.x = 0;
     this.cam.y = 0;
     this.cam.zoom = 1.0;
+    this.cam.yaw = -0.06;
+    this.cam.pitch = 0.92;
+  }
+
+  // Projects world coordinates (x, y, z) using free camera pan, zoom, yaw and pitch
+  project(x, y, z = 0, width = 1040, height = 560) {
+    const cx = width * 0.5;
+    const cy = height * 0.52;
+    const dx = x - cx;
+    const dy = y - cy;
+
+    const cosY = Math.cos(this.cam.yaw);
+    const sinY = Math.sin(this.cam.yaw);
+    const rx = dx * cosY - dy * sinY;
+    const ry = (dx * sinY + dy * cosY) * this.cam.pitch;
+
+    const liftZ = z * (0.65 + (1.15 - this.cam.pitch) * 0.75);
+    const sx = cx + rx - liftZ * 0.16;
+    const sy = cy + ry - liftZ * 0.82;
+
+    return {
+      x: cx + (sx - cx) * this.cam.zoom + this.cam.x,
+      y: cy + (sy - cy) * this.cam.zoom + this.cam.y
+    };
+  }
+
+  _normalizeLayout(equipmentList) {
+    // Place shear device along a wall and mount its monitor on the wall nearby
+    const shear = equipmentList.find((e) => e.id === 'shear_device');
+    if (shear) {
+      shear.x = 58;
+      shear.y = 330;
+    }
+    const shearPc = equipmentList.find((e) => e.id === 'shear_pc' || e.name.toLowerCase().includes('пк сдвига'));
+    if (shearPc) {
+      shearPc.x = 34;
+      shearPc.y = 265;
+    }
   }
 
   render(room, equipmentList, staffList, hoveredItem) {
     this.t += 0.04;
+    this._normalizeLayout(equipmentList);
+
     const ctx = this.ctx;
     const { width, height } = this.canvas;
 
-    ctx.save();
     ctx.clearRect(0, 0, width, height);
 
-    ctx.fillStyle = '#252b34';
+    ctx.fillStyle = '#222831';
     ctx.fillRect(0, 0, width, height);
 
-    const cx = width * 0.5;
-    const cy = height * 0.5;
-    ctx.translate(cx + this.cam.x, cy + this.cam.y);
-    ctx.scale(this.cam.zoom, this.cam.zoom);
-    ctx.translate(-cx, -cy);
+    const x0 = 32, x1 = width - 32;
+    const y0 = 42, y1 = height - 22;
 
-    const padX = 28;
-    const padTop = 36;
-    const padBottom = 20;
-    const floorW = width - padX * 2;
-    const floorH = height - padTop - padBottom;
+    const p00 = this.project(x0, y0, 0, width, height);
+    const p10 = this.project(x1, y0, 0, width, height);
+    const p11 = this.project(x1, y1, 0, width, height);
+    const p01 = this.project(x0, y1, 0, width, height);
 
-    // Back wall with tile joints & baseboard
-    ctx.fillStyle = '#4f5763';
-    ctx.fillRect(padX, padTop - 18, floorW, 18);
-    ctx.strokeStyle = 'rgba(255, 255, 255, 0.12)';
-    ctx.lineWidth = 1;
-    for (let tx = padX + 48; tx < padX + floorW; tx += 48) {
-      ctx.beginPath(); ctx.moveTo(tx, padTop - 18); ctx.lineTo(tx, padTop); ctx.stroke();
-    }
-    ctx.fillStyle = '#334155';
-    ctx.fillRect(padX, padTop - 4, floorW, 4);
+    const wallH = 26;
+    const w00 = this.project(x0, y0, wallH, width, height);
+    const w10 = this.project(x1, y0, wallH, width, height);
+    const w01 = this.project(x0, y1, wallH, width, height);
+    const w11 = this.project(x1, y1, wallH, width, height);
+
+    // Volumetric back wall & left wall
+    ctx.fillStyle = '#55606e';
+    ctx.beginPath();
+    ctx.moveTo(p00.x, p00.y); ctx.lineTo(p10.x, p10.y); ctx.lineTo(w10.x, w10.y); ctx.lineTo(w00.x, w00.y);
+    ctx.closePath(); ctx.fill();
+
+    ctx.fillStyle = '#46505c';
+    ctx.beginPath();
+    ctx.moveTo(p00.x, p00.y); ctx.lineTo(p01.x, p01.y); ctx.lineTo(w01.x, w01.y); ctx.lineTo(w00.x, w00.y);
+    ctx.closePath(); ctx.fill();
+
+    // Wall top rim
     ctx.strokeStyle = '#cbd5e1';
-    ctx.lineWidth = 1.6;
-    ctx.beginPath(); ctx.moveTo(padX, padTop - 18); ctx.lineTo(padX + floorW, padTop - 18); ctx.stroke();
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(w01.x, w01.y); ctx.lineTo(w00.x, w00.y); ctx.lineTo(w10.x, w10.y);
+    ctx.stroke();
 
-    // Lab floor
-    const floorGrad = ctx.createLinearGradient(0, padTop, 0, padTop + floorH);
+    // Wall-mounted monitor bracket next to shear device
+    if (room.id === 'press_hall') {
+      const mBase = this.project(34, 295, 14, width, height);
+      const mScreen = this.project(46, 295, 18, width, height);
+      ctx.strokeStyle = '#94a3b8'; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.moveTo(mBase.x, mBase.y); ctx.lineTo(mScreen.x, mScreen.y); ctx.stroke();
+      ctx.fillStyle = '#0f172a';
+      ctx.fillRect(mScreen.x - 6, mScreen.y - 10, 12, 16);
+      ctx.fillStyle = '#38bdf8';
+      ctx.fillRect(mScreen.x - 4, mScreen.y - 8, 8, 11);
+    }
+
+    // Floor surface
+    const floorGrad = ctx.createLinearGradient(0, p00.y, 0, p01.y);
     if (room.id === 'core_opening') {
-      floorGrad.addColorStop(0, '#8d95a0');
-      floorGrad.addColorStop(1, '#b4bac2');
+      floorGrad.addColorStop(0, '#8b939e');
+      floorGrad.addColorStop(1, '#b6bcc4');
     } else {
-      floorGrad.addColorStop(0, '#96938a');
-      floorGrad.addColorStop(1, '#bdb9af');
+      floorGrad.addColorStop(0, '#939087');
+      floorGrad.addColorStop(1, '#bfbbae');
     }
+
+    ctx.save();
+    ctx.beginPath();
+    ctx.moveTo(p00.x, p00.y); ctx.lineTo(p10.x, p10.y); ctx.lineTo(p11.x, p11.y); ctx.lineTo(p01.x, p01.y);
+    ctx.closePath();
     ctx.fillStyle = floorGrad;
-    ctx.fillRect(padX, padTop, floorW, floorH);
+    ctx.fill();
+    ctx.clip();
 
-    // Subtle tile grid
-    ctx.strokeStyle = 'rgba(15, 23, 42, 0.085)';
+    // Perspective floor grid
+    ctx.strokeStyle = 'rgba(15, 23, 42, 0.1)';
     ctx.lineWidth = 1;
-    for (let x = padX + 48; x < padX + floorW; x += 48) {
-      ctx.beginPath(); ctx.moveTo(x, padTop); ctx.lineTo(x, padTop + floorH); ctx.stroke();
+    for (let gx = x0 + 48; gx < x1; gx += 48) {
+      const a = this.project(gx, y0, 0, width, height);
+      const b = this.project(gx, y1, 0, width, height);
+      ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
     }
-    for (let y = padTop + 48; y < padTop + floorH; y += 48) {
-      ctx.beginPath(); ctx.moveTo(padX, y); ctx.lineTo(padX + floorW, y); ctx.stroke();
+    for (let gy = y0 + 48; gy < y1; gy += 48) {
+      const a = this.project(x0, gy, 0, width, height);
+      const b = this.project(x1, gy, 0, width, height);
+      ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
     }
 
-    // Core opening trays & marking logs
+    // Core opening trays & marking sheets
     if (room.id === 'core_opening') {
       for (let r = 0; r < 2; r++) {
         for (let c = 0; c < 3; c++) {
           const tx = 150 + c * 195;
           const ty = 155 + r * 95;
-          ctx.fillStyle = 'rgba(15, 23, 42, 0.2)';
-          ctx.fillRect(tx + 3, ty + 4, 148, 42);
+          const a = this.project(tx, ty, 3, width, height);
+          const b = this.project(tx + 148, ty, 3, width, height);
+          const d = this.project(tx + 148, ty + 42, 3, width, height);
+          const e = this.project(tx, ty + 42, 3, width, height);
           ctx.fillStyle = '#cbd5e1';
-          ctx.fillRect(tx, ty, 148, 42);
-          ctx.strokeStyle = '#475569';
-          ctx.lineWidth = 1.2;
-          ctx.strokeRect(tx, ty, 148, 42);
-
-          ctx.strokeStyle = '#64748b';
-          ctx.lineWidth = 2;
-          for (let k = 0; k < 3; k++) {
-            ctx.beginPath();
-            ctx.moveTo(tx + 10, ty + 11 + k * 10);
-            ctx.lineTo(tx + 136, ty + 11 + k * 10);
-            ctx.stroke();
-          }
+          ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.lineTo(d.x, d.y); ctx.lineTo(e.x, e.y); ctx.closePath(); ctx.fill();
+          ctx.strokeStyle = '#475569'; ctx.lineWidth = 1.2; ctx.stroke();
         }
       }
     }
 
     // Floor drainage trough in sample_prep
     if (room.id === 'sample_prep') {
-      ctx.fillStyle = '#334155';
-      ctx.fillRect(70, 268, 710, 10);
-      ctx.strokeStyle = '#e2e8f0';
-      ctx.lineWidth = 1;
-      for (let gx = 74; gx < 776; gx += 8) {
-        ctx.beginPath(); ctx.moveTo(gx, 269); ctx.lineTo(gx, 277); ctx.stroke();
-      }
+      const d1 = this.project(70, 268, 0, width, height);
+      const d2 = this.project(780, 268, 0, width, height);
+      ctx.strokeStyle = '#334155'; ctx.lineWidth = 8;
+      ctx.beginPath(); ctx.moveTo(d1.x, d1.y); ctx.lineTo(d2.x, d2.y); ctx.stroke();
     }
 
-    // Restricted / workshop zones
+    // Zones
     for (const z of room.zones || []) {
-      ctx.save();
-      ctx.beginPath(); ctx.rect(z.x, z.y, z.w, z.h); ctx.clip();
-      ctx.fillStyle = 'rgba(51, 65, 85, 0.22)';
-      ctx.fillRect(z.x, z.y, z.w, z.h);
-      ctx.strokeStyle = 'rgba(15, 23, 42, 0.14)';
-      ctx.lineWidth = 2;
-      for (let i = -z.h; i < z.w + z.h; i += 16) {
-        ctx.beginPath(); ctx.moveTo(z.x + i, z.y); ctx.lineTo(z.x + i - z.h, z.y + z.h); ctx.stroke();
-      }
-      ctx.restore();
-      ctx.strokeStyle = '#475569'; ctx.lineWidth = 1.8; ctx.setLineDash([6, 4]);
-      ctx.strokeRect(z.x, z.y, z.w, z.h); ctx.setLineDash([]);
-      ctx.fillStyle = '#0f172a'; ctx.font = 'bold 11px sans-serif'; ctx.textAlign = 'center';
-      z.label.split('\n').forEach((line, idx) => ctx.fillText(line, z.x + z.w / 2, z.y + z.h - 24 + idx * 13));
+      const z1 = this.project(z.x, z.y, 0, width, height);
+      const z2 = this.project(z.x + z.w, z.y, 0, width, height);
+      const z3 = this.project(z.x + z.w, z.y + z.h, 0, width, height);
+      const z4 = this.project(z.x, z.y + z.h, 0, width, height);
+      ctx.beginPath();
+      ctx.moveTo(z1.x, z1.y); ctx.lineTo(z2.x, z2.y); ctx.lineTo(z3.x, z3.y); ctx.lineTo(z4.x, z4.y);
+      ctx.closePath();
+      ctx.fillStyle = 'rgba(51, 65, 85, 0.24)'; ctx.fill();
+      ctx.strokeStyle = '#475569'; ctx.lineWidth = 1.6; ctx.setLineDash([6, 4]); ctx.stroke(); ctx.setLineDash([]);
+      ctx.fillStyle = '#0f172a'; ctx.font = 'bold 10.5px sans-serif'; ctx.textAlign = 'center';
+      z.label.split('\n').forEach((line, idx) => ctx.fillText(line, (z1.x + z3.x) * 0.5, z3.y - 20 + idx * 12));
     }
 
-    // Perimeter border
+    ctx.restore();
+
+    // Room floor outline
     ctx.strokeStyle = '#334155';
-    ctx.lineWidth = 5;
-    ctx.strokeRect(padX, padTop, floorW, floorH);
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.moveTo(p00.x, p00.y); ctx.lineTo(p10.x, p10.y); ctx.lineTo(p11.x, p11.y); ctx.lineTo(p01.x, p01.y);
+    ctx.closePath(); ctx.stroke();
 
-    // Internal walls
+    // Volumetric internal walls
     for (const w of room.walls || []) {
-      ctx.strokeStyle = 'rgba(15, 23, 42, 0.24)';
-      ctx.lineWidth = (w.thickness || 7) + 4;
-      ctx.lineCap = 'round';
-      ctx.beginPath(); ctx.moveTo(w.x1 + 3, w.y1 + 4); ctx.lineTo(w.x2 + 3, w.y2 + 4); ctx.stroke();
+      const hW = 22;
+      const a0 = this.project(w.x1, w.y1, 0, width, height);
+      const b0 = this.project(w.x2, w.y2, 0, width, height);
+      const a1 = this.project(w.x1, w.y1, hW, width, height);
+      const b1 = this.project(w.x2, w.y2, hW, width, height);
 
-      ctx.strokeStyle = '#475569';
-      ctx.lineWidth = w.thickness || 7;
-      ctx.beginPath(); ctx.moveTo(w.x1, w.y1); ctx.lineTo(w.x2, w.y2); ctx.stroke();
+      ctx.fillStyle = '#475569';
+      ctx.beginPath(); ctx.moveTo(a0.x, a0.y); ctx.lineTo(b0.x, b0.y); ctx.lineTo(b1.x, b1.y); ctx.lineTo(a1.x, a1.y); ctx.closePath(); ctx.fill();
+      ctx.strokeStyle = '#cbd5e1'; ctx.lineWidth = 2.5;
+      ctx.beginPath(); ctx.moveTo(a1.x, a1.y); ctx.lineTo(b1.x, b1.y); ctx.stroke();
     }
 
-    // Stairs
+    // Stairs in 2.5D
     if (room.stairs) {
       const s = room.stairs;
-      ctx.fillStyle = '#334155'; ctx.fillRect(s.x, s.y, s.w, s.h);
-      ctx.strokeStyle = '#e2e8f0'; ctx.lineWidth = 2; ctx.strokeRect(s.x, s.y, s.w, s.h);
+      const sp1 = this.project(s.x, s.y, 0, width, height);
+      const sp2 = this.project(s.x + s.w, s.y, 0, width, height);
+      const sp3 = this.project(s.x + s.w, s.y + s.h, 0, width, height);
+      const sp4 = this.project(s.x, s.y + s.h, 0, width, height);
+      ctx.fillStyle = '#334155';
+      ctx.beginPath(); ctx.moveTo(sp1.x, sp1.y); ctx.lineTo(sp2.x, sp2.y); ctx.lineTo(sp3.x, sp3.y); ctx.lineTo(sp4.x, sp4.y); ctx.closePath(); ctx.fill();
+      ctx.strokeStyle = '#e2e8f0'; ctx.lineWidth = 1.6; ctx.stroke();
       for (let i = 1; i < 6; i++) {
         const sy = s.y + (s.h / 6) * i;
-        ctx.beginPath(); ctx.moveTo(s.x, sy); ctx.lineTo(s.x + s.w, sy); ctx.stroke();
+        const a = this.project(s.x, sy, i * 2.2, width, height);
+        const b = this.project(s.x + s.w, sy, i * 2.2, width, height);
+        ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
       }
-      ctx.fillStyle = '#0f172a'; ctx.font = 'bold 11px sans-serif'; ctx.textAlign = 'center';
-      s.label.split('\n').forEach((line, idx) => ctx.fillText(line, s.x + s.w / 2, s.y - 16 + idx * 12));
+      ctx.fillStyle = '#0f172a'; ctx.font = 'bold 10.5px sans-serif'; ctx.textAlign = 'center';
+      s.label.split('\n').forEach((line, idx) => ctx.fillText(line, (sp1.x + sp2.x) * 0.5, sp1.y - 14 + idx * 12));
     }
 
-    // Smooth walk phase based on actual movement
+    // Smooth walk phase
     for (const npc of staffList) {
       const prev = this.prevPos.get(npc.id);
       const dist = prev ? Math.hypot(npc.x - prev.x, npc.y - prev.y) : 0;
@@ -245,244 +342,169 @@ export class LabRenderer {
 
     for (const item of drawables) {
       const isHovered = hoveredItem && hoveredItem.id === item.data.id;
-      if (item.kind === 'eq') this.drawMachineSilhouette(ctx, item.data, isHovered);
-      else this.drawAvatar(ctx, item.data, isHovered);
+      if (item.kind === 'eq') this.drawVolumetricInstrument(ctx, item.data, isHovered, width, height);
+      else this.drawAvatar25D(ctx, item.data, isHovered, width, height);
     }
 
-    ctx.restore();
-
+    // Camera HUD
     const zoomPct = Math.round(this.cam.zoom * 100);
-    const hudText = `Камера ${zoomPct}% · ПКМ / Wheel / R`;
+    const yawDeg = Math.round((this.cam.yaw * 180) / Math.PI);
+    const pitchPct = Math.round(this.cam.pitch * 100);
+    const hudText = `Камера ${zoomPct}% · Поворот ${yawDeg}° · Наклон ${pitchPct}% · ПКМ/Wheel/Shift+ЛКМ/Q,E,Z,X/R`;
     ctx.font = '10px sans-serif';
     const hudW = ctx.measureText(hudText).width + 14;
-    ctx.fillStyle = 'rgba(15, 23, 42, 0.78)';
+    ctx.fillStyle = 'rgba(15, 23, 42, 0.82)';
     this.roundRect(ctx, 12, height - 26, hudW, 18, 4, true, false);
     ctx.fillStyle = '#e2e8f0';
     ctx.textAlign = 'left';
     ctx.fillText(hudText, 19, height - 14);
   }
 
-  getMachineColors(eq) {
+  getInstrumentTheme(eq) {
     if (eq.id === 'italian_press' || eq.id === 'shear_device') {
-      return { main: '#f8fafc', frame: '#0284c7', accent: '#38bdf8', metal: '#64748b' };
+      return { top: '#f8fafc', side: '#cbd5e1', frame: '#0284c7', accent: '#38bdf8', dark: '#1e293b' };
     }
     if (eq.id === 'russian_press') {
-      return { main: '#94a3b8', frame: '#334155', accent: '#cbd5e1', metal: '#475569' };
+      return { top: '#94a3b8', side: '#64748b', frame: '#334155', accent: '#cbd5e1', dark: '#1e293b' };
     }
     if (eq.id === 'chinese_press' || eq.id === 'txt_stand' || eq.id === 'deform_press') {
-      return { main: '#e7decb', frame: '#15803d', accent: '#22c55e', metal: '#57534e' };
+      return { top: '#e7decb', side: '#c8bca6', frame: '#15803d', accent: '#22c55e', dark: '#292524' };
     }
-    if (eq.id.includes('saw')) {
-      return { main: '#cbd5e1', frame: '#1e293b', accent: '#ef4444', metal: '#475569' };
-    }
-    if (eq.id.includes('drill')) {
-      return { main: '#cbd5e1', frame: '#334155', accent: '#0284c7', metal: '#64748b' };
-    }
-    if (eq.id.includes('grinder')) {
-      return { main: '#dbeafe', frame: '#1d4ed8', accent: '#38bdf8', metal: '#475569' };
-    }
-    if (eq.id.includes('core_boxes')) {
-      return { main: '#dbeafe', frame: '#1d4ed8', accent: '#60a5fa', metal: '#334155' };
-    }
-    if (eq.id === 'mixing_station') {
-      return { main: '#f1f5f9', frame: '#475569', accent: '#dc2626', metal: '#334155' };
-    }
-    return { main: '#e2e8f0', frame: '#475569', accent: '#64748b', metal: '#334155' };
+    return { top: '#e2e8f0', side: '#94a3b8', frame: '#475569', accent: '#38bdf8', dark: '#0f172a' };
   }
 
-  // Draws actual machine/furniture silhouette on the floor without enclosing every item in a box frame
-  drawMachineSilhouette(ctx, eq, isHovered) {
+  drawVolumetricInstrument(ctx, eq, isHovered, width, height) {
     ctx.save();
     const { x, y, w, h } = eq;
-    const c = this.getMachineColors(eq);
-    const midX = x + w * 0.5;
-    const midY = y + h * 0.44;
+    const th = this.getInstrumentTheme(eq);
+    const zH = eq.id.includes('press') || eq.id === 'txt_stand' ? 18 : (eq.id.includes('table') || eq.id.includes('rack') ? 9 : 13);
+
+    const p00 = this.project(x, y, 0, width, height);
+    const p10 = this.project(x + w, y, 0, width, height);
+    const p11 = this.project(x + w, y + h, 0, width, height);
+    const p01 = this.project(x, y + h, 0, width, height);
+
+    const t00 = this.project(x, y, zH, width, height);
+    const t10 = this.project(x + w, y, zH, width, height);
+    const t11 = this.project(x + w, y + h, zH, width, height);
+    const t01 = this.project(x, y + h, zH, width, height);
+
+    // Contact shadow on floor
+    ctx.fillStyle = 'rgba(15, 23, 42, 0.25)';
+    ctx.beginPath();
+    ctx.moveTo(p00.x + 5, p00.y + 5); ctx.lineTo(p10.x + 7, p10.y + 5);
+    ctx.lineTo(p11.x + 7, p11.y + 7); ctx.lineTo(p01.x + 5, p01.y + 7);
+    ctx.closePath(); ctx.fill();
+
+    // Front vertical 2.5D thickness wall
+    ctx.fillStyle = th.side;
+    ctx.beginPath();
+    ctx.moveTo(p01.x, p01.y); ctx.lineTo(p11.x, p11.y); ctx.lineTo(t11.x, t11.y); ctx.lineTo(t01.x, t01.y);
+    ctx.closePath(); ctx.fill();
+
+    // Top face
+    ctx.fillStyle = th.top;
+    ctx.beginPath();
+    ctx.moveTo(t00.x, t00.y); ctx.lineTo(t10.x, t10.y); ctx.lineTo(t11.x, t11.y); ctx.lineTo(t01.x, t01.y);
+    ctx.closePath(); ctx.fill();
 
     if (isHovered) {
-      ctx.shadowColor = c.accent;
-      ctx.shadowBlur = 14;
+      ctx.shadowColor = th.accent;
+      ctx.shadowBlur = 13;
     }
-
-    // Soft floor shadow under machine footprint
-    ctx.fillStyle = 'rgba(15, 23, 42, 0.24)';
-    this.roundRect(ctx, x + 5, y + 6, w - 4, h - 2, 8, true, false);
-
-    if (eq.id.includes('drill')) {
-      // Drill press: cast base, column, head, chuck & round table
-      ctx.fillStyle = c.metal;
-      this.roundRect(ctx, x + 8, y + h - 14, w - 16, 10, 4, true, false);
-      ctx.fillStyle = c.frame;
-      ctx.fillRect(x + 16, y + 8, 6, h - 18);
-      ctx.fillStyle = c.main;
-      this.roundRect(ctx, x + 12, y + 6, w - 24, 11, 4, true, true);
-      ctx.fillStyle = '#64748b';
-      ctx.beginPath(); ctx.ellipse(midX + 5, midY + 4, 14, 6.5, 0, 0, Math.PI * 2); ctx.fill();
-      ctx.strokeStyle = c.accent; ctx.lineWidth = 1.5; ctx.stroke();
-    } else if (eq.id === 'shear_device') {
-      // Direct shear unit: rails, moving carriage & shear frame
-      ctx.fillStyle = c.metal;
-      this.roundRect(ctx, x + 4, y + h - 11, w - 8, 8, 3, true, false);
-      ctx.strokeStyle = c.frame; ctx.lineWidth = 3.5;
-      ctx.beginPath();
-      ctx.moveTo(x + 8, midY - 4); ctx.lineTo(x + w - 8, midY - 4);
-      ctx.moveTo(x + 8, midY + 5); ctx.lineTo(x + w - 8, midY + 5);
-      ctx.stroke();
-      ctx.fillStyle = c.main;
-      this.roundRect(ctx, midX - 15, midY - 9, 22, 16, 4, true, true);
-      ctx.fillStyle = c.frame;
-      ctx.fillRect(midX + 8, midY - 5, 11, 9);
-    } else if (eq.id === 'vp_vs_stand') {
-      // Ultrasonic Vp/Vs bench: transducers, rock sample & wave signal
-      ctx.fillStyle = c.metal;
-      this.roundRect(ctx, x + 4, y + h - 10, w - 8, 7, 3, true, false);
-      ctx.fillStyle = c.frame;
-      this.roundRect(ctx, x + 8, midY - 9, 11, 18, 3, true, false);
-      this.roundRect(ctx, x + w - 19, midY - 9, 11, 18, 3, true, false);
-      ctx.fillStyle = '#475569';
-      this.roundRect(ctx, midX - 9, midY - 6, 18, 12, 2, true, false);
-      ctx.strokeStyle = c.accent; ctx.lineWidth = 2;
-      ctx.beginPath();
-      ctx.moveTo(x + 20, midY); ctx.lineTo(midX - 10, midY);
-      ctx.moveTo(midX + 10, midY); ctx.lineTo(x + w - 20, midY);
-      ctx.stroke();
-    } else if (eq.id.includes('press') || eq.id === 'txt_stand' || eq.id === 'deform_press') {
-      // Hydraulic press / TXT: lower & upper beams, twin columns, sample cylinder & gauge
-      const colL = x + Math.min(20, w * 0.17);
-      const colR = x + w - Math.min(20, w * 0.17);
-      ctx.fillStyle = c.metal;
-      this.roundRect(ctx, x + 6, y + h - 12, w - 12, 9, 3, true, false);
-      ctx.strokeStyle = c.frame; ctx.lineWidth = 4;
-      ctx.beginPath();
-      ctx.moveTo(colL, y + 8); ctx.lineTo(colL, y + h - 10);
-      ctx.moveTo(colR, y + 8); ctx.lineTo(colR, y + h - 10);
-      ctx.stroke();
-      ctx.fillStyle = c.main;
-      this.roundRect(ctx, colL - 5, y + 6, (colR - colL) + 10, 8, 3, true, true);
-      this.roundRect(ctx, colL - 5, y + h - 17, (colR - colL) + 10, 7, 3, true, true);
-      ctx.fillStyle = '#475569';
-      this.roundRect(ctx, midX - 6, midY - 6, 12, 13, 2, true, false);
-      ctx.fillStyle = '#ffffff';
-      ctx.beginPath(); ctx.arc(colR - 8, y + 16, 4, 0, Math.PI * 2); ctx.fill();
-    } else if (eq.id.includes('saw')) {
-      ctx.fillStyle = c.metal;
-      this.roundRect(ctx, x + 6, midY + 4, w - 12, 7, 3, true, false);
-      ctx.fillStyle = c.frame;
-      ctx.beginPath(); ctx.arc(midX, midY + 3, 12, Math.PI, 0); ctx.fill();
-      ctx.strokeStyle = c.accent; ctx.lineWidth = 2.2;
-      ctx.beginPath(); ctx.arc(midX, midY + 3, 12, Math.PI, 0); ctx.stroke();
-    } else if (eq.id.includes('grinder')) {
-      ctx.fillStyle = c.metal;
-      this.roundRect(ctx, x + 6, y + h - 10, w - 12, 7, 3, true, false);
-      ctx.strokeStyle = c.frame; ctx.lineWidth = 2.6;
-      ctx.beginPath();
-      ctx.arc(x + w * 0.34, midY, 8, 0, Math.PI * 2);
-      ctx.arc(x + w * 0.66, midY, 8, 0, Math.PI * 2);
-      ctx.stroke();
-    } else if (eq.id.includes('table') || eq.id.includes('rack')) {
-      // Bench / rack top + core cylinders
-      ctx.fillStyle = c.main;
-      this.roundRect(ctx, x + 4, y + 6, w - 8, h - 14, 5, true, true);
-      ctx.fillStyle = c.metal;
-      for (let cx = x + 16; cx < x + w - 14; cx += 22) {
-        ctx.beginPath(); ctx.arc(cx, midY - 2, 4.5, 0, Math.PI * 2); ctx.fill();
-        ctx.beginPath(); ctx.arc(cx, midY + 7, 4.5, 0, Math.PI * 2); ctx.fill();
-      }
-    } else if (eq.id.includes('core_boxes')) {
-      for (let cx = x + 12; cx < x + w - 16; cx += 26) {
-        this.roundRect(ctx, cx, y + 7, 18, h - 18, 3, true, true);
-        ctx.fillStyle = '#ffffff'; ctx.fillRect(cx + 3, y + 11, 12, 3);
-        ctx.fillStyle = c.main;
-      }
-    } else if (eq.id === 'mixing_station') {
-      ctx.fillStyle = '#ffffff';
-      this.roundRect(ctx, x + 10, y + 8, 20, 13, 2, true, true);
-      ctx.fillStyle = c.accent;
-      this.roundRect(ctx, x + w - 26, y + 7, 14, 17, 2, true, false);
-      ctx.fillStyle = c.metal;
-      ctx.beginPath(); ctx.arc(midX, midY + 4, 8, 0, Math.PI * 2); ctx.fill();
-    } else {
-      // PC / oil unit
-      ctx.fillStyle = c.metal;
-      this.roundRect(ctx, x + 8, y + 7, w - 16, Math.max(10, h - 20), 3, true, false);
-      ctx.fillStyle = c.accent;
-      ctx.fillRect(x + 11, y + 10, Math.max(6, w - 22), Math.max(5, h - 26));
-    }
-
+    ctx.strokeStyle = isHovered ? '#ffffff' : (eq.interactive ? th.frame : '#475569');
+    ctx.lineWidth = isHovered ? 2.5 : 1.7;
+    ctx.stroke();
     ctx.shadowBlur = 0;
 
-    if (eq.interactive) {
-      ctx.fillStyle = '#0f172a';
-      ctx.beginPath(); ctx.arc(x + w - 10, y + 10, 6.5, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = '#38bdf8'; ctx.font = 'bold 8px sans-serif'; ctx.textAlign = 'center';
-      ctx.fillText('\u25b6', x + w - 9.5, y + 12.6);
+    // Top mechanical details
+    const mid = this.project(x + w * 0.5, y + h * 0.5, zH + 1, width, height);
+    if (eq.id.includes('press') || eq.id === 'txt_stand' || eq.id === 'deform_press') {
+      const cL = this.project(x + Math.min(16, w * 0.16), y + h * 0.5, zH + 2, width, height);
+      const cR = this.project(x + w - Math.min(16, w * 0.16), y + h * 0.5, zH + 2, width, height);
+      ctx.strokeStyle = th.frame; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.moveTo(cL.x, cL.y - 5); ctx.lineTo(cL.x, cL.y + 5); ctx.moveTo(cR.x, cR.y - 5); ctx.lineTo(cR.x, cR.y + 5); ctx.stroke();
+      ctx.fillStyle = th.dark; ctx.fillRect(mid.x - 5, mid.y - 5, 10, 10);
+    } else if (eq.id === 'shear_device') {
+      const sL = this.project(x + 10, y + h * 0.5, zH + 2, width, height);
+      const sR = this.project(x + w - 10, y + h * 0.5, zH + 2, width, height);
+      ctx.strokeStyle = th.frame; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.moveTo(sL.x, sL.y); ctx.lineTo(sR.x, sR.y); ctx.stroke();
+      ctx.fillStyle = th.frame; ctx.fillRect(mid.x - 9, mid.y - 5, 18, 10);
+    } else if (eq.id.includes('saw')) {
+      ctx.fillStyle = th.dark; ctx.beginPath(); ctx.arc(mid.x, mid.y, 9, Math.PI, 0); ctx.fill();
+      ctx.strokeStyle = '#ef4444'; ctx.lineWidth = 2; ctx.stroke();
     }
 
-    // Label pill
+    if (eq.interactive) {
+      const badge = this.project(x + w - 10, y + 10, zH + 2, width, height);
+      ctx.fillStyle = '#0f172a'; ctx.beginPath(); ctx.arc(badge.x, badge.y, 6.5, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#38bdf8'; ctx.font = 'bold 8px sans-serif'; ctx.textAlign = 'center';
+      ctx.fillText('\u25b6', badge.x + 0.5, badge.y + 2.6);
+    }
+
+    // Caption
     ctx.font = eq.interactive ? 'bold 10.5px sans-serif' : '9.5px sans-serif';
     const tw = ctx.measureText(eq.name).width + 10;
-    const lx = midX;
-    const ly = y + h - 8;
     ctx.fillStyle = 'rgba(15, 23, 42, 0.86)';
-    this.roundRect(ctx, lx - tw * 0.5, ly - 7.5, tw, 14, 4, true, false);
-    ctx.fillStyle = '#f8fafc';
-    ctx.textAlign = 'center';
-    ctx.fillText(eq.name, lx, ly + 3);
+    this.roundRect(ctx, mid.x - tw * 0.5, mid.y - 7, tw, 14, 4, true, false);
+    ctx.fillStyle = '#f8fafc'; ctx.textAlign = 'center';
+    ctx.fillText(eq.name, mid.x, mid.y + 3);
 
     ctx.restore();
   }
 
-  drawAvatar(ctx, npc, isHovered) {
+  drawAvatar25D(ctx, npc, isHovered, width, height) {
     const av = npc.avatar || { hair: '#1e293b', shirt: '#0284c7', skin: '#f1c29b', pants: '#0f172a', skinId: 'classic' };
     const phase = npc._phase || 0;
     const stride = Math.sin(phase);
     const bob = npc._walking ? Math.abs(Math.cos(phase)) * 1.8 : 0;
 
-    const footY = npc.y + 15;
-    const hipY = npc.y + 5 - bob;
-    const shY = npc.y - 5 - bob;
-    const headY = npc.y - 14 - bob;
+    const foot = this.project(npc.x, npc.y + 15, 0, width, height);
+    const hip = this.project(npc.x, npc.y + 5, 4 + bob, width, height);
+    const sh = this.project(npc.x, npc.y - 5, 11 + bob, width, height);
+    const head = this.project(npc.x, npc.y - 14, 18 + bob, width, height);
 
     ctx.save();
     if (isHovered) { ctx.shadowColor = '#38bdf8'; ctx.shadowBlur = 12; }
 
     ctx.fillStyle = 'rgba(15, 23, 42, 0.34)';
-    ctx.beginPath(); ctx.ellipse(npc.x + 3, footY + 2, 13, 4.5, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(foot.x + 3, foot.y + 2, 13, 4.5, 0, 0, Math.PI * 2); ctx.fill();
 
     ctx.strokeStyle = av.pants; ctx.lineWidth = 4.2; ctx.lineCap = 'round';
     ctx.beginPath();
-    ctx.moveTo(npc.x - 3.5, hipY); ctx.lineTo(npc.x - 3.5 - stride * 4.5, footY);
-    ctx.moveTo(npc.x + 3.5, hipY); ctx.lineTo(npc.x + 3.5 + stride * 4.5, footY);
+    ctx.moveTo(hip.x - 3.5, hip.y); ctx.lineTo(foot.x - 3.5 - stride * 4.5, foot.y);
+    ctx.moveTo(hip.x + 3.5, hip.y); ctx.lineTo(foot.x + 3.5 + stride * 4.5, foot.y);
     ctx.stroke();
 
     ctx.fillStyle = av.shirt;
-    this.roundRect(ctx, npc.x - 9, shY - 2, 18, 11, 5, true, false);
+    this.roundRect(ctx, sh.x - 9, sh.y - 2, 18, 11, 5, true, false);
     ctx.strokeStyle = isHovered ? '#ffffff' : 'rgba(255,255,255,0.8)';
     ctx.lineWidth = isHovered ? 2.2 : 1.3;
-    this.roundRect(ctx, npc.x - 9, shY - 2, 18, 11, 5, false, true);
+    this.roundRect(ctx, sh.x - 9, sh.y - 2, 18, 11, 5, false, true);
 
     ctx.strokeStyle = av.shirt; ctx.lineWidth = 3.4;
     ctx.beginPath();
-    ctx.moveTo(npc.x - 9, shY + 1); ctx.lineTo(npc.x - 11 + stride * 3.5, shY + 8);
-    ctx.moveTo(npc.x + 9, shY + 1); ctx.lineTo(npc.x + 11 - stride * 3.5, shY + 8);
+    ctx.moveTo(sh.x - 9, sh.y + 1); ctx.lineTo(sh.x - 11 + stride * 3.5, sh.y + 8);
+    ctx.moveTo(sh.x + 9, sh.y + 1); ctx.lineTo(sh.x + 11 - stride * 3.5, sh.y + 8);
     ctx.stroke();
 
-    ctx.fillStyle = av.skin; ctx.beginPath(); ctx.arc(npc.x, headY, 6.2, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = av.hair; ctx.beginPath(); ctx.arc(npc.x, headY - 1.4, 6.5, Math.PI * 0.95, Math.PI * 2.05); ctx.fill();
+    ctx.fillStyle = av.skin; ctx.beginPath(); ctx.arc(head.x, head.y, 6.2, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = av.hair; ctx.beginPath(); ctx.arc(head.x, head.y - 1.4, 6.5, Math.PI * 0.95, Math.PI * 2.05); ctx.fill();
 
     if (av.skinId === 'festive') {
       ctx.fillStyle = '#ef4444';
-      ctx.beginPath(); ctx.moveTo(npc.x - 6.5, headY - 3); ctx.lineTo(npc.x + 6.5, headY - 3); ctx.lineTo(npc.x, headY - 14); ctx.closePath(); ctx.fill();
+      ctx.beginPath(); ctx.moveTo(head.x - 6.5, head.y - 3); ctx.lineTo(head.x + 6.5, head.y - 3); ctx.lineTo(head.x, head.y - 14); ctx.closePath(); ctx.fill();
     }
 
     ctx.shadowBlur = 0;
     ctx.font = 'bold 10.5px sans-serif';
     const tw = ctx.measureText(npc.name).width + 12;
-    const tagY = headY - 17;
+    const tagY = head.y - 17;
     ctx.fillStyle = 'rgba(15, 23, 42, 0.9)';
-    this.roundRect(ctx, npc.x - tw * 0.5, tagY - 7, tw, 15, 4, true, false);
-    ctx.fillStyle = '#f8fafc';
-    ctx.textAlign = 'center';
-    ctx.fillText(npc.name, npc.x, tagY + 3.5);
+    this.roundRect(ctx, head.x - tw * 0.5, tagY - 7, tw, 15, 4, true, false);
+    ctx.fillStyle = '#f8fafc'; ctx.textAlign = 'center';
+    ctx.fillText(npc.name, head.x, tagY + 3.5);
 
     ctx.restore();
   }
