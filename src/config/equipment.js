@@ -1,5 +1,5 @@
 export const EQUIPMENT = [
-  // ==================== ПРЕССОВЫЙ ЗАЛ (press_hall — зафиксировано из редактора) ====================
+  // ==================== ПРЕССОВЫЙ ЗАЛ (press_hall) ====================
   { id: 'drill_1', roomId: 'press_hall', name: 'Сверлильный станок №1', x: 58, y: 74, w: 68, h: 68, rot: 0, color: '#475569', interactive: false },
   { id: 'drill_2', roomId: 'press_hall', name: 'Сверлильный станок №2', x: 58, y: 176, w: 68, h: 68, rot: 0, color: '#475569', interactive: false },
 
@@ -20,7 +20,7 @@ export const EQUIPMENT = [
   },
   {
     id: 'shear_device', roomId: 'press_hall', name: 'Сдвиговый прибор',
-    x: 192, y: 248, w: 60, h: 172, rot: 0, color: '#f59e0b', interactive: true,
+    x: 196, y: 276, w: 64, h: 112, rot: 0, color: '#f59e0b', interactive: true,
     gost: 'ГОСТ 21153.5-88',
     method: 'Испытание скальных грунтов на сдвиг по заданной плоскости или по трещине с регистрацией касательных и нормальных усилий.',
     gameType: 'shear', gameTitle: 'Испытание на сдвиг'
@@ -43,7 +43,7 @@ export const EQUIPMENT = [
   { id: 'oil_station', roomId: 'press_hall', name: 'Маслостанция ТХТ', x: 640, y: 40, w: 66, h: 56, rot: 0, color: '#b91c1c', interactive: false },
 
   { id: 'photo_zone', roomId: 'press_hall', name: 'Фотозона образцов', x: 576, y: 164, w: 64, h: 56, rot: 0, color: '#64748b', interactive: false },
-      { id: 'rack_press', roomId: 'press_hall', name: 'Стеллаж', x: 712, y: 108, w: 24, h: 112, rot: 0, color: '#334155', interactive: false },
+  { id: 'rack_press', roomId: 'press_hall', name: 'Стеллаж', x: 712, y: 108, w: 24, h: 112, rot: 0, color: '#334155', interactive: false },
   {
     id: 'press_russia', roomId: 'press_hall', name: 'Русский пресс',
     x: 616, y: 236, w: 116, h: 140, rot: 90, color: '#10b981', interactive: true,
@@ -60,8 +60,8 @@ export const EQUIPMENT = [
   },
   { id: 'pc_china', roomId: 'press_hall', name: 'ПК Китайского пресса', x: 688, y: 520, w: 40, h: 64, rot: 90, color: '#3b82f6', interactive: false },
 
-      { id: 'table_samples_1', roomId: 'press_hall', name: 'Стол с образцами №1', x: 388, y: 204, w: 96, h: 140, rot: 90, color: '#64748b', interactive: false },
-      { id: 'table_samples_2', roomId: 'press_hall', name: 'Стол с образцами №2', x: 388, y: 376, w: 96, h: 140, rot: 90, color: '#64748b', interactive: false },
+  { id: 'table_samples_1', roomId: 'press_hall', name: 'Стол с образцами №1', x: 388, y: 204, w: 96, h: 140, rot: 90, color: '#64748b', interactive: false },
+  { id: 'table_samples_2', roomId: 'press_hall', name: 'Стол с образцами №2', x: 388, y: 376, w: 96, h: 140, rot: 90, color: '#64748b', interactive: false },
 
   // ==================== ВСКРЫТИЕ И РАЗМЕТКА (core_opening) ====================
   {
@@ -127,7 +127,6 @@ export const EQUIPMENT = [
   },
 
   { id: 'climate_chamber', roomId: 'sample_prep', name: 'Камера поддержания состояния', x: 932, y: 312, w: 132, h: 80, rot: 0, color: '#0ea5e9', interactive: false },
-  // 3 - Flat roller shutter spanning almost the full width/depth of the right alcove
   { id: 'roller_shutter', roomId: 'sample_prep', name: 'Роллета (2 м)', x: 1066, y: 42, w: 64, h: 104, rot: 0, color: '#64748b', interactive: false },
   {
     id: 'mix_station', roomId: 'sample_prep', name: 'Стенд замесов (Весы + Мешалка + Миксер)',
@@ -137,7 +136,6 @@ export const EQUIPMENT = [
     gameType: 'prep', gameTitle: 'Приготовление и дозирование смеси'
   },
 
-  // Racks flush against bottom wall (y = 548, h = 104) & drill rig next to 3rd rack
   { id: 'prep_scales_left', roomId: 'sample_prep', name: 'Стол + Весы', x: 40, y: 588, w: 200, h: 64, rot: 0, color: '#475569', interactive: false },
   { id: 'rack_c1', roomId: 'sample_prep', name: 'Стеллаж [С]', x: 256, y: 548, w: 24, h: 104, rot: 0, color: '#334155', interactive: false },
   { id: 'rack_bottom_wall', roomId: 'sample_prep', name: 'Стеллаж [С]', x: 340, y: 548, w: 24, h: 104, rot: 0, color: '#334155', interactive: false },

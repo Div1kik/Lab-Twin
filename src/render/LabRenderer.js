@@ -339,10 +339,8 @@ export class LabRenderer {
     const x1 = room.width || 740;
     const y1 = height - 20;
 
-    // 1. Floor slab with 3D thickness
     this._drawIsoPrism(ctx, room, x0, y0, x1 - x0, y1 - y0, -14, 14, '#b8b3a8', '#64748b', '#475569', '#334155');
 
-    // Floor grid
     ctx.strokeStyle = 'rgba(15, 23, 42, 0.11)';
     ctx.lineWidth = 1;
     for (let gx = x0 + 48; gx < x1; gx += 48) {
@@ -356,13 +354,11 @@ export class LabRenderer {
       ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
     }
 
-    // Floor drain channel if present in room
     if (room.drain) {
       const d = room.drain;
       this._drawIsoPrism(ctx, room, d.x, d.y, d.w, d.h, 0, 2, '#334155', '#1e293b', '#0f172a', '#94a3b8');
     }
 
-    // 2. Back walls
     const wallH = 52;
     this._drawIsoPrism(ctx, room, x0, y0 - 8, x1 - x0, 8, 0, wallH, '#64748b', '#334155', '#475569');
     this._drawIsoPrism(ctx, room, x0 - 8, y0 - 8, 8, y1 - y0 + 8, 0, wallH, '#64748b', '#475569', '#334155');
@@ -370,6 +366,7 @@ export class LabRenderer {
     for (const dr of room.doors || []) {
       this._drawIsoPrism(ctx, room, dr.x, dr.y, dr.w, dr.h, 0, 36, '#cbd5e1', '#78350f', '#451a03', '#f59e0b');
     }
+
     for (const w of room.walls || []) {
       const wx = Math.min(w.x1, w.x2);
       const wy = Math.min(w.y1, w.y2);
@@ -518,8 +515,17 @@ export class LabRenderer {
       this._drawIsoPrism(ctx, room, x + w * 0.5 - 7, y + h * 0.5 - 7, 14, 14, 18, 24, '#d6d3d1', '#78716c', '#57534e');
       this._drawIsoPrism(ctx, room, x, y, w, h, 52, 10, '#e7decb', '#78716c', '#57534e');
       labelZ = 66;
-        } else if (id === 'shear_device') {
-      // Flatter shear rig on tabletop so wall monitor stays clearly visible
+    } else if (id === 'press_deform') {
+      this._drawIsoPrism(ctx, room, x, y, w, h, 0, 14, '#1d4ed8', '#1e3a8a', '#172554');
+      for (const cx of [x + 7, x + w - 13]) {
+        for (const cy of [y + 7, y + h - 13]) {
+          this._drawIsoPrism(ctx, room, cx, cy, 6, 6, 14, 44, '#f8fafc', '#94a3b8', '#475569');
+        }
+      }
+      this._drawIsoPrism(ctx, room, x + w * 0.5 - 7, y + h * 0.5 - 7, 14, 14, 14, 24, '#d6d3d1', '#78716c', '#44403c');
+      this._drawIsoPrism(ctx, room, x - 1, y - 1, w + 2, h + 2, 58, 12, '#cbd5e1', '#94a3b8', '#475569');
+      labelZ = 74;
+    } else if (id === 'shear_device') {
       this._drawIsoPrism(ctx, room, x, y, w, h, 0, 16, '#f1f5f9', '#cbd5e1', '#94a3b8');
       this._drawIsoPrism(ctx, room, x + 6, y + 10, w - 12, h - 20, 16, 6, '#2563eb', '#1d4ed8', '#1e3a8a');
       for (const cy of [y + 16, y + h - 22]) {
@@ -529,8 +535,12 @@ export class LabRenderer {
       this._drawIsoPrism(ctx, room, x + 12, y + h * 0.5 - 10, w - 24, 20, 22, 10, '#38bdf8', '#0284c7', '#0369a1');
       this._drawIsoPrism(ctx, room, x + 6, y + 10, w - 12, h - 20, 40, 5, '#2563eb', '#1d4ed8', '#1e3a8a');
       labelZ = 50;
+    } else if (id === 'vp_vs_stand') {
+      this._drawIsoPrism(ctx, room, x, y, w, h, 0, 22, '#f8fafc', '#cbd5e1', '#94a3b8');
+      this._drawIsoPrism(ctx, room, x + 8, y + 12, w - 16, 14, 22, 10, '#38bdf8', '#0284c7', '#0369a1');
+      this._drawIsoPrism(ctx, room, x + w * 0.5 - 7, y + h * 0.5, 14, 22, 22, 12, '#a8a29e', '#78716c', '#57534e');
+      labelZ = 38;
     } else if (id === 'mini_drill') {
-      // Mini core drill rig in sample_prep
       this._drawIsoPrism(ctx, room, x + 8, y + 8, w - 16, h - 16, 0, 10, '#475569', '#334155', '#1e293b');
       this._drawIsoPrism(ctx, room, x + 14, y + 14, 10, 10, 10, 36, '#0284c7', '#0369a1', '#1e3a8a');
       this._drawIsoPrism(ctx, room, x + 10, y + 10, w - 20, h - 24, 46, 12, '#38bdf8', '#0284c7', '#0369a1');
@@ -543,24 +553,29 @@ export class LabRenderer {
       this._drawIsoPrism(ctx, room, x, y, w, h, 0, 18, '#cbd5e1', '#64748b', '#475569');
       this._drawIsoPrism(ctx, room, x + w * 0.5 - 3, y + 6, 6, Math.max(10, h - 12), 18, 22, '#38bdf8', '#22c55e', '#15803d');
       labelZ = 46;
-    } else if (id.startsWith('rack_')) {
+    } else if (id === 'rack_press' || id.startsWith('rack_')) {
       for (const zShelf of [4, 22, 40]) {
         this._drawIsoPrism(ctx, room, x, y, w, h, zShelf, 4, '#cbd5e1', '#64748b', '#475569');
         if (zShelf < 40) {
-          this._drawIsoPrism(ctx, room, x + 8, y + 10, Math.max(8, w - 16), Math.max(8, h - 20), zShelf + 4, 10, '#d6d3d1', '#78716c', '#57534e');
+          this._drawIsoPrism(ctx, room, x + 6, y + 10, Math.max(8, w - 12), Math.max(8, h - 20), zShelf + 4, 10, '#d6d3d1', '#78716c', '#57534e');
         }
       }
       labelZ = 52;
     } else if (id.startsWith('table_') || id === 'pc_deform' || id === 'prep_scales_left') {
       this._drawIsoPrism(ctx, room, x, y, w, h, 0, 20, '#f8fafc', '#cbd5e1', '#94a3b8');
-      if (id === 'pc_deform') {
-        this._draw3DBox(ctx, cx - 15, cy - 8, 30, 12, 8, '#38bdf8', '#1e293b', '#0f172a', 2);
-      } else if (id.startsWith('table_samples')) {
+      if (id.startsWith('table_samples')) {
         for (let i = -2; i <= 2; i++) {
           this._drawIsoPrism(ctx, room, x + w * 0.5 - 5, y + h * 0.5 + i * 18 - 5, 10, 10, 20, 12, '#d6d3d1', '#78716c', '#57534e');
         }
+      } else if (id === 'pc_deform') {
+        this._drawIsoPrism(ctx, room, x + w * 0.5 - 14, y + h * 0.5 - 8, 28, 16, 20, 16, '#38bdf8', '#1e293b', '#0f172a');
       }
       labelZ = 36;
+    } else if (id.startsWith('drill_')) {
+      this._drawIsoPrism(ctx, room, x + 10, y + 10, w - 20, h - 20, 0, 10, '#475569', '#334155', '#1e293b');
+      this._drawIsoPrism(ctx, room, x + 16, y + 16, 10, 10, 10, 34, '#0284c7', '#0369a1', '#1e3a8a');
+      this._drawIsoPrism(ctx, room, x + 12, y + 12, w - 24, h - 28, 44, 12, '#38bdf8', '#0284c7', '#0369a1');
+      labelZ = 60;
     } else {
       const h3d = id === 'mix_station' ? 32 : 24;
       this._drawIsoPrism(ctx, room, x, y, w, h, 0, h3d, '#e2e8f0', '#94a3b8', '#64748b');
@@ -708,8 +723,13 @@ export class LabRenderer {
     ctx.strokeRect(padX, padTop, floorW, floorH);
 
     for (const dr of room.doors || []) {
-      this._drawIsoPrism(ctx, room, dr.x, dr.y, dr.w, dr.h, 0, 36, '#cbd5e1', '#78350f', '#451a03', '#f59e0b');
+      ctx.fillStyle = '#78350f';
+      ctx.fillRect(dr.x, dr.y, dr.w, dr.h);
+      ctx.strokeStyle = '#f59e0b';
+      ctx.lineWidth = 1.5;
+      ctx.strokeRect(dr.x, dr.y, dr.w, dr.h);
     }
+
     for (const w of room.walls || []) {
       ctx.strokeStyle = 'rgba(15, 23, 42, 0.28)';
       ctx.lineWidth = (w.thickness || 7) + 4;
@@ -862,20 +882,7 @@ export class LabRenderer {
     const ly0 = -lh * 0.5;
     const lcy = -lh * 0.06;
 
-    if (id === 'roller_shutter') {
-      this._drawIsoPrism(ctx, room, x, y, w, h, 0, 8, '#cbd5e1', '#64748b', '#475569');
-      for (let ry = y + 6; ry < y + h - 4; ry += 7) {
-        const pA = this.worldToScreen(x + 2, ry, room, 8);
-        const pB = this.worldToScreen(x + w - 2, ry, room, 8);
-        ctx.strokeStyle = '#334155'; ctx.lineWidth = 1.2;
-        ctx.beginPath(); ctx.moveTo(pA.x, pA.y); ctx.lineTo(pB.x, pB.y); ctx.stroke();
-      }
-      labelZ = 20;
-    } else if (id === 'saw_3') {
-      this._drawIsoPrism(ctx, room, x, y, w, h, 0, 22, '#cbd5e1', '#475569', '#334155');
-      this._drawIsoPrism(ctx, room, x + w * 0.5 - 5, y + 6, 10, Math.max(12, h - 12), 22, 30, '#38bdf8', '#16a34a', '#15803d');
-      labelZ = 58;
-    } else if (id === 'press_italy') {
+    if (id === 'press_italy') {
       const mainW = Math.round(lw * 0.66);
       this._draw3DBox(ctx, lx0 + 4, ly0 + lh - 28, mainW, 14, 8, '#1d4ed8', '#1e3a8a', '#172554', 3);
       for (const colX of [lx0 + 10, lx0 + mainW - 10]) {
@@ -916,6 +923,14 @@ export class LabRenderer {
       ctx.fillRect(lx0 + lw - 15, ly0 + 12, 5, lh - 38);
       this._draw3DBox(ctx, lx0 + 6, ly0 + 4, lw - 12, 9, 5, '#e7decb', '#78716c', '#57534e', 3);
       this._drawRockCylinder(ctx, 0, lcy, 10, 16);
+    } else if (id === 'press_deform') {
+      this._draw3DBox(ctx, lx0 + 4, ly0 + lh - 26, lw - 8, 12, 7, '#1d4ed8', '#1e3a8a', '#172554', 3);
+      for (const colX of [lx0 + 10, lx0 + lw - 16]) {
+        ctx.fillStyle = '#cbd5e1';
+        ctx.fillRect(colX, ly0 + 14, 6, lh - 40);
+      }
+      this._draw3DBox(ctx, lx0 + 4, ly0 + 4, lw - 8, 10, 5, '#cbd5e1', '#64748b', '#475569', 3);
+      this._drawRockCylinder(ctx, 0, lcy, 10, 15);
     } else if (id === 'shear_device') {
       this._draw3DBox(ctx, lx0 + 2, ly0 + 10, lw - 4, lh - 26, 8, '#e2e8f0', '#94a3b8', '#64748b', 5);
       this._draw3DBox(ctx, lx0 + 10, ly0 + lh - 36, lw - 20, 12, 5, '#2563eb', '#1e3a8a', '#172554', 3);
@@ -926,14 +941,14 @@ export class LabRenderer {
         const sy = ly0 + 10 + i * Math.round((lh - 24) / 3);
         ctx.fillStyle = '#334155';
         ctx.fillRect(lx0 + 8, sy, lw - 16, 16);
-        this._drawRockCylinder(ctx, -12, sy + 8, 6, 10);
-        this._drawRockCylinder(ctx, 0, sy + 8, 6, 10);
-        this._drawRockCylinder(ctx, 12, sy + 8, 6, 10);
+        this._drawRockCylinder(ctx, -10, sy + 8, 5, 9);
+        this._drawRockCylinder(ctx, 0, sy + 8, 5, 9);
+        this._drawRockCylinder(ctx, 10, sy + 8, 5, 9);
       }
     } else if (id.startsWith('table_') || id === 'pc_deform' || id === 'marking_table' || id === 'prep_scales_left') {
       this._draw3DBox(ctx, lx0 + 4, ly0 + 4, lw - 8, lh - 18, 7, '#f1f5f9', '#94a3b8', '#64748b', 5);
       if (id === 'pc_deform') {
-        this._draw3DBox(ctx, cx - 15, cy - 8, 30, 12, 8, '#38bdf8', '#1e293b', '#0f172a', 2);
+        this._draw3DBox(ctx, -15, lcy - 8, 30, 12, 8, '#38bdf8', '#1e293b', '#0f172a', 2);
       } else if (id.startsWith('table_samples')) {
         for (let i = -2; i <= 2; i++) this._drawRockCylinder(ctx, i * 16, lcy - 4, 7, 12);
       }
