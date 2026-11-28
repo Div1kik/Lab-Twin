@@ -8,8 +8,6 @@ export class LabRenderer {
     this.editMode = false;
     this.selectedId = null;
 
-    // 'iso' = 2.5D Isometric view from bottom-right entrance looking deep into hall
-    // 'top' = Top-down plan view (auto-used in editor mode)
     this.viewMode = 'iso';
 
     this.cam = {
@@ -159,7 +157,7 @@ export class LabRenderer {
     return !this.editMode && this.viewMode === 'iso' && room && room.id === 'press_hall';
   }
 
-  // Forward projection: floor (wx, wy) + height z -> screen canvas (sx, sy)
+  // Forward projection from right-corner entrance looking diagonally into hall
   worldToScreen(wx, wy, room, z = 0) {
     const cx = this.canvas.width * 0.5;
     const cy = this.canvas.height * 0.5;
@@ -167,13 +165,12 @@ export class LabRenderer {
     let py = wy;
 
     if (this.isIsoActive(room)) {
-      // Camera positioned at bottom-right entrance (near Chinese press), looking NW into the hall
       const pivotX = 385;
       const pivotY = 340;
       const dx = wx - pivotX;
       const dy = wy - pivotY;
-      // Rotate floor -34 deg so bottom-right entrance is foreground & top-left/top-right recess into depth
-      const ang = -0.58;
+      // Positive rotation puts bottom-right (high x, high y) toward foreground bottom of screen
+      const ang = 0.58;
       const cos = Math.cos(ang);
       const sin = Math.sin(ang);
       const rx = dx * cos - dy * sin;
@@ -188,7 +185,6 @@ export class LabRenderer {
     };
   }
 
-  // Inverse projection: screen canvas (sx, sy) -> floor (wx, wy)
   screenToWorld(sx, sy, room) {
     const cx = this.canvas.width * 0.5;
     const cy = this.canvas.height * 0.5;
@@ -200,7 +196,7 @@ export class LabRenderer {
       const pivotY = 340;
       const rx = (px - cx) / 0.96;
       const ry = (py - (cy + 22)) / 0.62;
-      const ang = 0.58;
+      const ang = -0.58;
       const cos = Math.cos(ang);
       const sin = Math.sin(ang);
       return {
@@ -212,7 +208,6 @@ export class LabRenderer {
     return { x: px, y: py };
   }
 
-  // Draw true 3D extruded prism in isometric space (top face + 2 vertical side walls + ground shadow)
   _drawIsoPrism(ctx, room, x, y, w, h, zBase, height3D, topCol, leftCol, rightCol, strokeCol = 'rgba(255,255,255,0.22)') {
     const b0 = this.worldToScreen(x, y, room, zBase);
     const b1 = this.worldToScreen(x + w, y, room, zBase);
@@ -235,7 +230,6 @@ export class LabRenderer {
       ctx.fill();
     }
 
-    // Visible front-left face (b3 -> b2 -> t2 -> t3)
     ctx.fillStyle = leftCol;
     ctx.beginPath();
     ctx.moveTo(b3.x, b3.y);
@@ -246,7 +240,6 @@ export class LabRenderer {
     ctx.fill();
     if (strokeCol) { ctx.strokeStyle = strokeCol; ctx.lineWidth = 0.8; ctx.stroke(); }
 
-    // Visible front-right face (b2 -> b1 -> t1 -> t2)
     ctx.fillStyle = rightCol;
     ctx.beginPath();
     ctx.moveTo(b2.x, b2.y);
@@ -257,7 +250,6 @@ export class LabRenderer {
     ctx.fill();
     if (strokeCol) { ctx.strokeStyle = strokeCol; ctx.lineWidth = 0.8; ctx.stroke(); }
 
-    // Top face (t0 -> t1 -> t2 -> t3)
     ctx.fillStyle = topCol;
     ctx.beginPath();
     ctx.moveTo(t0.x, t0.y);
@@ -323,14 +315,12 @@ export class LabRenderer {
     this._renderHUD(room);
   }
 
-  // ==================== TRUE 3D ISOMETRIC VIEW FROM BOTTOM-RIGHT ENTRANCE ====================
   _renderIsometric3D(room, equipmentList, staffList, hoveredItem) {
     const ctx = this.ctx;
     const { width, height } = this.canvas;
     ctx.save();
     ctx.clearRect(0, 0, width, height);
 
-    // Rich dark slate studio backdrop
     const bg = ctx.createRadialGradient(width * 0.5, height * 0.5, 80, width * 0.5, height * 0.5, width * 0.72);
     bg.addColorStop(0, '#1e293b');
     bg.addColorStop(1, '#0f172a');
@@ -344,7 +334,7 @@ export class LabRenderer {
     // 1. Floor slab with 3D thickness
     this._drawIsoPrism(ctx, room, x0, y0, x1 - x0, y1 - y0, -14, 14, '#b8b3a8', '#64748b', '#475569', '#334155');
 
-    // Floor tile grid in perspective
+    // Floor grid
     ctx.strokeStyle = 'rgba(15, 23, 42, 0.11)';
     ctx.lineWidth = 1;
     for (let gx = x0 + 48; gx < x1; gx += 48) {
@@ -358,28 +348,23 @@ export class LabRenderer {
       ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
     }
 
-    // 2. Back-left and back-top 3D architectural walls (since camera is at bottom-right entrance!)
-    const wallH = 54;
-    // Left outer wall (x = x0)
-    this._drawIsoPrism(ctx, room, x0 - 8, y0 - 8, 8, y1 - y0 + 8, 0, wallH, '#64748b', '#475569', '#334155');
-    // Top outer wall (y = y0)
+    // 2. Back walls from right-corner POV (top wall & left wall are farthest away)
+    const wallH = 52;
     this._drawIsoPrism(ctx, room, x0, y0 - 8, x1 - x0, 8, 0, wallH, '#64748b', '#334155', '#475569');
+    this._drawIsoPrism(ctx, room, x0 - 8, y0 - 8, 8, y1 - y0 + 8, 0, wallH, '#64748b', '#475569', '#334155');
 
-    // Internal partition walls in 3D
     for (const w of room.walls || []) {
       const wx = Math.min(w.x1, w.x2);
       const wy = Math.min(w.y1, w.y2);
       const ww = Math.max(7, Math.abs(w.x2 - w.x1));
       const wh = Math.max(7, Math.abs(w.y2 - w.y1));
-      this._drawIsoPrism(ctx, room, wx, wy, ww, wh, 0, 44, '#94a3b8', '#475569', '#334155');
+      this._drawIsoPrism(ctx, room, wx, wy, ww, wh, 0, 42, '#94a3b8', '#475569', '#334155');
     }
 
-    // Wall monitor on partition wall in 3D
     if (equipmentList.some((e) => e.id === 'shear_device')) {
       this._drawIsoPrism(ctx, room, 188, 304, 5, 28, 18, 22, '#38bdf8', '#0284c7', '#0f172a', '#0f172a');
     }
 
-    // 3. 3D Stairs (bottom-left)
     if (room.stairs) {
       const s = room.stairs;
       const steps = 6;
@@ -393,14 +378,13 @@ export class LabRenderer {
       ctx.fillText('Лестница (1 этаж)', lp.x, lp.y);
     }
 
-    // Camera POV badge at bottom-right entrance (where user placed marker)
+    // POV marker at bottom-right corner
     const ent = this.worldToScreen(x1 - 24, y1 - 22, room, 2);
-    ctx.fillStyle = 'rgba(56, 189, 248, 0.25)';
+    ctx.fillStyle = 'rgba(56, 189, 248, 0.28)';
     ctx.beginPath(); ctx.arc(ent.x, ent.y, 16, 0, Math.PI * 2); ctx.fill();
     ctx.fillStyle = '#38bdf8';
     ctx.beginPath(); ctx.arc(ent.x, ent.y, 4, 0, Math.PI * 2); ctx.fill();
 
-    // Update NPC walk phase
     for (const npc of staffList) {
       const prev = this.prevPos.get(npc.id);
       const dist = prev ? Math.hypot(npc.x - prev.x, npc.y - prev.y) : 0;
@@ -418,7 +402,7 @@ export class LabRenderer {
       npc._phase = phase;
     }
 
-    // Painter's depth sort from back-left (low x+y) to front-right entrance (high x+y)
+    // Painter's depth order from back-left (low x+y) to front-right entrance (high x+y)
     const drawables = [];
     for (const eq of equipmentList) {
       drawables.push({ kind: 'eq', depthKey: eq.x + eq.w * 0.5 + eq.y + eq.h * 0.5, data: eq });
@@ -434,7 +418,6 @@ export class LabRenderer {
       else this._drawIsoAvatar3D(ctx, room, item.data, isHovered);
     }
 
-    // Dimmed restricted workshop in 3D
     for (const z of room.zones || []) {
       if (z.type !== 'restricted') continue;
       const p0 = this.worldToScreen(z.x, z.y, room, 1);
@@ -464,25 +447,19 @@ export class LabRenderer {
     let labelZ = 44;
 
     if (id === 'press_italy') {
-      // MATEST: Tall dark-blue 3D frame + columns + upper crosshead + white Servo Plus console
       const mainW = Math.round(w * 0.66);
       this._drawIsoPrism(ctx, room, x, y, mainW, h, 0, 14, '#2563eb', '#1e3a8a', '#172554');
-      // 4 vertical steel columns
       for (const cx of [x + 6, x + mainW - 12]) {
         for (const cy of [y + 8, y + h - 14]) {
           this._drawIsoPrism(ctx, room, cx, cy, 6, 6, 14, 44, '#f8fafc', '#94a3b8', '#475569');
         }
       }
-      // Rock cylinder specimen inside
       this._drawIsoPrism(ctx, room, x + mainW * 0.5 - 7, y + h * 0.5 - 7, 14, 14, 14, 22, '#d6d3d1', '#78716c', '#57534e');
-      // Heavy upper crosshead
       this._drawIsoPrism(ctx, room, x, y, mainW, h, 56, 12, '#3b82f6', '#1d4ed8', '#1e3a8a');
-      // White Servo Plus console
       this._drawIsoPrism(ctx, room, x + mainW + 4, y + 6, w - mainW - 4, h - 12, 0, 48, '#f8fafc', '#cbd5e1', '#94a3b8');
       this._drawIsoPrism(ctx, room, x + mainW + 6, y + 10, w - mainW - 8, h - 20, 34, 10, '#38bdf8', '#0284c7', '#0369a1');
       labelZ = 72;
     } else if (id === 'press_russia') {
-      // Zippa: Massive 3D press with tall ribbed columns, heavy gray crossbeam & control cabinet
       const mainH = isRot90 ? Math.round(h * 0.68) : h;
       const mainW = isRot90 ? w : Math.round(w * 0.68);
       this._drawIsoPrism(ctx, room, x, y, mainW, mainH, 0, 16, '#1d4ed8', '#1e3a8a', '#172554');
@@ -500,7 +477,6 @@ export class LabRenderer {
       }
       labelZ = 80;
     } else if (id === 'press_china') {
-      // Chinese tension/indenter press: 3D green-trimmed base, tall columns, crosshead & disc specimen
       this._drawIsoPrism(ctx, room, x, y, w, h, 0, 14, '#e2e8f0', '#16a34a', '#15803d');
       for (const cx of [x + 8, x + w - 14]) {
         for (const cy of [y + 10, y + h - 16]) {
@@ -511,14 +487,12 @@ export class LabRenderer {
       this._drawIsoPrism(ctx, room, x, y, w, h, 54, 10, '#cbd5e1', '#64748b', '#475569');
       labelZ = 68;
     } else if (id === 'txt_stand') {
-      // TXT Triaxial cell: beige 3D base, transparent blue pressure chamber, core & upper crosshead
       this._drawIsoPrism(ctx, room, x, y, w, h, 0, 14, '#e7decb', '#a8a29e', '#78716c');
       this._drawIsoPrism(ctx, room, x + w * 0.5 - 16, y + h * 0.5 - 16, 32, 32, 14, 38, 'rgba(125,211,252,0.55)', 'rgba(56,189,248,0.42)', 'rgba(2,132,199,0.5)', '#38bdf8');
       this._drawIsoPrism(ctx, room, x + w * 0.5 - 7, y + h * 0.5 - 7, 14, 14, 18, 24, '#d6d3d1', '#78716c', '#57534e');
       this._drawIsoPrism(ctx, room, x, y, w, h, 52, 10, '#e7decb', '#78716c', '#57534e');
       labelZ = 66;
     } else if (id === 'shear_device') {
-      // ASIS Pro shear stand on top of 3D table
       this._drawIsoPrism(ctx, room, x, y, w, h, 0, 22, '#f1f5f9', '#94a3b8', '#64748b');
       this._drawIsoPrism(ctx, room, x + 6, y + 12, w - 12, h - 24, 22, 8, '#2563eb', '#1d4ed8', '#1e3a8a');
       for (const cy of [y + 18, y + h - 24]) {
@@ -539,7 +513,6 @@ export class LabRenderer {
       this._drawIsoPrism(ctx, room, x + w * 0.5 - 7, y + h * 0.5, 14, 22, 22, 12, '#a8a29e', '#78716c', '#57534e');
       labelZ = 38;
     } else if (id === 'rack_press' || id.startsWith('rack_')) {
-      // 3-tier open 3D shelving rack with core cylinders
       for (const zShelf of [4, 24, 44]) {
         this._drawIsoPrism(ctx, room, x, y, w, h, zShelf, 4, '#cbd5e1', '#64748b', '#475569');
         if (zShelf < 44) {
@@ -555,7 +528,6 @@ export class LabRenderer {
       }
       labelZ = 56;
     } else if (id.startsWith('table_') || id === 'pc_deform') {
-      // 3D table with 4 legs + tabletop + rock core cylinders
       for (const lx of [x + 4, x + w - 9]) {
         for (const ly of [y + 4, y + h - 9]) {
           this._drawIsoPrism(ctx, room, lx, ly, 5, 5, 0, 20, '#475569', '#334155', '#1e293b');
@@ -576,7 +548,6 @@ export class LabRenderer {
       this._drawIsoPrism(ctx, room, x + 12, y + 12, w - 24, h - 28, 44, 12, '#38bdf8', '#0284c7', '#0369a1');
       labelZ = 60;
     } else {
-      // Oil station / photo zone / PC China
       const h3d = id === 'oil_station' ? 30 : 24;
       this._drawIsoPrism(ctx, room, x, y, w, h, 0, h3d, '#e2e8f0', '#94a3b8', '#64748b');
       if (id === 'oil_station') {
@@ -649,7 +620,6 @@ export class LabRenderer {
     ctx.restore();
   }
 
-  // ==================== TOP-DOWN PLAN VIEW (Used for Editor & Other Rooms) ====================
   _renderTopPlan(room, equipmentList, staffList, hoveredItem) {
     const ctx = this.ctx;
     const { width, height } = this.canvas;
@@ -845,7 +815,7 @@ export class LabRenderer {
     }
 
     const zoomPct = Math.round(this.cam.zoom * 100);
-    const hudText = `Камера ${zoomPct}% · ${isIso ? '3D-обзор от входа (V)' : 'План (V)'} · R`;
+    const hudText = `Камера ${zoomPct}% · ${isIso ? '3D-обзор справа (V)' : 'План (V)'} · R`;
     ctx.font = '10px sans-serif';
     const hudW = ctx.measureText(hudText).width + 14;
     ctx.fillStyle = 'rgba(15, 23, 42, 0.78)';
