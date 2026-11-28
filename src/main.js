@@ -16,7 +16,7 @@ let hoveredItem = null;
 // ==================== VISUAL LAYOUT EDITOR STATE ====================
 let editMode = false;
 let selectedEq = null;
-let dragAction = null; // 'move' | 'resize'
+let dragAction = null;
 let dragOffset = { x: 0, y: 0 };
 const SNAP = 4;
 
@@ -89,7 +89,7 @@ edExport.onclick = () => {
     <div class="modal-header">
       <div>
         <div class="modal-title">Экспорт координат (${currentRoomId})</div>
-        <div class="modal-tag">Скопировано в буфер обмена — вставь сюда в чат или в equipment.js</div>
+        <div class="modal-tag">Скопировано в буфер обмена</div>
       </div>
       <button id="mClose">✕</button>
     </div>
@@ -203,13 +203,7 @@ function getCanvasPos(e) {
   const rect = canvas.getBoundingClientRect();
   const sx = ((e.clientX - rect.left) / rect.width) * canvas.width;
   const sy = ((e.clientY - rect.top) / rect.height) * canvas.height;
-  // Convert screen canvas coords to world coords accounting for camera pan & zoom
-  const cx = canvas.width * 0.5;
-  const cy = canvas.height * 0.5;
-  return {
-    x: (sx - cx - renderer.cam.x) / renderer.cam.zoom + cx,
-    y: (sy - cy - renderer.cam.y) / renderer.cam.zoom + cy
-  };
+  return renderer.screenToWorld(sx, sy, ROOMS[currentRoomId]);
 }
 
 function hitTest(x, y) {
@@ -226,11 +220,11 @@ function hitTest(x, y) {
 
   const visibleStaff = npcState.filter((n) => n.roomId === currentRoomId);
   for (const npc of visibleStaff) {
-    if (Math.hypot(x - npc.x, y - npc.y) <= 18) return { kind: 'npc', data: npc };
+    if (Math.hypot(x - npc.x, y - npc.y) <= 22) return { kind: 'npc', data: npc };
   }
   const visibleEq = EQUIPMENT.filter((eq) => eq.roomId === currentRoomId && eq.interactive);
   for (const eq of visibleEq) {
-    if (x >= eq.x && x <= eq.x + eq.w && y >= eq.y && y <= eq.y + eq.h) {
+    if (x >= eq.x - 6 && x <= eq.x + eq.w + 6 && y >= eq.y - 6 && y <= eq.y + eq.h + 6) {
       return { kind: 'eq', data: eq };
     }
   }

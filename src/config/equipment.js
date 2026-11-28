@@ -1,5 +1,5 @@
 export const EQUIPMENT = [
-  // ==================== ПРЕССОВЫЙ ЗАЛ (press_hall — сохранено из редактора) ====================
+  // ==================== ПРЕССОВЫЙ ЗАЛ (press_hall — зафиксировано из редактора) ====================
   { id: 'drill_1', roomId: 'press_hall', name: 'Сверлильный станок №1', x: 58, y: 74, w: 68, h: 68, rot: 0, color: '#475569', interactive: false },
   { id: 'drill_2', roomId: 'press_hall', name: 'Сверлильный станок №2', x: 58, y: 176, w: 68, h: 68, rot: 0, color: '#475569', interactive: false },
 
@@ -46,19 +46,19 @@ export const EQUIPMENT = [
   { id: 'rack_press', roomId: 'press_hall', name: 'Стеллаж', x: 652, y: 108, w: 64, h: 112, rot: 180, color: '#475569', interactive: false },
   {
     id: 'press_russia', roomId: 'press_hall', name: 'Русский пресс',
-    x: 608, y: 232, w: 118, h: 146, rot: 270, color: '#10b981', interactive: true,
+    x: 616, y: 236, w: 116, h: 140, rot: 90, color: '#10b981', interactive: true,
     gost: 'ГОСТ 21153.2-84',
     method: 'Определение предела прочности при одноосном сжатии на силовом гидравлическом прессе.',
     gameType: 'compression', gameTitle: 'Одноосное сжатие (Русский пресс)'
   },
   {
     id: 'press_china', roomId: 'press_hall', name: 'Китайский пресс',
-    x: 624, y: 400, w: 88, h: 128, rot: 180, color: '#ec4899', interactive: true,
+    x: 632, y: 384, w: 88, h: 128, rot: 180, color: '#ec4899', interactive: true,
     gost: 'ГОСТ 21153.3-85 / ГОСТ 21153.1-75',
     method: 'Испытания на растяжение (бразильский метод) и метод сферических инденторов.',
     gameType: 'indenter', gameTitle: 'Растяжение / Сферический индентор'
   },
-  { id: 'pc_china', roomId: 'press_hall', name: 'ПК Китайского пресса', x: 656, y: 528, w: 48, h: 86, rot: 90, color: '#3b82f6', interactive: false },
+  { id: 'pc_china', roomId: 'press_hall', name: 'ПК Китайского пресса', x: 688, y: 520, w: 40, h: 64, rot: 90, color: '#3b82f6', interactive: false },
 
   { id: 'table_samples_1', roomId: 'press_hall', name: 'Стол с образцами №1', x: 388, y: 208, w: 96, h: 144, rot: 90, color: '#64748b', interactive: false },
   { id: 'table_samples_2', roomId: 'press_hall', name: 'Стол с образцами №2', x: 408, y: 384, w: 92, h: 136, rot: 90, color: '#64748b', interactive: false },
