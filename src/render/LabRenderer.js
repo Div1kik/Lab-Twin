@@ -5,13 +5,97 @@ export class LabRenderer {
     this.t = 0;
     this.prevPos = new Map();
     this.walkPhase = new Map();
+
+    // Free camera state (pan in world/screen px, zoom, plus camera angle lift & left rotation)
+    this.cam = {
+      panX: -24,
+      panY: -12,
+      zoom: 1.0,
+      liftNear: 34,
+      yawLeft: -0.14
+    };
+    this._dragging = false;
+    this._dragStart = { x: 0, y: 0 };
+    this._panStart = { x: 0, y: 0 };
+    this._spaceDown = false;
+    this._bindCameraControls();
   }
 
-  // Clean 2.5D elevation: keeps rectangular floor geometry, lifts height Z upward
-  project(x, y, z = 0) {
+  _bindCameraControls() {
+    if (!this.canvas || this._camBound) return;
+    this._camBound = true;
+
+    window.addEventListener('keydown', (e) => {
+      if (e.code === 'Space') this._spaceDown = true;
+      if (e.key === 'r' || e.key === 'R' || e.key === 'к' || e.key === 'К') {
+        this.resetCamera();
+      }
+    });
+    window.addEventListener('keyup', (e) => {
+      if (e.code === 'Space') this._spaceDown = false;
+    });
+
+    this.canvas.addEventListener('contextmenu', (e) => e.preventDefault());
+
+    this.canvas.addEventListener('mousedown', (e) => {
+      // Right-click or Space+Left-click pans free camera without blocking normal stand/NPC clicks
+      if (e.button === 2 || (e.button === 0 && this._spaceDown)) {
+        this._dragging = true;
+        this._dragStart = { x: e.clientX, y: e.clientY };
+        this._panStart = { x: this.cam.panX, y: this.cam.panY };
+        e.preventDefault();
+      }
+    });
+
+    window.addEventListener('mousemove', (e) => {
+      if (!this._dragging) return;
+      this.cam.panX = this._panStart.x + (e.clientX - this._dragStart.x);
+      this.cam.panY = this._panStart.y + (e.clientY - this._dragStart.y);
+    });
+
+    window.addEventListener('mouseup', () => {
+      this._dragging = false;
+    });
+
+    this.canvas.addEventListener('wheel', (e) => {
+      e.preventDefault();
+      const factor = e.deltaY < 0 ? 1.08 : 0.92;
+      this.cam.zoom = Math.max(0.65, Math.min(1.85, this.cam.zoom * factor));
+    }, { passive: false });
+
+    this.canvas.addEventListener('dblclick', () => {
+      this.resetCamera();
+    });
+  }
+
+  resetCamera() {
+    this.cam.panX = -24;
+    this.cam.panY = -12;
+    this.cam.zoom = 1.0;
+  }
+
+  // Projects world coordinates (x, y, z) with raised near edge, leftward angle and free camera pan/zoom
+  project(x, y, z = 0, width = 1040, height = 560) {
+    const cx = width * 0.5;
+    const cy = height * 0.51;
+    const normY = Math.max(0, Math.min(1, (y - 30) / Math.max(1, height - 50)));
+
+    // Lift near (bottom) edge upward and tilt slightly left
+    const nearLift = Math.pow(normY, 1.25) * this.cam.liftNear;
+    const dx = x - cx;
+    const dy = y - cy;
+
+    const cosA = Math.cos(this.cam.yawLeft);
+    const sinA = Math.sin(this.cam.yawLeft);
+    const rx = dx * cosA - dy * sinA;
+    const ry = dx * sinA + dy * cosA;
+
+    const sx = cx + rx - z * 0.18;
+    const sy = cy + ry * 0.9 - nearLift - z * 0.74;
+
     return {
-      x: x - z * 0.14,
-      y: y - z * 0.72
+      x: cx + (sx - cx) * this.cam.zoom + this.cam.panX,
+      y: cy + (sy - cy) * this.cam.zoom + this.cam.panY
     };
   }
 
@@ -25,22 +109,36 @@ export class LabRenderer {
     ctx.fillStyle = '#252b34';
     ctx.fillRect(0, 0, width, height);
 
-    const x0 = 28, x1 = width - 28;
-    const y0 = 36, y1 = height - 20;
+    const x0 = 32, x1 = width - 32;
+    const y0 = 36, y1 = height - 22;
 
-    // Back wall face above top floor edge
-    const wallH = 22;
+    const p00 = this.project(x0, y0, 0, width, height);
+    const p10 = this.project(x1, y0, 0, width, height);
+    const p11 = this.project(x1, y1, 0, width, height);
+    const p01 = this.project(x0, y1, 0, width, height);
+
+    const t00 = this.project(x0, y0, 22, width, height);
+    const t10 = this.project(x1, y0, 22, width, height);
+
+    // Back wall face
     ctx.fillStyle = '#525b66';
-    ctx.fillRect(x0, y0 - wallH, x1 - x0, wallH);
+    ctx.beginPath();
+    ctx.moveTo(p00.x, p00.y);
+    ctx.lineTo(p10.x, p10.y);
+    ctx.lineTo(t10.x, t10.y);
+    ctx.lineTo(t00.x, t00.y);
+    ctx.closePath();
+    ctx.fill();
+
     ctx.strokeStyle = '#cbd5e1';
     ctx.lineWidth = 2;
     ctx.beginPath();
-    ctx.moveTo(x0, y0 - wallH);
-    ctx.lineTo(x1, y0 - wallH);
+    ctx.moveTo(t00.x, t00.y);
+    ctx.lineTo(t10.x, t10.y);
     ctx.stroke();
 
-    // Floor gradient
-    const floorGrad = ctx.createLinearGradient(0, y0, 0, y1);
+    // Floor polygon
+    const floorGrad = ctx.createLinearGradient(0, p00.y, 0, p01.y);
     if (room.id === 'core_opening') {
       floorGrad.addColorStop(0, '#8e959f');
       floorGrad.addColorStop(1, '#b4bac2');
@@ -48,40 +146,51 @@ export class LabRenderer {
       floorGrad.addColorStop(0, '#96938a');
       floorGrad.addColorStop(1, '#bdb9af');
     }
-    ctx.fillStyle = floorGrad;
-    ctx.fillRect(x0, y0, x1 - x0, y1 - y0);
 
-    // Subtle floor grid
+    ctx.save();
+    ctx.beginPath();
+    ctx.moveTo(p00.x, p00.y);
+    ctx.lineTo(p10.x, p10.y);
+    ctx.lineTo(p11.x, p11.y);
+    ctx.lineTo(p01.x, p01.y);
+    ctx.closePath();
+    ctx.fillStyle = floorGrad;
+    ctx.fill();
+    ctx.clip();
+
+    // Floor grid
     ctx.strokeStyle = 'rgba(15, 23, 42, 0.1)';
     ctx.lineWidth = 1;
     for (let gx = x0 + 40; gx < x1; gx += 40) {
-      ctx.beginPath(); ctx.moveTo(gx, y0); ctx.lineTo(gx, y1); ctx.stroke();
+      const a = this.project(gx, y0, 0, width, height);
+      const b = this.project(gx, y1, 0, width, height);
+      ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
     }
     for (let gy = y0 + 40; gy < y1; gy += 40) {
-      ctx.beginPath(); ctx.moveTo(x0, gy); ctx.lineTo(x1, gy); ctx.stroke();
+      const a = this.project(x0, gy, 0, width, height);
+      const b = this.project(x1, gy, 0, width, height);
+      ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
     }
 
-    // Core opening trays & marking sheets
+    // Core opening trays & cylinders
     if (room.id === 'core_opening') {
       for (let r = 0; r < 2; r++) {
         for (let c = 0; c < 3; c++) {
           const tx = 150 + c * 195;
           const ty = 155 + r * 95;
-          ctx.fillStyle = 'rgba(15, 23, 42, 0.18)';
-          ctx.fillRect(tx + 3, ty + 4, 148, 42);
+          const a = this.project(tx, ty, 3, width, height);
+          const b = this.project(tx + 148, ty, 3, width, height);
+          const d = this.project(tx + 148, ty + 42, 3, width, height);
+          const e = this.project(tx, ty + 42, 3, width, height);
           ctx.fillStyle = '#cbd5e1';
-          ctx.fillRect(tx, ty, 148, 42);
-          ctx.strokeStyle = '#475569';
-          ctx.lineWidth = 1.2;
-          ctx.strokeRect(tx, ty, 148, 42);
+          ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.lineTo(d.x, d.y); ctx.lineTo(e.x, e.y); ctx.closePath(); ctx.fill();
+          ctx.strokeStyle = '#475569'; ctx.lineWidth = 1.2; ctx.stroke();
 
-          ctx.strokeStyle = '#64748b';
-          ctx.lineWidth = 2;
+          ctx.strokeStyle = '#64748b'; ctx.lineWidth = 2;
           for (let k = 0; k < 3; k++) {
-            ctx.beginPath();
-            ctx.moveTo(tx + 10, ty + 11 + k * 10);
-            ctx.lineTo(tx + 136, ty + 11 + k * 10);
-            ctx.stroke();
+            const k1 = this.project(tx + 10, ty + 11 + k * 10, 5, width, height);
+            const k2 = this.project(tx + 136, ty + 11 + k * 10, 5, width, height);
+            ctx.beginPath(); ctx.moveTo(k1.x, k1.y); ctx.lineTo(k2.x, k2.y); ctx.stroke();
           }
         }
       }
@@ -89,77 +198,77 @@ export class LabRenderer {
 
     // Floor drainage trough in sample_prep
     if (room.id === 'sample_prep') {
-      ctx.fillStyle = '#334155';
-      ctx.fillRect(70, 268, 710, 10);
-      ctx.strokeStyle = '#e2e8f0';
-      ctx.lineWidth = 1;
-      for (let gx = 74; gx < 776; gx += 8) {
-        ctx.beginPath(); ctx.moveTo(gx, 269); ctx.lineTo(gx, 277); ctx.stroke();
-      }
+      const d1 = this.project(70, 268, 0, width, height);
+      const d2 = this.project(780, 268, 0, width, height);
+      ctx.strokeStyle = '#334155'; ctx.lineWidth = 8;
+      ctx.beginPath(); ctx.moveTo(d1.x, d1.y); ctx.lineTo(d2.x, d2.y); ctx.stroke();
+      ctx.strokeStyle = '#e2e8f0'; ctx.lineWidth = 1.2; ctx.setLineDash([4, 4]);
+      ctx.beginPath(); ctx.moveTo(d1.x, d1.y); ctx.lineTo(d2.x, d2.y); ctx.stroke();
+      ctx.setLineDash([]);
     }
 
     // Restricted zones
     for (const z of room.zones || []) {
-      ctx.save();
-      ctx.beginPath(); ctx.rect(z.x, z.y, z.w, z.h); ctx.clip();
-      ctx.fillStyle = 'rgba(51, 65, 85, 0.26)';
-      ctx.fillRect(z.x, z.y, z.w, z.h);
-      ctx.strokeStyle = 'rgba(15, 23, 42, 0.16)';
-      ctx.lineWidth = 2;
-      for (let i = -z.h; i < z.w + z.h; i += 16) {
-        ctx.beginPath();
-        ctx.moveTo(z.x + i, z.y);
-        ctx.lineTo(z.x + i - z.h, z.y + z.h);
-        ctx.stroke();
-      }
-      ctx.restore();
-      ctx.strokeStyle = '#475569';
-      ctx.lineWidth = 1.8;
-      ctx.setLineDash([6, 4]);
-      ctx.strokeRect(z.x, z.y, z.w, z.h);
-      ctx.setLineDash([]);
-      ctx.fillStyle = '#0f172a';
-      ctx.font = 'bold 11px sans-serif';
-      ctx.textAlign = 'center';
-      z.label.split('\n').forEach((line, idx) => ctx.fillText(line, z.x + z.w / 2, z.y + z.h - 24 + idx * 13));
+      const z1 = this.project(z.x, z.y, 0, width, height);
+      const z2 = this.project(z.x + z.w, z.y, 0, width, height);
+      const z3 = this.project(z.x + z.w, z.y + z.h, 0, width, height);
+      const z4 = this.project(z.x, z.y + z.h, 0, width, height);
+      ctx.beginPath();
+      ctx.moveTo(z1.x, z1.y); ctx.lineTo(z2.x, z2.y); ctx.lineTo(z3.x, z3.y); ctx.lineTo(z4.x, z4.y);
+      ctx.closePath();
+      ctx.fillStyle = 'rgba(51, 65, 85, 0.26)'; ctx.fill();
+      ctx.strokeStyle = '#475569'; ctx.lineWidth = 1.8; ctx.setLineDash([6, 4]); ctx.stroke(); ctx.setLineDash([]);
+      ctx.fillStyle = '#0f172a'; ctx.font = 'bold 11px sans-serif'; ctx.textAlign = 'center';
+      z.label.split('\n').forEach((line, idx) => ctx.fillText(line, (z1.x + z3.x) * 0.5, z3.y - 22 + idx * 13));
     }
 
-    // Perimeter border
+    ctx.restore();
+
+    // Room perimeter frame
     ctx.strokeStyle = '#334155';
-    ctx.lineWidth = 6;
-    ctx.strokeRect(x0, y0, x1 - x0, y1 - y0);
+    ctx.lineWidth = 5;
+    ctx.beginPath();
+    ctx.moveTo(p00.x, p00.y); ctx.lineTo(p10.x, p10.y); ctx.lineTo(p11.x, p11.y); ctx.lineTo(p01.x, p01.y);
+    ctx.closePath(); ctx.stroke();
 
     // Internal 2.5D walls
     for (const w of room.walls || []) {
-      ctx.strokeStyle = 'rgba(15, 23, 42, 0.25)';
-      ctx.lineWidth = (w.thickness || 7) + 5;
-      ctx.lineCap = 'round';
-      ctx.beginPath(); ctx.moveTo(w.x1 + 3, w.y1 + 5); ctx.lineTo(w.x2 + 3, w.y2 + 5); ctx.stroke();
+      const a0 = this.project(w.x1, w.y1, 0, width, height);
+      const b0 = this.project(w.x2, w.y2, 0, width, height);
+      const a1 = this.project(w.x1, w.y1, 18, width, height);
+      const b1 = this.project(w.x2, w.y2, 18, width, height);
 
-      ctx.strokeStyle = '#475569';
-      ctx.lineWidth = w.thickness || 7;
-      ctx.beginPath(); ctx.moveTo(w.x1, w.y1); ctx.lineTo(w.x2, w.y2); ctx.stroke();
+      ctx.fillStyle = '#475569';
+      ctx.beginPath();
+      ctx.moveTo(a0.x, a0.y); ctx.lineTo(b0.x, b0.y); ctx.lineTo(b1.x, b1.y); ctx.lineTo(a1.x, a1.y);
+      ctx.closePath(); ctx.fill();
+
+      ctx.strokeStyle = '#cbd5e1';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath(); ctx.moveTo(a1.x, a1.y); ctx.lineTo(b1.x, b1.y); ctx.stroke();
     }
 
     // Stairs
     if (room.stairs) {
       const s = room.stairs;
+      const sp1 = this.project(s.x, s.y, 0, width, height);
+      const sp2 = this.project(s.x + s.w, s.y, 0, width, height);
+      const sp3 = this.project(s.x + s.w, s.y + s.h, 0, width, height);
+      const sp4 = this.project(s.x, s.y + s.h, 0, width, height);
       ctx.fillStyle = '#334155';
-      ctx.fillRect(s.x, s.y, s.w, s.h);
-      ctx.strokeStyle = '#e2e8f0';
-      ctx.lineWidth = 2;
-      ctx.strokeRect(s.x, s.y, s.w, s.h);
+      ctx.beginPath(); ctx.moveTo(sp1.x, sp1.y); ctx.lineTo(sp2.x, sp2.y); ctx.lineTo(sp3.x, sp3.y); ctx.lineTo(sp4.x, sp4.y); ctx.closePath(); ctx.fill();
+      ctx.strokeStyle = '#e2e8f0'; ctx.lineWidth = 2; ctx.stroke();
       for (let i = 1; i < 6; i++) {
         const sy = s.y + (s.h / 6) * i;
-        ctx.beginPath(); ctx.moveTo(s.x, sy); ctx.lineTo(s.x + s.w, sy); ctx.stroke();
+        const a = this.project(s.x, sy, i * 2, width, height);
+        const b = this.project(s.x + s.w, sy, i * 2, width, height);
+        ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
       }
-      ctx.fillStyle = '#0f172a';
-      ctx.font = 'bold 11px sans-serif';
-      ctx.textAlign = 'center';
-      s.label.split('\n').forEach((line, idx) => ctx.fillText(line, s.x + s.w / 2, s.y - 16 + idx * 12));
+      ctx.fillStyle = '#0f172a'; ctx.font = 'bold 11px sans-serif'; ctx.textAlign = 'center';
+      s.label.split('\n').forEach((line, idx) => ctx.fillText(line, (sp1.x + sp2.x) * 0.5, sp1.y - 14 + idx * 12));
     }
 
-    // Update smooth walk phase based on actual movement distance
+    // Smooth walk phase based on real movement distance
     for (const npc of staffList) {
       const prev = this.prevPos.get(npc.id);
       const dist = prev ? Math.hypot(npc.x - prev.x, npc.y - prev.y) : 0;
@@ -170,7 +279,6 @@ export class LabRenderer {
         phase += Math.min(0.28, dist * 0.22);
         npc._walking = true;
       } else {
-        // Ease phase gently back toward 0 when standing still
         phase *= 0.8;
         if (Math.abs(phase) < 0.03) phase = 0;
         npc._walking = phase > 0;
@@ -186,9 +294,17 @@ export class LabRenderer {
 
     for (const item of drawables) {
       const isHovered = hoveredItem && hoveredItem.id === item.data.id;
-      if (item.kind === 'eq') this.drawEquipment25D(ctx, item.data, isHovered);
-      else this.drawAvatar25D(ctx, item.data, isHovered);
+      if (item.kind === 'eq') this.drawEquipment25D(ctx, item.data, isHovered, width, height);
+      else this.drawAvatar25D(ctx, item.data, isHovered, width, height);
     }
+
+    // Free camera hint badge in corner
+    ctx.fillStyle = 'rgba(15, 23, 42, 0.72)';
+    this.roundRect(ctx, 14, height - 30, 290, 20, 5, true, false);
+    ctx.fillStyle = '#cbd5e1';
+    ctx.font = '10.5px sans-serif';
+    ctx.textAlign = 'left';
+    ctx.fillText('ПКМ / Space+ЛКМ — двигать · Колёсико — зум · R / 2xКлик — сброс', 22, height - 16);
   }
 
   getPalette(eq) {
@@ -216,171 +332,134 @@ export class LabRenderer {
     return { body: '#cbd5e1', side: '#64748b', accent: '#475569', trim: '#94a3b8' };
   }
 
-  drawEquipment25D(ctx, eq, isHovered) {
+  drawEquipment25D(ctx, eq, isHovered, width, height) {
     ctx.save();
-    const { x, y, w, h } = eq;
     const pal = this.getPalette(eq);
     const zH = eq.id.includes('press') || eq.id === 'txt_stand' ? 18 : (eq.id.includes('table') || eq.id.includes('rack') ? 8 : 12);
 
-    // Ground shadow
+    const p00 = this.project(eq.x, eq.y, 0, width, height);
+    const p10 = this.project(eq.x + eq.w, eq.y, 0, width, height);
+    const p11 = this.project(eq.x + eq.w, eq.y + eq.h, 0, width, height);
+    const p01 = this.project(eq.x, eq.y + eq.h, 0, width, height);
+
+    const t00 = this.project(eq.x, eq.y, zH, width, height);
+    const t10 = this.project(eq.x + eq.w, eq.y, zH, width, height);
+    const t11 = this.project(eq.x + eq.w, eq.y + eq.h, zH, width, height);
+    const t01 = this.project(eq.x, eq.y + eq.h, zH, width, height);
+
+    // Shadow
     ctx.fillStyle = 'rgba(15, 23, 42, 0.24)';
-    this.roundRect(ctx, x + 4, y + 6, w, h, 7, true, false);
+    ctx.beginPath();
+    ctx.moveTo(p00.x + 5, p00.y + 5); ctx.lineTo(p10.x + 6, p10.y + 5);
+    ctx.lineTo(p11.x + 6, p11.y + 6); ctx.lineTo(p01.x + 5, p01.y + 6);
+    ctx.closePath(); ctx.fill();
 
-    // Front vertical 2.5D thickness band
+    // Front face
     ctx.fillStyle = pal.side;
-    this.roundRect(ctx, x, y + h - zH * 0.55, w, zH * 0.55, 6, true, false);
+    ctx.beginPath();
+    ctx.moveTo(p01.x, p01.y); ctx.lineTo(p11.x, p11.y); ctx.lineTo(t11.x, t11.y); ctx.lineTo(t01.x, t01.y);
+    ctx.closePath(); ctx.fill();
 
-    // Top deck of stand
-    const topShiftY = -zH * 0.35;
+    // Top deck
     ctx.fillStyle = pal.body;
-    this.roundRect(ctx, x, y + topShiftY, w, h - zH * 0.35, 7, true, false);
+    ctx.beginPath();
+    ctx.moveTo(t00.x, t00.y); ctx.lineTo(t10.x, t10.y); ctx.lineTo(t11.x, t11.y); ctx.lineTo(t01.x, t01.y);
+    ctx.closePath(); ctx.fill();
 
-    if (isHovered) {
-      ctx.shadowColor = pal.trim;
-      ctx.shadowBlur = 12;
-    }
+    if (isHovered) { ctx.shadowColor = pal.trim; ctx.shadowBlur = 12; }
     ctx.strokeStyle = isHovered ? '#ffffff' : (eq.interactive ? pal.accent : '#475569');
     ctx.lineWidth = isHovered ? 2.6 : 1.7;
-    this.roundRect(ctx, x, y + topShiftY, w, h - zH * 0.35, 7, false, true);
+    ctx.stroke();
     ctx.shadowBlur = 0;
 
-    const ty = y + topShiftY;
-    const th = h - zH * 0.35;
-
-    // Detailed mechanical elements on each stand
+    // Mechanical details on top
+    const mid = this.project(eq.x + eq.w * 0.5, eq.y + eq.h * 0.5, zH + 1, width, height);
     if (eq.id.includes('press') || eq.id === 'txt_stand') {
-      const colPad = Math.min(18, w * 0.16);
-      ctx.strokeStyle = pal.accent;
-      ctx.lineWidth = 3;
-      ctx.beginPath();
-      ctx.moveTo(x + colPad, ty + 8); ctx.lineTo(x + colPad, ty + th - 8);
-      ctx.moveTo(x + w - colPad, ty + 8); ctx.lineTo(x + w - colPad, ty + th - 8);
-      ctx.stroke();
-
-      // Crosshead & core cylinder
-      ctx.fillStyle = '#0f172a';
-      ctx.fillRect(x + colPad - 2, ty + 8, w - colPad * 2 + 4, 5);
-      ctx.fillStyle = '#475569';
-      ctx.fillRect(x + w * 0.5 - 6, ty + th * 0.35, 12, 14);
+      const cL = this.project(eq.x + 14, eq.y + eq.h * 0.5, zH + 2, width, height);
+      const cR = this.project(eq.x + eq.w - 14, eq.y + eq.h * 0.5, zH + 2, width, height);
+      ctx.strokeStyle = pal.accent; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.moveTo(cL.x, cL.y - 6); ctx.lineTo(cL.x, cL.y + 6); ctx.moveTo(cR.x, cR.y - 6); ctx.lineTo(cR.x, cR.y + 6); ctx.stroke();
+      ctx.fillStyle = '#334155'; ctx.fillRect(mid.x - 5, mid.y - 6, 10, 12);
     } else if (eq.id === 'shear_device' || eq.id === 'deform_press') {
-      ctx.strokeStyle = pal.accent;
-      ctx.lineWidth = 3;
-      ctx.beginPath(); ctx.moveTo(x + 12, ty + th * 0.5); ctx.lineTo(x + w - 12, ty + th * 0.5); ctx.stroke();
-      ctx.fillStyle = pal.accent;
-      ctx.fillRect(x + w * 0.5 - 8, ty + th * 0.5 - 6, 16, 12);
+      ctx.fillStyle = pal.accent; ctx.fillRect(mid.x - 8, mid.y - 5, 16, 10);
     } else if (eq.id.includes('saw')) {
-      ctx.fillStyle = '#1e293b';
-      ctx.beginPath(); ctx.arc(x + w * 0.5, ty + th * 0.42, 10, Math.PI, 0); ctx.fill();
+      ctx.fillStyle = '#1e293b'; ctx.beginPath(); ctx.arc(mid.x, mid.y, 9, Math.PI, 0); ctx.fill();
       ctx.strokeStyle = '#ef4444'; ctx.lineWidth = 2; ctx.stroke();
     } else if (eq.id.includes('grinder')) {
-      ctx.strokeStyle = '#1d4ed8'; ctx.lineWidth = 2.2;
-      ctx.beginPath(); ctx.arc(x + w * 0.35, ty + th * 0.45, 7, 0, Math.PI * 2); ctx.stroke();
-      ctx.beginPath(); ctx.arc(x + w * 0.65, ty + th * 0.45, 7, 0, Math.PI * 2); ctx.stroke();
-    } else if (eq.id.includes('table') || eq.id.includes('rack')) {
-      ctx.fillStyle = '#475569';
-      for (let cx = x + 16; cx < x + w - 14; cx += 24) {
-        ctx.beginPath(); ctx.arc(cx, ty + th * 0.42, 4.5, 0, Math.PI * 2); ctx.fill();
-      }
-    } else if (eq.id.includes('core_boxes')) {
-      ctx.fillStyle = '#1d4ed8';
-      for (let cx = x + 16; cx < x + w - 18; cx += 28) {
-        ctx.fillRect(cx, ty + 8, 18, th - 16);
-      }
-    } else if (eq.id === 'mixing_station') {
-      ctx.fillStyle = '#dc2626';
-      ctx.fillRect(x + w - 26, ty + 8, 14, 18);
-      ctx.fillStyle = '#0f172a';
-      ctx.beginPath(); ctx.arc(x + 24, ty + th * 0.45, 7, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = '#1d4ed8'; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.arc(mid.x - 8, mid.y, 6, 0, Math.PI * 2); ctx.arc(mid.x + 8, mid.y, 6, 0, Math.PI * 2); ctx.stroke();
     }
 
     if (eq.interactive) {
-      ctx.fillStyle = '#0f172a';
-      ctx.beginPath(); ctx.arc(x + w - 11, ty + 11, 7, 0, Math.PI * 2); ctx.fill();
+      const badge = this.project(eq.x + eq.w - 10, eq.y + 10, zH + 2, width, height);
+      ctx.fillStyle = '#0f172a'; ctx.beginPath(); ctx.arc(badge.x, badge.y, 7, 0, Math.PI * 2); ctx.fill();
       ctx.fillStyle = '#38bdf8'; ctx.font = 'bold 8.5px sans-serif'; ctx.textAlign = 'center';
-      ctx.fillText('\u25b6', x + w - 10.5, ty + 13.8);
+      ctx.fillText('\u25b6', badge.x + 0.5, badge.y + 2.8);
     }
 
-    // Label pill
     ctx.font = eq.interactive ? 'bold 11px sans-serif' : '10px sans-serif';
     const tw = ctx.measureText(eq.name).width + 12;
-    const lx = x + w * 0.5;
-    const ly = ty + th - 10;
     ctx.fillStyle = 'rgba(15, 23, 42, 0.84)';
-    this.roundRect(ctx, lx - tw * 0.5, ly - 8, tw, 15, 4, true, false);
-    ctx.fillStyle = '#f8fafc';
-    ctx.textAlign = 'center';
-    ctx.fillText(eq.name, lx, ly + 3);
+    this.roundRect(ctx, mid.x - tw * 0.5, mid.y - 7, tw, 15, 4, true, false);
+    ctx.fillStyle = '#f8fafc'; ctx.textAlign = 'center';
+    ctx.fillText(eq.name, mid.x, mid.y + 4);
 
     ctx.restore();
   }
 
-  drawAvatar25D(ctx, npc, isHovered) {
+  drawAvatar25D(ctx, npc, isHovered, width, height) {
     const av = npc.avatar || { hair: '#1e293b', shirt: '#0284c7', skin: '#f1c29b', pants: '#0f172a', skinId: 'classic' };
     const phase = npc._phase || 0;
     const stride = Math.sin(phase);
     const bob = npc._walking ? Math.abs(Math.cos(phase)) * 1.8 : 0;
 
-    const footY = npc.y + 15;
-    const hipY = npc.y + 5 - bob;
-    const shY = npc.y - 5 - bob;
-    const headY = npc.y - 14 - bob;
+    const foot = this.project(npc.x, npc.y + 15, 0, width, height);
+    const hip = this.project(npc.x, npc.y + 5, 4 + bob, width, height);
+    const sh = this.project(npc.x, npc.y - 5, 11 + bob, width, height);
+    const head = this.project(npc.x, npc.y - 14, 18 + bob, width, height);
 
     ctx.save();
     if (isHovered) { ctx.shadowColor = '#38bdf8'; ctx.shadowBlur = 12; }
 
-    // Ground shadow
     ctx.fillStyle = 'rgba(15, 23, 42, 0.34)';
-    ctx.beginPath(); ctx.ellipse(npc.x + 3, footY + 2, 13, 4.5, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(foot.x + 3, foot.y + 2, 13, 4.5, 0, 0, Math.PI * 2); ctx.fill();
 
-    // Calm natural leg stride
-    ctx.strokeStyle = av.pants;
-    ctx.lineWidth = 4.2;
-    ctx.lineCap = 'round';
+    ctx.strokeStyle = av.pants; ctx.lineWidth = 4.2; ctx.lineCap = 'round';
     ctx.beginPath();
-    ctx.moveTo(npc.x - 3.5, hipY);
-    ctx.lineTo(npc.x - 3.5 - stride * 4.5, footY);
-    ctx.moveTo(npc.x + 3.5, hipY);
-    ctx.lineTo(npc.x + 3.5 + stride * 4.5, footY);
+    ctx.moveTo(hip.x - 3.5, hip.y); ctx.lineTo(foot.x - 3.5 - stride * 4.5, foot.y);
+    ctx.moveTo(hip.x + 3.5, hip.y); ctx.lineTo(foot.x + 3.5 + stride * 4.5, foot.y);
     ctx.stroke();
 
-    // Torso
     ctx.fillStyle = av.shirt;
-    this.roundRect(ctx, npc.x - 9, shY - 2, 18, 11, 5, true, false);
+    this.roundRect(ctx, sh.x - 9, sh.y - 2, 18, 11, 5, true, false);
     ctx.strokeStyle = isHovered ? '#ffffff' : 'rgba(255,255,255,0.8)';
     ctx.lineWidth = isHovered ? 2.2 : 1.3;
-    this.roundRect(ctx, npc.x - 9, shY - 2, 18, 11, 5, false, true);
+    this.roundRect(ctx, sh.x - 9, sh.y - 2, 18, 11, 5, false, true);
 
-    // Subtle arm swing
-    ctx.strokeStyle = av.shirt;
-    ctx.lineWidth = 3.4;
+    ctx.strokeStyle = av.shirt; ctx.lineWidth = 3.4;
     ctx.beginPath();
-    ctx.moveTo(npc.x - 9, shY + 1);
-    ctx.lineTo(npc.x - 11 + stride * 3.5, shY + 8);
-    ctx.moveTo(npc.x + 9, shY + 1);
-    ctx.lineTo(npc.x + 11 - stride * 3.5, shY + 8);
+    ctx.moveTo(sh.x - 9, sh.y + 1); ctx.lineTo(sh.x - 11 + stride * 3.5, sh.y + 8);
+    ctx.moveTo(sh.x + 9, sh.y + 1); ctx.lineTo(sh.x + 11 - stride * 3.5, sh.y + 8);
     ctx.stroke();
 
-    // Head & hair
     ctx.fillStyle = av.skin;
-    ctx.beginPath(); ctx.arc(npc.x, headY, 6.2, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(head.x, head.y, 6.2, 0, Math.PI * 2); ctx.fill();
     ctx.fillStyle = av.hair;
-    ctx.beginPath(); ctx.arc(npc.x, headY - 1.4, 6.5, Math.PI * 0.95, Math.PI * 2.05); ctx.fill();
+    ctx.beginPath(); ctx.arc(head.x, head.y - 1.4, 6.5, Math.PI * 0.95, Math.PI * 2.05); ctx.fill();
 
     if (av.skinId === 'festive') {
       ctx.fillStyle = '#ef4444';
-      ctx.beginPath(); ctx.moveTo(npc.x - 6.5, headY - 3); ctx.lineTo(npc.x + 6.5, headY - 3); ctx.lineTo(npc.x, headY - 14); ctx.closePath(); ctx.fill();
+      ctx.beginPath(); ctx.moveTo(head.x - 6.5, head.y - 3); ctx.lineTo(head.x + 6.5, head.y - 3); ctx.lineTo(head.x, head.y - 14); ctx.closePath(); ctx.fill();
     }
 
-    // Name plate
     ctx.shadowBlur = 0;
     ctx.font = 'bold 10.5px sans-serif';
     const tw = ctx.measureText(npc.name).width + 12;
-    const tagY = headY - 17;
+    const tagY = head.y - 17;
     ctx.fillStyle = 'rgba(15, 23, 42, 0.9)';
-    this.roundRect(ctx, npc.x - tw * 0.5, tagY - 7, tw, 15, 4, true, false);
-    ctx.fillStyle = '#f8fafc';
-    ctx.textAlign = 'center';
-    ctx.fillText(npc.name, npc.x, tagY + 3.5);
+    this.roundRect(ctx, head.x - tw * 0.5, tagY - 7, tw, 15, 4, true, false);
+    ctx.fillStyle = '#f8fafc'; ctx.textAlign = 'center';
+    ctx.fillText(npc.name, head.x, tagY + 3.5);
 
     ctx.restore();
   }
