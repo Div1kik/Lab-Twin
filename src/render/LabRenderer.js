@@ -461,8 +461,14 @@ export class LabRenderer {
     let labelZ = 40;
 
     if (id === 'roller_shutter') {
-      this._drawIsoPrism(ctx, room, x, y, w, h, 0, 38, '#94a3b8', '#475569', '#334155');
-      labelZ = 48;
+      this._drawIsoPrism(ctx, room, x, y, w, h, 0, 8, '#cbd5e1', '#64748b', '#475569');
+      for (let ry = y + 6; ry < y + h - 4; ry += 7) {
+        const pA = this.worldToScreen(x + 2, ry, room, 8);
+        const pB = this.worldToScreen(x + w - 2, ry, room, 8);
+        ctx.strokeStyle = '#334155'; ctx.lineWidth = 1.2;
+        ctx.beginPath(); ctx.moveTo(pA.x, pA.y); ctx.lineTo(pB.x, pB.y); ctx.stroke();
+      }
+      labelZ = 20;
     } else if (id === 'saw_3') {
       this._drawIsoPrism(ctx, room, x, y, w, h, 0, 22, '#cbd5e1', '#475569', '#334155');
       this._drawIsoPrism(ctx, room, x + w * 0.5 - 5, y + 6, 10, Math.max(12, h - 12), 22, 30, '#38bdf8', '#16a34a', '#15803d');
@@ -850,8 +856,14 @@ export class LabRenderer {
     const lcy = -lh * 0.06;
 
     if (id === 'roller_shutter') {
-      this._drawIsoPrism(ctx, room, x, y, w, h, 0, 38, '#94a3b8', '#475569', '#334155');
-      labelZ = 48;
+      this._drawIsoPrism(ctx, room, x, y, w, h, 0, 8, '#cbd5e1', '#64748b', '#475569');
+      for (let ry = y + 6; ry < y + h - 4; ry += 7) {
+        const pA = this.worldToScreen(x + 2, ry, room, 8);
+        const pB = this.worldToScreen(x + w - 2, ry, room, 8);
+        ctx.strokeStyle = '#334155'; ctx.lineWidth = 1.2;
+        ctx.beginPath(); ctx.moveTo(pA.x, pA.y); ctx.lineTo(pB.x, pB.y); ctx.stroke();
+      }
+      labelZ = 20;
     } else if (id === 'saw_3') {
       this._drawIsoPrism(ctx, room, x, y, w, h, 0, 22, '#cbd5e1', '#475569', '#334155');
       this._drawIsoPrism(ctx, room, x + w * 0.5 - 5, y + 6, 10, Math.max(12, h - 12), 22, 30, '#38bdf8', '#16a34a', '#15803d');

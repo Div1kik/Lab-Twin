@@ -90,13 +90,15 @@ export const ROOMS = {
     height: 680,
     isoCorner: 'bottom_left',
     drain: { x: 148, y: 472, w: 720, h: 10 },
+    // 1 - Door in left wall
     doors: [
-      { x: 880, y: 245, w: 8, h: 70 }
+      { x: 26, y: 545, w: 8, h: 68 }
     ],
     zones: [],
+    // 2 - Continuous wall without opening; horizontal wall pulled closer to equipment (y = 356)
     walls: [
-      { x1: 28, y1: 315, x2: 880, y2: 315, thickness: 7 },
-      { x1: 880, y1: 36, x2: 880, y2: 245, thickness: 7 },
+      { x1: 28, y1: 356, x2: 880, y2: 356, thickness: 7 },
+      { x1: 880, y1: 36, x2: 880, y2: 356, thickness: 7 },
       { x1: 880, y1: 150, x2: 1132, y2: 150, thickness: 6 }
     ],
     exits: [

@@ -125,22 +125,24 @@ export const EQUIPMENT = [
     method: 'Крупная камнерезная пила повышенной мощности для распиловки массивного керна и крупных блоков.',
     gameType: 'prep', gameTitle: 'Распиловка на большой пиле №3'
   },
-  { id: 'mini_drill', roomId: 'sample_prep', name: 'Мини-буровая установка', x: 932, y: 420, w: 72, h: 72, rot: 0, color: '#0284c7', interactive: false },
 
   { id: 'climate_chamber', roomId: 'sample_prep', name: 'Камера поддержания состояния', x: 932, y: 312, w: 132, h: 80, rot: 0, color: '#0ea5e9', interactive: false },
-  { id: 'roller_shutter', roomId: 'sample_prep', name: 'Роллета (2 м)', x: 1068, y: 312, w: 64, h: 80, rot: 0, color: '#64748b', interactive: false },
+  // 3 - Flat roller shutter spanning almost the full width/depth of the right alcove
+  { id: 'roller_shutter', roomId: 'sample_prep', name: 'Роллета (2 м)', x: 1066, y: 42, w: 64, h: 104, rot: 0, color: '#64748b', interactive: false },
   {
     id: 'mix_station', roomId: 'sample_prep', name: 'Стенд замесов (Весы + Мешалка + Миксер)',
-    x: 904, y: 568, w: 184, h: 76, rot: 90, color: '#a855f7', interactive: true,
+    x: 904, y: 556, w: 184, h: 96, rot: 90, color: '#a855f7', interactive: true,
     gost: 'Закладочные смеси',
     method: 'Единый узел приготовления смесей: точное дозирование на весах, перемешивание в мешалке и миксере.',
     gameType: 'prep', gameTitle: 'Приготовление и дозирование смеси'
   },
 
+  // Racks flush against bottom wall (y = 548, h = 104) & drill rig next to 3rd rack
   { id: 'prep_scales_left', roomId: 'sample_prep', name: 'Стол + Весы', x: 40, y: 588, w: 200, h: 64, rot: 0, color: '#475569', interactive: false },
-  { id: 'rack_c1', roomId: 'sample_prep', name: 'Стеллаж [С]', x: 256, y: 536, w: 24, h: 112, rot: 0, color: '#334155', interactive: false },
-  { id: 'rack_bottom_wall', roomId: 'sample_prep', name: 'Стеллаж [С]', x: 340, y: 536, w: 24, h: 112, rot: 0, color: '#334155', interactive: false },
-  { id: 'rack_c2', roomId: 'sample_prep', name: 'Стеллаж [С]', x: 524, y: 536, w: 24, h: 112, rot: 0, color: '#334155', interactive: false },
-  { id: 'rack_c3', roomId: 'sample_prep', name: 'Стеллаж [С]', x: 764, y: 536, w: 24, h: 112, rot: 0, color: '#334155', interactive: false },
-  { id: 'rack_c4', roomId: 'sample_prep', name: 'Стеллаж [С]', x: 836, y: 536, w: 24, h: 112, rot: 0, color: '#334155', interactive: false }
+  { id: 'rack_c1', roomId: 'sample_prep', name: 'Стеллаж [С]', x: 256, y: 548, w: 24, h: 104, rot: 0, color: '#334155', interactive: false },
+  { id: 'rack_bottom_wall', roomId: 'sample_prep', name: 'Стеллаж [С]', x: 340, y: 548, w: 24, h: 104, rot: 0, color: '#334155', interactive: false },
+  { id: 'rack_c2', roomId: 'sample_prep', name: 'Стеллаж [С]', x: 524, y: 548, w: 24, h: 104, rot: 0, color: '#334155', interactive: false },
+  { id: 'rack_c3', roomId: 'sample_prep', name: 'Стеллаж [С]', x: 764, y: 548, w: 24, h: 104, rot: 0, color: '#334155', interactive: false },
+  { id: 'mini_drill', roomId: 'sample_prep', name: 'Мини-буровая установка', x: 794, y: 548, w: 48, h: 104, rot: 0, color: '#0284c7', interactive: false },
+  { id: 'rack_c4', roomId: 'sample_prep', name: 'Стеллаж [С]', x: 848, y: 548, w: 24, h: 104, rot: 0, color: '#334155', interactive: false }
 ];
