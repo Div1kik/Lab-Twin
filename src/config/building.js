@@ -21,7 +21,7 @@ export const ROOMS = {
     floorId: 'basement',
     name: 'Прессовый зал',
     subtitle: 'Механические испытания скальных пород, ТХТ, сдвиг и Vp/Vs',
-    width: 720,
+    width: 740,
     height: 680,
     zones: [
       {
@@ -32,9 +32,7 @@ export const ROOMS = {
       }
     ],
     walls: [
-      // Перегородка мехмастерской с проходом внизу (y = 412..486)
       { x1: 185, y1: 36, x2: 185, y2: 412, thickness: 7 },
-      // Стена над лестницей
       { x1: 28, y1: 486, x2: 185, y2: 486, thickness: 7 }
     ],
     stairs: {

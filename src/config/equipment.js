@@ -1,26 +1,26 @@
 export const EQUIPMENT = [
-  // ==================== ПРЕССОВЫЙ ЗАЛ (press_hall) ====================
-  { id: 'drill_1', roomId: 'press_hall', name: 'Сверлильный станок №1', x: 58, y: 74, w: 68, h: 68, color: '#475569', interactive: false },
-  { id: 'drill_2', roomId: 'press_hall', name: 'Сверлильный станок №2', x: 58, y: 176, w: 68, h: 68, color: '#475569', interactive: false },
+  // ==================== ПРЕССОВЫЙ ЗАЛ (press_hall — сохранено из редактора) ====================
+  { id: 'drill_1', roomId: 'press_hall', name: 'Сверлильный станок №1', x: 58, y: 74, w: 68, h: 68, rot: 0, color: '#475569', interactive: false },
+  { id: 'drill_2', roomId: 'press_hall', name: 'Сверлильный станок №2', x: 58, y: 176, w: 68, h: 68, rot: 0, color: '#475569', interactive: false },
 
-  { id: 'pc_deform', roomId: 'press_hall', name: 'Стол', x: 196, y: 42, w: 88, h: 38, color: '#3b82f6', interactive: false },
+  { id: 'pc_deform', roomId: 'press_hall', name: 'Стол', x: 212, y: 40, w: 88, h: 38, rot: 0, color: '#3b82f6', interactive: false },
   {
     id: 'press_deform', roomId: 'press_hall', name: 'Пресс деформаций',
-    x: 196, y: 90, w: 94, h: 66, color: '#0ea5e9', interactive: true,
+    x: 196, y: 72, w: 66, h: 94, rot: 90, color: '#0ea5e9', interactive: true,
     gost: 'ГОСТ 28985-91',
     method: 'Определение деформационных характеристик скальных пород: модуль упругости (E) и коэффициент Пуассона (ν) с тензодатчиками.',
     gameType: 'compression', gameTitle: 'Замер деформационных характеристик'
   },
   {
     id: 'vp_vs_stand', roomId: 'press_hall', name: 'Стенд Vp / Vs',
-    x: 196, y: 168, w: 84, h: 52, color: '#8b5cf6', interactive: true,
+    x: 196, y: 168, w: 52, h: 84, rot: 90, color: '#8b5cf6', interactive: true,
     gost: 'ГОСТ 21153.7-75',
     method: 'Ультразвуковое прозвучивание образцов для определения скоростей продольных (Vp) и поперечных (Vs) упругих волн.',
     gameType: 'ultrasonic', gameTitle: 'Ультразвуковое прозвучивание Vp/Vs'
   },
   {
     id: 'shear_device', roomId: 'press_hall', name: 'Сдвиговый прибор',
-    x: 196, y: 234, w: 92, h: 162, color: '#f59e0b', interactive: true,
+    x: 192, y: 248, w: 60, h: 172, rot: 0, color: '#f59e0b', interactive: true,
     gost: 'ГОСТ 21153.5-88',
     method: 'Испытание скальных грунтов на сдвиг по заданной плоскости или по трещине с регистрацией касательных и нормальных усилий.',
     gameType: 'shear', gameTitle: 'Испытание на сдвиг'
@@ -28,103 +28,103 @@ export const EQUIPMENT = [
 
   {
     id: 'press_italy', roomId: 'press_hall', name: 'Итальянский пресс',
-    x: 318, y: 44, w: 146, h: 112, color: '#10b981', interactive: true,
+    x: 368, y: 44, w: 116, h: 120, rot: 0, color: '#10b981', interactive: true,
     gost: 'ГОСТ 21153.2-84',
     method: 'Испытание образцов правильной формы на одноосное сжатие с автоматическим контролем скорости нагружения.',
     gameType: 'compression', gameTitle: 'Одноосное сжатие (Итальянский пресс)'
   },
   {
     id: 'txt_stand', roomId: 'press_hall', name: 'ТХТ (Трёхосное и срез)',
-    x: 528, y: 44, w: 96, h: 106, color: '#ef4444', interactive: true,
+    x: 536, y: 40, w: 96, h: 106, rot: 0, color: '#ef4444', interactive: true,
     gost: 'ГОСТ 21153.8-88 / Срез со сжатием',
     method: 'Трёхосное сжатие в камере высокого давления и срез со сжатием. Работает в связке с гидравлической маслостанцией.',
     gameType: 'triaxial', gameTitle: 'Трёхосное сжатие / Срез со сжатием (ТХТ)'
   },
-  { id: 'oil_station', roomId: 'press_hall', name: 'Маслостанция ТХТ', x: 636, y: 52, w: 66, h: 56, color: '#b91c1c', interactive: false },
+  { id: 'oil_station', roomId: 'press_hall', name: 'Маслостанция ТХТ', x: 640, y: 40, w: 66, h: 56, rot: 0, color: '#b91c1c', interactive: false },
 
-  { id: 'photo_zone', roomId: 'press_hall', name: 'Фотозона образцов', x: 514, y: 174, w: 64, h: 56, color: '#64748b', interactive: false },
-  { id: 'rack_press', roomId: 'press_hall', name: 'Стеллаж', x: 614, y: 158, w: 88, h: 104, color: '#475569', interactive: false },
+  { id: 'photo_zone', roomId: 'press_hall', name: 'Фотозона образцов', x: 576, y: 164, w: 64, h: 56, rot: 0, color: '#64748b', interactive: false },
+  { id: 'rack_press', roomId: 'press_hall', name: 'Стеллаж', x: 652, y: 108, w: 64, h: 112, rot: 180, color: '#475569', interactive: false },
   {
     id: 'press_russia', roomId: 'press_hall', name: 'Русский пресс',
-    x: 556, y: 282, w: 146, h: 118, color: '#10b981', interactive: true,
+    x: 608, y: 232, w: 118, h: 146, rot: 270, color: '#10b981', interactive: true,
     gost: 'ГОСТ 21153.2-84',
     method: 'Определение предела прочности при одноосном сжатии на силовом гидравлическом прессе.',
     gameType: 'compression', gameTitle: 'Одноосное сжатие (Русский пресс)'
   },
   {
     id: 'press_china', roomId: 'press_hall', name: 'Китайский пресс',
-    x: 572, y: 422, w: 130, h: 112, color: '#ec4899', interactive: true,
+    x: 624, y: 400, w: 88, h: 128, rot: 180, color: '#ec4899', interactive: true,
     gost: 'ГОСТ 21153.3-85 / ГОСТ 21153.1-75',
     method: 'Испытания на растяжение (бразильский метод) и метод сферических инденторов.',
     gameType: 'indenter', gameTitle: 'Растяжение / Сферический индентор'
   },
-  { id: 'pc_china', roomId: 'press_hall', name: 'ПК Китайского пресса', x: 598, y: 552, w: 86, h: 48, color: '#3b82f6', interactive: false },
+  { id: 'pc_china', roomId: 'press_hall', name: 'ПК Китайского пресса', x: 656, y: 528, w: 48, h: 86, rot: 90, color: '#3b82f6', interactive: false },
 
-  { id: 'table_samples_1', roomId: 'press_hall', name: 'Стол с образцами №1', x: 374, y: 206, w: 126, h: 102, color: '#64748b', interactive: false },
-  { id: 'table_samples_2', roomId: 'press_hall', name: 'Стол с образцами №2', x: 374, y: 356, w: 126, h: 102, color: '#64748b', interactive: false },
+  { id: 'table_samples_1', roomId: 'press_hall', name: 'Стол с образцами №1', x: 388, y: 208, w: 96, h: 144, rot: 90, color: '#64748b', interactive: false },
+  { id: 'table_samples_2', roomId: 'press_hall', name: 'Стол с образцами №2', x: 408, y: 384, w: 92, h: 136, rot: 90, color: '#64748b', interactive: false },
 
   // ==================== ВСКРЫТИЕ И РАЗМЕТКА (core_opening) ====================
   {
     id: 'core_boxes_1', roomId: 'core_opening', name: 'Ряд керновых ящиков №1',
-    x: 110, y: 120, w: 260, h: 140, color: '#d97706', interactive: true,
+    x: 110, y: 120, w: 260, h: 140, rot: 0, color: '#d97706', interactive: true,
     gost: 'Журнал приёмки керна',
     method: 'Вскрытие ящиков с керном, сверка интервалов глубин, геотехническое описание и разметка под выпиловку образцов.',
     gameType: 'prep', gameTitle: 'Вскрытие и разметка интервалов керна'
   },
   {
     id: 'core_boxes_2', roomId: 'core_opening', name: 'Ряд керновых ящиков №2',
-    x: 420, y: 120, w: 260, h: 140, color: '#d97706', interactive: true,
+    x: 420, y: 120, w: 260, h: 140, rot: 0, color: '#d97706', interactive: true,
     gost: 'Журнал приёмки керна',
     method: 'Маркировка цилиндров под одноосное сжатие, растяжение и трёхосные испытания.',
     gameType: 'prep', gameTitle: 'Маркировка образцов перед распиловкой'
   },
-  { id: 'core_boxes_3', roomId: 'core_opening', name: 'Ряд керновых ящиков №3 (Резерв)', x: 730, y: 120, w: 260, h: 140, color: '#92400e', interactive: false },
-  { id: 'marking_table', roomId: 'core_opening', name: 'Стол геотехнической документации и разметки', x: 260, y: 410, w: 580, h: 120, color: '#475569', interactive: false },
+  { id: 'core_boxes_3', roomId: 'core_opening', name: 'Ряд керновых ящиков №3 (Резерв)', x: 730, y: 120, w: 260, h: 140, rot: 0, color: '#92400e', interactive: false },
+  { id: 'marking_table', roomId: 'core_opening', name: 'Стол геотехнической документации и разметки', x: 260, y: 410, w: 580, h: 120, rot: 0, color: '#475569', interactive: false },
 
   // ==================== ПРОБОПОДГОТОВКА И РАСПИЛ (sample_prep) ====================
-  { id: 'sink', roomId: 'sample_prep', name: 'Раковина', x: 35, y: 185, w: 65, h: 65, color: '#0284c7', interactive: false },
-  { id: 'crusher_1', roomId: 'sample_prep', name: 'Дробилка №1', x: 115, y: 185, w: 70, h: 65, color: '#64748b', interactive: false },
-  { id: 'vibro_table', roomId: 'sample_prep', name: 'Вибростол', x: 200, y: 185, w: 70, h: 65, color: '#64748b', interactive: false },
+  { id: 'sink', roomId: 'sample_prep', name: 'Раковина', x: 35, y: 185, w: 65, h: 65, rot: 0, color: '#0284c7', interactive: false },
+  { id: 'crusher_1', roomId: 'sample_prep', name: 'Дробилка №1', x: 115, y: 185, w: 70, h: 65, rot: 0, color: '#64748b', interactive: false },
+  { id: 'vibro_table', roomId: 'sample_prep', name: 'Вибростол', x: 200, y: 185, w: 70, h: 65, rot: 0, color: '#64748b', interactive: false },
   {
     id: 'cryo_chamber', roomId: 'sample_prep', name: 'Криокамера (*)',
-    x: 285, y: 175, w: 85, h: 75, color: '#38bdf8', interactive: true,
+    x: 285, y: 175, w: 85, h: 75, rot: 0, color: '#38bdf8', interactive: true,
     gost: 'Мёрзлые породы',
     method: 'Выдержка образцов при отрицательных температурах перед испытаниями в мёрзлом состоянии.',
     gameType: 'prep', gameTitle: 'Режим замораживания в криокамере'
   },
-  { id: 'drying_oven_1', roomId: 'sample_prep', name: 'Сушильный шкаф №1 (t°)', x: 385, y: 175, w: 75, h: 75, color: '#f97316', interactive: false },
-  { id: 'drying_oven_2', roomId: 'sample_prep', name: 'Сушильный шкаф №2 (t°)', x: 470, y: 175, w: 75, h: 75, color: '#f97316', interactive: false },
+  { id: 'drying_oven_1', roomId: 'sample_prep', name: 'Сушильный шкаф №1 (t°)', x: 385, y: 175, w: 75, h: 75, rot: 0, color: '#f97316', interactive: false },
+  { id: 'drying_oven_2', roomId: 'sample_prep', name: 'Сушильный шкаф №2 (t°)', x: 470, y: 175, w: 75, h: 75, rot: 0, color: '#f97316', interactive: false },
   {
     id: 'saw_1', roomId: 'sample_prep', name: 'Камнерезная пила №1',
-    x: 560, y: 175, w: 80, h: 75, color: '#10b981', interactive: true,
+    x: 560, y: 175, w: 80, h: 75, rot: 0, color: '#10b981', interactive: true,
     gost: 'Подготовка цилиндров',
     method: 'Распиловка керна на цилиндрические образцы заданного соотношения высоты к диаметру (H/D).',
     gameType: 'prep', gameTitle: 'Распиловка керна по размеру'
   },
   {
     id: 'auto_grinder', roomId: 'sample_prep', name: 'Автошлифовальный станок',
-    x: 655, y: 165, w: 95, h: 85, color: '#14b8a6', interactive: true,
+    x: 655, y: 165, w: 95, h: 85, rot: 0, color: '#14b8a6', interactive: true,
     gost: 'ГОСТ 21153.2-84 (Торцовка)',
     method: 'Автоматическая шлифовка торцов образца для обеспечения плоскопараллельности опорных граней.',
     gameType: 'prep', gameTitle: 'Торцовка и шлифовка граней'
   },
-  { id: 'grinder_2', roomId: 'sample_prep', name: 'Шлифовальный станок (2 диска)', x: 765, y: 175, w: 85, h: 75, color: '#14b8a6', interactive: false },
-  { id: 'saw_2', roomId: 'sample_prep', name: 'Пила №2', x: 865, y: 185, w: 65, h: 65, color: '#10b981', interactive: false },
-  { id: 'crusher_2', roomId: 'sample_prep', name: 'Дробилка №2', x: 945, y: 185, w: 75, h: 65, color: '#64748b', interactive: false },
+  { id: 'grinder_2', roomId: 'sample_prep', name: 'Шлифовальный станок (2 диска)', x: 765, y: 175, w: 85, h: 75, rot: 0, color: '#14b8a6', interactive: false },
+  { id: 'saw_2', roomId: 'sample_prep', name: 'Пила №2', x: 865, y: 185, w: 65, h: 65, rot: 0, color: '#10b981', interactive: false },
+  { id: 'crusher_2', roomId: 'sample_prep', name: 'Дробилка №2', x: 945, y: 185, w: 75, h: 65, rot: 0, color: '#64748b', interactive: false },
 
-  { id: 'climate_chamber', roomId: 'sample_prep', name: 'Камера поддержания состояния', x: 895, y: 35, w: 165, h: 100, color: '#0ea5e9', interactive: false },
+  { id: 'climate_chamber', roomId: 'sample_prep', name: 'Камера поддержания состояния', x: 895, y: 35, w: 165, h: 100, rot: 0, color: '#0ea5e9', interactive: false },
   {
     id: 'mix_station', roomId: 'sample_prep', name: 'Стенд замесов (Весы + Мешалка + Миксер)',
-    x: 910, y: 310, w: 145, h: 210, color: '#a855f7', interactive: true,
+    x: 910, y: 310, w: 145, h: 210, rot: 0, color: '#a855f7', interactive: true,
     gost: 'Закладочные смеси',
     method: 'Единый узел приготовления смесей: точное дозирование на весах, перемешивание в мешалке и миксере.',
     gameType: 'prep', gameTitle: 'Приготовление и дозирование смеси'
   },
 
-  { id: 'prep_scales_left', roomId: 'sample_prep', name: 'Стол + Весы', x: 50, y: 460, w: 160, h: 75, color: '#475569', interactive: false },
-  { id: 'rack_c1', roomId: 'sample_prep', name: 'Стеллаж [С]', x: 250, y: 460, w: 140, h: 75, color: '#334155', interactive: false },
-  { id: 'rack_c2', roomId: 'sample_prep', name: 'Стеллаж [С]', x: 430, y: 460, w: 140, h: 75, color: '#334155', interactive: false },
-  { id: 'rack_c3', roomId: 'sample_prep', name: 'Стеллаж [С]', x: 610, y: 460, w: 140, h: 75, color: '#334155', interactive: false },
-  { id: 'rack_c4', roomId: 'sample_prep', name: 'Стеллаж [С]', x: 770, y: 460, w: 110, h: 75, color: '#334155', interactive: false },
-  { id: 'rack_bottom_wall', roomId: 'sample_prep', name: 'Длинный пристенный стеллаж [С]', x: 50, y: 580, w: 830, h: 55, color: '#1e293b', interactive: false }
+  { id: 'prep_scales_left', roomId: 'sample_prep', name: 'Стол + Весы', x: 50, y: 460, w: 160, h: 75, rot: 0, color: '#475569', interactive: false },
+  { id: 'rack_c1', roomId: 'sample_prep', name: 'Стеллаж [С]', x: 250, y: 460, w: 140, h: 75, rot: 0, color: '#334155', interactive: false },
+  { id: 'rack_c2', roomId: 'sample_prep', name: 'Стеллаж [С]', x: 430, y: 460, w: 140, h: 75, rot: 0, color: '#334155', interactive: false },
+  { id: 'rack_c3', roomId: 'sample_prep', name: 'Стеллаж [С]', x: 610, y: 460, w: 140, h: 75, rot: 0, color: '#334155', interactive: false },
+  { id: 'rack_c4', roomId: 'sample_prep', name: 'Стеллаж [С]', x: 770, y: 460, w: 110, h: 75, rot: 0, color: '#334155', interactive: false },
+  { id: 'rack_bottom_wall', roomId: 'sample_prep', name: 'Длинный пристенный стеллаж [С]', x: 50, y: 580, w: 830, h: 55, rot: 0, color: '#1e293b', interactive: false }
 ];
