@@ -52,10 +52,10 @@ document.getElementById('btnExit').addEventListener('click', () => {
       (ex) => `
       <div class="route-item" data-target="${ex.targetRoomId}">
         <div>
-          <div style="font-weight:700;font-size:14px;">в†’ ${ex.label}</div>
+          <div style="font-weight:700;font-size:14px;">→ ${ex.label}</div>
           <div style="font-size:12px;color:#94a3b8;margin-top:2px;">${ex.hint}</div>
         </div>
-        <span style="color:#38bdf8;font-weight:700;">РџРµСЂРµР№С‚Рё</span>
+        <span style="color:#38bdf8;font-weight:700;">Перейти</span>
       </div>`
     )
     .join('');
@@ -63,12 +63,12 @@ document.getElementById('btnExit').addEventListener('click', () => {
   openModal(`
     <div class="modal-header">
       <div>
-        <div class="modal-title">Р’С‹С…РѕРґ РёР·: ${room.name}</div>
-        <div class="modal-tag">РќР°РІРёРіР°С†РёСЏ РїРѕ Р»Р°Р±РѕСЂР°С‚РѕСЂРёРё</div>
+        <div class="modal-title">Выход из: ${room.name}</div>
+        <div class="modal-tag">Навигация по лаборатории</div>
       </div>
-      <button id="mClose">вњ•</button>
+      <button id="mClose">✕</button>
     </div>
-    <div class="modal-body">Р’С‹Р±РµСЂРёС‚Рµ СЃРјРµР¶РЅСѓСЋ Р·РѕРЅСѓ РґР»СЏ РїРµСЂРµС…РѕРґР°:</div>
+    <div class="modal-body">Выберите смежную зону для перехода:</div>
     <div class="route-list">${routesHtml}</div>
   `);
 
@@ -83,13 +83,13 @@ document.getElementById('btnFloors').addEventListener('click', () => {
     (f) => `
     <div class="route-item ${f.id === currentFloorId ? 'active' : ''}" data-floor="${f.id}" style="${!f.unlocked ? 'opacity:0.55;cursor:not-allowed;' : ''}">
       <div>
-        <div style="font-weight:700;font-size:14px;">${f.name} вЂ” ${f.department}</div>
+        <div style="font-weight:700;font-size:14px;">${f.name} — ${f.department}</div>
         <div style="font-size:12px;color:#94a3b8;margin-top:2px;">
-          ${f.unlocked ? 'Р”РѕСЃС‚СѓРїРЅРѕ РІ РїРёР»РѕС‚Рµ (3 РёРЅС‚РµСЂР°РєС‚РёРІРЅС‹Рµ Р·РѕРЅС‹)' : 'Р—Р°РїР»Р°РЅРёСЂРѕРІР°РЅРѕ РЅР° СЃР»РµРґСѓСЋС‰РёР№ СЌС‚Р°Рї'}
+          ${f.unlocked ? 'Доступно в пилоте (3 интерактивные зоны)' : 'Запланировано на следующий этап'}
         </div>
       </div>
       <span style="font-size:12px;color:${f.unlocked ? '#22c55e' : '#94a3b8'};">
-        ${f.id === currentFloorId ? 'Р’С‹ Р·РґРµСЃСЊ' : f.unlocked ? 'РћС‚РєСЂС‹С‚СЊ' : 'РЎРєРѕСЂРѕ'}
+        ${f.id === currentFloorId ? 'Вы здесь' : f.unlocked ? 'Открыть' : 'Скоро'}
       </span>
     </div>`
   ).join('');
@@ -97,10 +97,10 @@ document.getElementById('btnFloors').addEventListener('click', () => {
   openModal(`
     <div class="modal-header">
       <div>
-        <div class="modal-title">РљР°СЂС‚Р° СѓСЂРѕРІРЅРµР№ РѕСЂРіР°РЅРёР·Р°С†РёРё</div>
-        <div class="modal-tag">РђСЂС…РёС‚РµРєС‚СѓСЂР° С†РёС„СЂРѕРІРѕРіРѕ РґРІРѕР№РЅРёРєР°</div>
+        <div class="modal-title">Карта уровней организации</div>
+        <div class="modal-tag">Архитектура цифрового двойника</div>
       </div>
-      <button id="mClose">вњ•</button>
+      <button id="mClose">✕</button>
     </div>
     <div class="route-list">${floorsHtml}</div>
   `);
@@ -156,12 +156,12 @@ canvas.addEventListener('click', (e) => {
           <div class="modal-title">${eq.name}</div>
           <div class="modal-tag">${eq.gost}</div>
         </div>
-        <button id="mClose">вњ•</button>
+        <button id="mClose">✕</button>
       </div>
       <div class="modal-body">${eq.method}</div>
       <div class="modal-actions">
-        <button id="mClose2">Р—Р°РєСЂС‹С‚СЊ</button>
-        <button class="primary" id="mStartGame">в–¶ Р—Р°РїСѓСЃС‚РёС‚СЊ РјРёРЅРё-РёРіСЂСѓ</button>
+        <button id="mClose2">Закрыть</button>
+        <button class="primary" id="mStartGame">▶ Запустить мини-игру</button>
       </div>
     `);
     modalContent.querySelector('#mClose').onclick = closeModal;
@@ -177,25 +177,25 @@ canvas.addEventListener('click', (e) => {
           <div class="modal-title">${npc.name}</div>
           <div class="modal-tag">${npc.role}</div>
         </div>
-        <button id="mClose">вњ•</button>
+        <button id="mClose">✕</button>
       </div>
       <div class="modal-body">
-        <p><strong>РўРµРєСѓС‰Р°СЏ Р·Р°РґР°С‡Р°:</strong> ${npc.status}</p>
+        <p><strong>Текущая задача:</strong> ${npc.status}</p>
         <p style="margin-top:8px;font-size:12px;color:#94a3b8;">
-          РњРѕРґСѓР»СЊ РєРѕРјРјСѓРЅРёРєР°С†РёРё РїРѕСЂС‚Р°Р»Р°: РІ РїРѕР»РЅРѕР№ РІРµСЂСЃРёРё Р·РґРµСЃСЊ Р±СѓРґРµС‚ РґРѕСЃС‚СѓРїРµРЅ РїСЂСЏРјРѕР№ С‡Р°С‚ СЃ СЃРѕС‚СЂСѓРґРЅРёРєРѕРј Рё Р·Р°РїРёСЃСЊ РЅР° СЌРєСЃРєСѓСЂСЃРёСЋ РІ Р»Р°Р±РѕСЂР°С‚РѕСЂРёСЋ.
+          Модуль коммуникации портала: в полной версии здесь будет доступен прямой чат с сотрудником и запись на экскурсию в лабораторию.
         </p>
       </div>
       <div class="modal-actions">
-        <button id="mTour">рџ“… Р—Р°РїРёСЃР°С‚СЊСЃСЏ РЅР° СЌРєСЃРєСѓСЂСЃРёСЋ</button>
-        <button class="primary" id="mChat">рџ’¬ РќР°РїРёСЃР°С‚СЊ РІ С‡Р°С‚</button>
+        <button id="mTour">📅 Записаться на экскурсию</button>
+        <button class="primary" id="mChat">💬 Написать в чат</button>
       </div>
     `);
     modalContent.querySelector('#mClose').onclick = closeModal;
     modalContent.querySelector('#mTour').onclick = () => {
-      alert(`Р—Р°СЏРІРєР° РЅР° СЌРєСЃРєСѓСЂСЃРёСЋ Рє СЃРѕС‚СЂСѓРґРЅРёРєСѓ (${npc.name}) СЃС„РѕСЂРјРёСЂРѕРІР°РЅР° (РґРµРјРѕ-СЂРµР¶РёРј).`);
+      alert(`Заявка на экскурсию к сотруднику (${npc.name}) сформирована (демо-режим).`);
     };
     modalContent.querySelector('#mChat').onclick = () => {
-      alert(`РћС‚РєСЂС‹С‚РёРµ РєРѕСЂРїРѕСЂР°С‚РёРІРЅРѕРіРѕ С‡Р°С‚Р° СЃ ${npc.name} Р±СѓРґРµС‚ РїРѕРґРєР»СЋС‡РµРЅРѕ РїСЂРё РёРЅС‚РµРіСЂР°С†РёРё СЃ РїРѕСЂС‚Р°Р»РѕРј.`);
+      alert(`Открытие корпоративного чата с ${npc.name} будет подключено при интеграции с порталом.`);
     };
   }
 });

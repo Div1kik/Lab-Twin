@@ -71,7 +71,7 @@ export class LabRenderer {
 
       ctx.fillStyle = '#64748b';
       ctx.font = '11px sans-serif';
-      ctx.fillText('в†ђ РџСЂРѕС…РѕРґ РІ РјРµС…РјР°СЃС‚РµСЂСЃРєСѓСЋ', 120, 475);
+      ctx.fillText('← Проход в мехмастерскую', 120, 475);
     }
 
     for (const eq of equipmentList) {
@@ -93,7 +93,7 @@ export class LabRenderer {
         ctx.fillStyle = '#38bdf8';
         ctx.font = 'bold 10px sans-serif';
         ctx.textAlign = 'center';
-        ctx.fillText('в–¶', eq.x + eq.w - 11.5, eq.y + 15.5);
+        ctx.fillText('▶', eq.x + eq.w - 11.5, eq.y + 15.5);
       }
 
       ctx.fillStyle = '#f8fafc';
