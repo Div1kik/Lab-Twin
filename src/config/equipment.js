@@ -1,69 +1,67 @@
 export const EQUIPMENT = [
   // ==================== ПРЕССОВЫЙ ЗАЛ (press_hall) ====================
-  { id: 'drill_1', roomId: 'press_hall', name: 'Сверлильный станок №1', x: 55, y: 65, w: 65, h: 65, color: '#475569', interactive: false },
-  { id: 'drill_2', roomId: 'press_hall', name: 'Сверлильный станок №2', x: 55, y: 155, w: 65, h: 65, color: '#475569', interactive: false },
-  { id: 'mech_rack', roomId: 'press_hall', name: 'Стеллаж оснастки', x: 55, y: 255, w: 95, h: 140, color: '#334155', interactive: false },
+  { id: 'drill_1', roomId: 'press_hall', name: 'Сверлильный станок №1', x: 58, y: 74, w: 68, h: 68, color: '#475569', interactive: false },
+  { id: 'drill_2', roomId: 'press_hall', name: 'Сверлильный станок №2', x: 58, y: 176, w: 68, h: 68, color: '#475569', interactive: false },
 
-  { id: 'pc_deform', roomId: 'press_hall', name: 'ПК (Деформации)', x: 200, y: 35, w: 75, h: 50, color: '#3b82f6', interactive: false },
+  { id: 'pc_deform', roomId: 'press_hall', name: 'Стол', x: 198, y: 44, w: 86, h: 42, color: '#3b82f6', interactive: false },
   {
     id: 'press_deform', roomId: 'press_hall', name: 'Пресс деформаций',
-    x: 200, y: 95, w: 85, h: 85, color: '#0ea5e9', interactive: true,
+    x: 154, y: 98, w: 122, h: 74, color: '#0ea5e9', interactive: true,
     gost: 'ГОСТ 28985-91',
     method: 'Определение деформационных характеристик скальных пород: модуль упругости (E) и коэффициент Пуассона (ν) с тензодатчиками.',
     gameType: 'compression', gameTitle: 'Замер деформационных характеристик'
   },
   {
     id: 'vp_vs_stand', roomId: 'press_hall', name: 'Стенд Vp / Vs',
-    x: 200, y: 195, w: 85, h: 70, color: '#8b5cf6', interactive: true,
+    x: 198, y: 186, w: 76, h: 54, color: '#8b5cf6', interactive: true,
     gost: 'ГОСТ 21153.7-75',
     method: 'Ультразвуковое прозвучивание образцов для определения скоростей продольных (Vp) и поперечных (Vs) упругих волн.',
     gameType: 'ultrasonic', gameTitle: 'Ультразвуковое прозвучивание Vp/Vs'
   },
   {
     id: 'shear_device', roomId: 'press_hall', name: 'Сдвиговый прибор',
-    x: 200, y: 280, w: 95, h: 155, color: '#f59e0b', interactive: true,
+    x: 198, y: 264, w: 86, h: 152, color: '#f59e0b', interactive: true,
     gost: 'ГОСТ 21153.5-88',
     method: 'Испытание скальных грунтов на сдвиг по заданной плоскости или по трещине с регистрацией касательных и нормальных усилий.',
     gameType: 'shear', gameTitle: 'Испытание на сдвиг'
   },
-  { id: 'pc_shear', roomId: 'press_hall', name: 'ПК Сдвига', x: 302, y: 330, w: 48, h: 55, color: '#3b82f6', interactive: false },
 
   {
     id: 'press_italy', roomId: 'press_hall', name: 'Итальянский пресс',
-    x: 430, y: 35, w: 145, h: 115, color: '#10b981', interactive: true,
+    x: 318, y: 46, w: 142, h: 108, color: '#10b981', interactive: true,
     gost: 'ГОСТ 21153.2-84',
     method: 'Испытание образцов правильной формы на одноосное сжатие с автоматическим контролем скорости нагружения.',
     gameType: 'compression', gameTitle: 'Одноосное сжатие (Итальянский пресс)'
   },
   {
     id: 'txt_stand', roomId: 'press_hall', name: 'ТХТ (Трёхосное и срез)',
-    x: 820, y: 35, w: 135, h: 110, color: '#ef4444', interactive: true,
+    x: 538, y: 46, w: 94, h: 104, color: '#ef4444', interactive: true,
     gost: 'ГОСТ 21153.8-88 / Срез со сжатием',
     method: 'Трёхосное сжатие в камере высокого давления и срез со сжатием. Работает в связке с гидравлической маслостанцией.',
     gameType: 'triaxial', gameTitle: 'Трёхосное сжатие / Срез со сжатием (ТХТ)'
   },
-  { id: 'oil_station', roomId: 'press_hall', name: 'Маслостанция ТХТ', x: 970, y: 45, w: 85, h: 90, color: '#b91c1c', interactive: false },
+  { id: 'oil_station', roomId: 'press_hall', name: 'Маслостанция ТХТ', x: 642, y: 54, w: 62, h: 52, color: '#b91c1c', interactive: false },
 
-  { id: 'photo_zone', roomId: 'press_hall', name: 'Фотозона образцов', x: 820, y: 170, w: 95, h: 75, color: '#64748b', interactive: false },
-  { id: 'rack_press', roomId: 'press_hall', name: 'Стеллаж', x: 945, y: 170, w: 110, h: 75, color: '#475569', interactive: false },
+  { id: 'photo_zone', roomId: 'press_hall', name: 'Фотозона образцов', x: 522, y: 178, w: 56, h: 52, color: '#64748b', interactive: false },
+  { id: 'rack_press', roomId: 'press_hall', name: 'Стеллаж', x: 616, y: 158, w: 88, h: 104, color: '#475569', interactive: false },
   {
     id: 'press_russia', roomId: 'press_hall', name: 'Русский пресс',
-    x: 920, y: 275, w: 135, h: 130, color: '#10b981', interactive: true,
+    x: 566, y: 280, w: 138, h: 118, color: '#10b981', interactive: true,
     gost: 'ГОСТ 21153.2-84',
     method: 'Определение предела прочности при одноосном сжатии на силовом гидравлическом прессе.',
     gameType: 'compression', gameTitle: 'Одноосное сжатие (Русский пресс)'
   },
   {
     id: 'press_china', roomId: 'press_hall', name: 'Китайский пресс',
-    x: 920, y: 435, w: 135, h: 125, color: '#ec4899', interactive: true,
+    x: 572, y: 422, w: 132, h: 114, color: '#ec4899', interactive: true,
     gost: 'ГОСТ 21153.3-85 / ГОСТ 21153.1-75',
     method: 'Испытания на растяжение (бразильский метод) и метод сферических инденторов.',
     gameType: 'indenter', gameTitle: 'Растяжение / Сферический индентор'
   },
-  { id: 'pc_china', roomId: 'press_hall', name: 'ПК Китайского пресса', x: 965, y: 575, w: 90, h: 55, color: '#3b82f6', interactive: false },
+  { id: 'pc_china', roomId: 'press_hall', name: 'ПК Китайского пресса', x: 602, y: 554, w: 84, h: 48, color: '#3b82f6', interactive: false },
 
-  { id: 'table_samples_1', roomId: 'press_hall', name: 'Стол с образцами №1', x: 510, y: 220, w: 140, h: 120, color: '#64748b', interactive: false },
-  { id: 'table_samples_2', roomId: 'press_hall', name: 'Стол с образцами №2', x: 510, y: 380, w: 140, h: 120, color: '#64748b', interactive: false },
+  { id: 'table_samples_1', roomId: 'press_hall', name: 'Стол с образцами №1', x: 378, y: 214, w: 132, h: 108, color: '#64748b', interactive: false },
+  { id: 'table_samples_2', roomId: 'press_hall', name: 'Стол с образцами №2', x: 378, y: 368, w: 132, h: 108, color: '#64748b', interactive: false },
 
   // ==================== ВСКРЫТИЕ И РАЗМЕТКА (core_opening) ====================
   {

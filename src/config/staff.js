@@ -7,12 +7,12 @@ export const STAFF = [
     color: '#0284c7',
     avatar: { hair: '#334155', shirt: '#0284c7', skin: '#f1c29b', pants: '#1e293b', skinId: 'classic' },
     roomId: 'press_hall',
-    x: 520, y: 190,
+    x: 495, y: 175,
     waypoints: [
-      { roomId: 'press_hall', x: 520, y: 190 },
-      { roomId: 'press_hall', x: 760, y: 150 },
-      { roomId: 'press_hall', x: 840, y: 340 },
-      { roomId: 'press_hall', x: 660, y: 310 }
+      { roomId: 'press_hall', x: 495, y: 175 },
+      { roomId: 'press_hall', x: 525, y: 140 },
+      { roomId: 'press_hall', x: 535, y: 330 },
+      { roomId: 'press_hall', x: 350, y: 185 }
     ]
   },
   {
@@ -23,11 +23,11 @@ export const STAFF = [
     color: '#16a34a',
     avatar: { hair: '#451a03', shirt: '#16a34a', skin: '#f1c29b', pants: '#0f172a', skinId: 'classic' },
     roomId: 'press_hall',
-    x: 340, y: 270,
+    x: 325, y: 310,
     waypoints: [
-      { roomId: 'press_hall', x: 340, y: 270 },
-      { roomId: 'press_hall', x: 460, y: 420 },
-      { roomId: 'press_hall', x: 820, y: 490 },
+      { roomId: 'press_hall', x: 325, y: 310 },
+      { roomId: 'press_hall', x: 345, y: 505 },
+      { roomId: 'press_hall', x: 535, y: 475 },
       { roomId: 'sample_prep', x: 650, y: 310 }
     ]
   },

@@ -21,20 +21,28 @@ export const ROOMS = {
     floorId: 'basement',
     name: 'Прессовый зал',
     subtitle: 'Механические испытания скальных пород, ТХТ, сдвиг и Vp/Vs',
-    width: 1100,
+    width: 720,
     height: 680,
     zones: [
       {
         id: 'mech_workshop',
-        label: 'МИНИ-МЕХМАСТЕРСКАЯ\n(Сверлильные станки / склад)',
-        x: 30, y: 30, w: 155, h: 400,
+        label: 'МЕХМАСТЕРСКАЯ\n(В разработке)',
+        x: 30, y: 38, w: 153, h: 444,
         type: 'restricted'
       }
     ],
     walls: [
-      { x1: 185, y1: 20, x2: 185, y2: 430, thickness: 8 }
+      { x1: 185, y1: 36, x2: 185, y2: 486, thickness: 7 },
+      { x1: 28, y1: 486, x2: 185, y2: 486, thickness: 7 }
     ],
-    stairs: { x: 40, y: 520, w: 130, h: 120, label: 'Лестница\n(Выход на 1 этаж)' },
+    stairs: {
+      x: 42,
+      y: 502,
+      w: 132,
+      h: 146,
+      verticalSteps: true,
+      label: 'Лестница\n(Выход на 1 этаж)'
+    },
     exits: [
       {
         targetRoomId: 'core_opening',
