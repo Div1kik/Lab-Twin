@@ -6,7 +6,7 @@ export class LabRenderer {
     this.prevPos = new Map();
     this.walkPhase = new Map();
 
-    // Clean screen-space free camera (zero coordinate distortion)
+    // Free camera state (pan in screen px + zoom)
     this.cam = {
       x: 0,
       y: 0,
@@ -24,13 +24,18 @@ export class LabRenderer {
     this._bound = true;
 
     window.addEventListener('keydown', (e) => {
-      if (e.code === 'Space') this._spaceDown = true;
+      if (e.code === 'Space') {
+        this._spaceDown = true;
+      }
       if (e.key === 'r' || e.key === 'R' || e.key === 'к' || e.key === 'К') {
         this.resetCamera();
       }
     });
+
     window.addEventListener('keyup', (e) => {
-      if (e.code === 'Space') this._spaceDown = false;
+      if (e.code === 'Space') {
+        this._spaceDown = false;
+      }
     });
 
     this.canvas.addEventListener('contextmenu', (e) => e.preventDefault());
@@ -40,6 +45,7 @@ export class LabRenderer {
         this._dragging = true;
         this._dragStart = { x: e.clientX, y: e.clientY };
         this._camStart = { x: this.cam.x, y: this.cam.y };
+        this.canvas.style.cursor = 'grabbing';
         e.preventDefault();
       }
     });
@@ -51,13 +57,16 @@ export class LabRenderer {
     });
 
     window.addEventListener('mouseup', () => {
-      this._dragging = false;
+      if (this._dragging) {
+        this._dragging = false;
+        this.canvas.style.cursor = 'default';
+      }
     });
 
     this.canvas.addEventListener('wheel', (e) => {
       e.preventDefault();
-      const factor = e.deltaY < 0 ? 1.08 : 0.92;
-      this.cam.zoom = Math.max(0.6, Math.min(2.0, this.cam.zoom * factor));
+      const factor = e.deltaY < 0 ? 1.09 : 0.91;
+      this.cam.zoom = Math.max(0.6, Math.min(2.2, this.cam.zoom * factor));
     }, { passive: false });
 
     this.canvas.addEventListener('dblclick', () => {
@@ -79,11 +88,10 @@ export class LabRenderer {
     ctx.save();
     ctx.clearRect(0, 0, width, height);
 
-    // Dark outer backdrop
     ctx.fillStyle = '#252b34';
     ctx.fillRect(0, 0, width, height);
 
-    // Apply free camera transform around canvas center
+    // Camera transform bolted to the room floor
     const cx = width * 0.5;
     const cy = height * 0.5;
     ctx.translate(cx + this.cam.x, cy + this.cam.y);
@@ -96,19 +104,21 @@ export class LabRenderer {
     const floorW = width - padX * 2;
     const floorH = height - padTop - padBottom;
 
-    // Back wall with tile pattern
-    ctx.fillStyle = '#4f5763';
+    // Back wall with tile joints & baseboard
+    ctx.fillStyle = '#4e5662';
     ctx.fillRect(padX, padTop - 18, floorW, 18);
-    ctx.strokeStyle = 'rgba(255,255,255,0.12)';
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.12)';
     ctx.lineWidth = 1;
     for (let tx = padX + 48; tx < padX + floorW; tx += 48) {
       ctx.beginPath(); ctx.moveTo(tx, padTop - 18); ctx.lineTo(tx, padTop); ctx.stroke();
     }
+    ctx.fillStyle = '#334155';
+    ctx.fillRect(padX, padTop - 4, floorW, 4);
     ctx.strokeStyle = '#cbd5e1';
     ctx.lineWidth = 1.6;
     ctx.beginPath(); ctx.moveTo(padX, padTop - 18); ctx.lineTo(padX + floorW, padTop - 18); ctx.stroke();
 
-    // Floor surface
+    // Lab floor
     const floorGrad = ctx.createLinearGradient(0, padTop, 0, padTop + floorH);
     if (room.id === 'core_opening') {
       floorGrad.addColorStop(0, '#8d95a0');
@@ -120,8 +130,8 @@ export class LabRenderer {
     ctx.fillStyle = floorGrad;
     ctx.fillRect(padX, padTop, floorW, floorH);
 
-    // Floor tile joints
-    ctx.strokeStyle = 'rgba(15, 23, 42, 0.09)';
+    // Subtle tile grid
+    ctx.strokeStyle = 'rgba(15, 23, 42, 0.085)';
     ctx.lineWidth = 1;
     for (let x = padX + 48; x < padX + floorW; x += 48) {
       ctx.beginPath(); ctx.moveTo(x, padTop); ctx.lineTo(x, padTop + floorH); ctx.stroke();
@@ -171,9 +181,9 @@ export class LabRenderer {
     for (const z of room.zones || []) {
       ctx.save();
       ctx.beginPath(); ctx.rect(z.x, z.y, z.w, z.h); ctx.clip();
-      ctx.fillStyle = 'rgba(51, 65, 85, 0.24)';
+      ctx.fillStyle = 'rgba(51, 65, 85, 0.22)';
       ctx.fillRect(z.x, z.y, z.w, z.h);
-      ctx.strokeStyle = 'rgba(15, 23, 42, 0.15)';
+      ctx.strokeStyle = 'rgba(15, 23, 42, 0.14)';
       ctx.lineWidth = 2;
       for (let i = -z.h; i < z.w + z.h; i += 16) {
         ctx.beginPath(); ctx.moveTo(z.x + i, z.y); ctx.lineTo(z.x + i - z.h, z.y + z.h); ctx.stroke();
@@ -241,131 +251,194 @@ export class LabRenderer {
 
     for (const item of drawables) {
       const isHovered = hoveredItem && hoveredItem.id === item.data.id;
-      if (item.kind === 'eq') this.drawEquipmentAnchored(ctx, item.data, isHovered);
+      if (item.kind === 'eq') this.drawDetailedInstrument(ctx, item.data, isHovered);
       else this.drawAvatar(ctx, item.data, isHovered);
     }
 
     ctx.restore();
 
-    // Fixed HUD hint for free camera
-    ctx.fillStyle = 'rgba(15, 23, 42, 0.76)';
-    this.roundRect(ctx, 14, height - 30, 305, 20, 5, true, false);
-    ctx.fillStyle = '#cbd5e1';
+    // Free camera HUD bar
+    ctx.fillStyle = 'rgba(15, 23, 42, 0.78)';
+    this.roundRect(ctx, 14, height - 30, 345, 20, 5, true, false);
+    ctx.fillStyle = '#e2e8f0';
     ctx.font = '10.5px sans-serif';
     ctx.textAlign = 'left';
-    ctx.fillText('ПКМ / Space+ЛКМ — панорама · Колёсико — зум · R / 2xКлик — сброс', 22, height - 16);
+    const zoomPct = Math.round(this.cam.zoom * 100);
+    ctx.fillText(`Камера ${zoomPct}% · ПКМ / Space+ЛКМ — тянуть · Колёсико — зум · R / 2xКлик — сброс`, 22, height - 16);
   }
 
-  getEquipmentStyle(eq) {
+  getInstrumentTheme(eq) {
     if (eq.id === 'italian_press' || eq.id === 'shear_device') {
-      return { base: '#e2e8f0', lip: '#94a3b8', accent: '#0284c7', trim: '#38bdf8' };
+      return { shell: '#eef2f6', frame: '#0284c7', accent: '#38bdf8', dark: '#1e293b' };
     }
     if (eq.id === 'russian_press') {
-      return { base: '#64748b', lip: '#475569', accent: '#94a3b8', trim: '#cbd5e1' };
+      return { shell: '#78828e', frame: '#475569', accent: '#cbd5e1', dark: '#1e293b' };
     }
     if (eq.id === 'chinese_press' || eq.id === 'txt_stand' || eq.id === 'deform_press') {
-      return { base: '#d6cbb8', lip: '#b5a892', accent: '#16a34a', trim: '#4ade80' };
+      return { shell: '#dcd1be', frame: '#15803d', accent: '#4ade80', dark: '#292524' };
     }
-    if (eq.id.includes('saw')) {
-      return { base: '#cbd5e1', lip: '#64748b', accent: '#1e293b', trim: '#ef4444' };
+    if (eq.id.includes('saw') || eq.id.includes('drill')) {
+      return { shell: '#cbd5e1', frame: '#334155', accent: '#ef4444', dark: '#0f172a' };
     }
     if (eq.id.includes('grinder')) {
-      return { base: '#dbeafe', lip: '#93c5fd', accent: '#2563eb', trim: '#60a5fa' };
+      return { shell: '#dbeafe', frame: '#1d4ed8', accent: '#60a5fa', dark: '#0f172a' };
     }
     if (eq.id.includes('core_boxes')) {
-      return { base: '#bfdbfe', lip: '#60a5fa', accent: '#1d4ed8', trim: '#93c5fd' };
+      return { shell: '#bfdbfe', frame: '#1d4ed8', accent: '#93c5fd', dark: '#1e3a8a' };
     }
     if (eq.id === 'mixing_station') {
-      return { base: '#e2e8f0', lip: '#94a3b8', accent: '#dc2626', trim: '#0d9488' };
+      return { shell: '#e2e8f0', frame: '#475569', accent: '#dc2626', dark: '#0f172a' };
     }
-    return { base: '#cbd5e1', lip: '#64748b', accent: '#475569', trim: '#94a3b8' };
+    return { shell: '#cbd5e1', frame: '#475569', accent: '#94a3b8', dark: '#1e293b' };
   }
 
-  // Grounded equipment bolted to floor with realistic textures & compact footprint
-  drawEquipmentAnchored(ctx, eq, isHovered) {
+  drawDetailedInstrument(ctx, eq, isHovered) {
     ctx.save();
     const { x, y, w, h } = eq;
-    const st = this.getEquipmentStyle(eq);
+    const th = this.getInstrumentTheme(eq);
 
-    // 1. Floor shadow & bolted baseplate so unit sits firmly on the floor
+    // Floor contact shadow & bolted base frame
     ctx.fillStyle = 'rgba(15, 23, 42, 0.25)';
     this.roundRect(ctx, x + 3, y + 4, w + 2, h + 2, 6, true, false);
 
     ctx.fillStyle = '#334155';
     this.roundRect(ctx, x - 2, y + h - 7, w + 4, 8, 3, true, false);
-
-    // Anchor bolts on baseplate
     ctx.fillStyle = '#cbd5e1';
     for (const bx of [x + 4, x + w - 4]) {
       ctx.beginPath(); ctx.arc(bx, y + h - 3, 2, 0, Math.PI * 2); ctx.fill();
     }
 
-    // 2. Main unit body
-    ctx.fillStyle = st.base;
+    // Main body
+    ctx.fillStyle = th.shell;
     this.roundRect(ctx, x, y, w, h - 4, 6, true, false);
 
-    // Subtle metallic / panel texture lines
-    ctx.strokeStyle = 'rgba(15, 23, 42, 0.14)';
-    ctx.lineWidth = 1;
-    ctx.beginPath();
-    ctx.moveTo(x + 4, y + 6); ctx.lineTo(x + w - 4, y + 6);
-    ctx.stroke();
-
     if (isHovered) {
-      ctx.shadowColor = st.trim;
-      ctx.shadowBlur = 12;
+      ctx.shadowColor = th.accent;
+      ctx.shadowBlur = 13;
     }
-    ctx.strokeStyle = isHovered ? '#ffffff' : (eq.interactive ? st.accent : '#475569');
-    ctx.lineWidth = isHovered ? 2.5 : 1.7;
+    ctx.strokeStyle = isHovered ? '#ffffff' : (eq.interactive ? th.frame : '#475569');
+    ctx.lineWidth = isHovered ? 2.5 : 1.8;
     this.roundRect(ctx, x, y, w, h - 4, 6, false, true);
     ctx.shadowBlur = 0;
 
-    const bodyH = h - 4;
+    const bh = h - 4;
+    const midX = x + w * 0.5;
+    const midY = y + bh * 0.44;
 
-    // 3. Detailed textures by instrument type
     if (eq.id.includes('press') || eq.id === 'txt_stand') {
-      const colPad = Math.min(16, w * 0.16);
-      ctx.strokeStyle = st.accent;
-      ctx.lineWidth = 3;
+      // Twin heavy columns + top/bottom platens + rock cylinder specimen + gauge
+      const colL = x + Math.min(18, w * 0.16);
+      const colR = x + w - Math.min(18, w * 0.16);
+      ctx.strokeStyle = th.frame;
+      ctx.lineWidth = 3.5;
       ctx.beginPath();
-      ctx.moveTo(x + colPad, y + 8); ctx.lineTo(x + colPad, y + bodyH - 7);
-      ctx.moveTo(x + w - colPad, y + 8); ctx.lineTo(x + w - colPad, y + bodyH - 7);
+      ctx.moveTo(colL, y + 7); ctx.lineTo(colL, y + bh - 7);
+      ctx.moveTo(colR, y + 7); ctx.lineTo(colR, y + bh - 7);
       ctx.stroke();
 
-      // Upper platen & core specimen
-      ctx.fillStyle = '#0f172a';
-      ctx.fillRect(x + colPad - 1, y + 8, w - colPad * 2 + 2, 4);
+      // Crosshead beam
+      ctx.fillStyle = th.frame;
+      ctx.fillRect(colL - 3, y + 7, (colR - colL) + 6, 5);
+      ctx.fillRect(colL - 3, y + bh - 12, (colR - colL) + 6, 4);
+
+      // Cylindrical rock core sample in the middle
       ctx.fillStyle = '#475569';
-      ctx.fillRect(x + w * 0.5 - 5, y + bodyH * 0.34, 10, 12);
+      this.roundRect(ctx, midX - 6, midY - 7, 12, 14, 2, true, false);
+      ctx.strokeStyle = th.accent;
+      ctx.lineWidth = 1.2;
+      ctx.strokeRect(midX - 6, midY - 7, 12, 14);
+
+      // Pressure gauge / sensor ring
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath(); ctx.arc(colR - 7, y + 16, 4, 0, Math.PI * 2); ctx.fill();
     } else if (eq.id === 'shear_device' || eq.id === 'deform_press') {
-      ctx.strokeStyle = st.accent;
-      ctx.lineWidth = 2.8;
-      ctx.beginPath(); ctx.moveTo(x + 10, y + bodyH * 0.48); ctx.lineTo(x + w - 10, y + bodyH * 0.48); ctx.stroke();
-      ctx.fillStyle = st.accent;
-      ctx.fillRect(x + w * 0.5 - 7, y + bodyH * 0.48 - 5, 14, 10);
+      // Guide rails + shear/deform carriage + dial/sensor
+      ctx.strokeStyle = th.frame;
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(x + 10, midY - 4); ctx.lineTo(x + w - 10, midY - 4);
+      ctx.moveTo(x + 10, midY + 4); ctx.lineTo(x + w - 10, midY + 4);
+      ctx.stroke();
+
+      ctx.fillStyle = th.frame;
+      this.roundRect(ctx, midX - 10, midY - 8, 20, 16, 3, true, false);
+      ctx.fillStyle = th.accent;
+      ctx.fillRect(midX - 5, midY - 3, 10, 6);
+    } else if (eq.id === 'vp_vs_stand') {
+      // Ultrasonic transducers + core + wave trace
+      ctx.fillStyle = th.frame;
+      ctx.fillRect(x + 10, midY - 7, 9, 14);
+      ctx.fillRect(x + w - 19, midY - 7, 9, 14);
+      ctx.fillStyle = '#64748b';
+      ctx.fillRect(midX - 7, midY - 5, 14, 10);
+      ctx.strokeStyle = '#0284c7';
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.moveTo(x + 21, midY);
+      ctx.lineTo(midX - 9, midY);
+      ctx.moveTo(midX + 9, midY);
+      ctx.lineTo(x + w - 21, midY);
+      ctx.stroke();
     } else if (eq.id.includes('saw')) {
-      ctx.fillStyle = '#1e293b';
-      ctx.beginPath(); ctx.arc(x + w * 0.5, y + bodyH * 0.42, 9, Math.PI, 0); ctx.fill();
-      ctx.strokeStyle = '#ef4444'; ctx.lineWidth = 1.8; ctx.stroke();
+      // Stone saw: rail table, blade guard & toothed/segmented cutting disc
+      ctx.fillStyle = '#334155';
+      ctx.fillRect(x + 10, midY + 5, w - 20, 4);
+      ctx.fillStyle = '#0f172a';
+      ctx.beginPath(); ctx.arc(midX, midY + 3, 11, Math.PI, 0); ctx.fill();
+      ctx.strokeStyle = '#ef4444';
+      ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.arc(midX, midY + 3, 11, Math.PI, 0); ctx.stroke();
+    } else if (eq.id.includes('drill')) {
+      // Core drilling stand: column + chuck + drill bit
+      ctx.strokeStyle = th.frame;
+      ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.moveTo(x + 14, y + 7); ctx.lineTo(x + 14, y + bh - 8); ctx.stroke();
+      ctx.fillStyle = th.dark;
+      ctx.fillRect(midX - 5, y + 10, 10, 8);
+      ctx.strokeStyle = '#94a3b8';
+      ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(midX, y + 18); ctx.lineTo(midX, midY + 7); ctx.stroke();
     } else if (eq.id.includes('grinder')) {
-      ctx.strokeStyle = '#1d4ed8'; ctx.lineWidth = 2;
-      ctx.beginPath(); ctx.arc(x + w * 0.35, y + bodyH * 0.44, 6.5, 0, Math.PI * 2); ctx.stroke();
-      ctx.beginPath(); ctx.arc(x + w * 0.65, y + bodyH * 0.44, 6.5, 0, Math.PI * 2); ctx.stroke();
+      // Twin-disc end-grinding station
+      ctx.strokeStyle = th.frame;
+      ctx.lineWidth = 2.4;
+      ctx.beginPath();
+      ctx.arc(x + w * 0.34, midY, 7.5, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(x + w * 0.66, midY, 7.5, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.fillStyle = th.accent;
+      ctx.beginPath(); ctx.arc(x + w * 0.34, midY, 2.5, 0, Math.PI * 2); ctx.arc(x + w * 0.66, midY, 2.5, 0, Math.PI * 2); ctx.fill();
     } else if (eq.id.includes('table') || eq.id.includes('rack')) {
+      // Rows of core cylinders & sample trays
       ctx.fillStyle = '#475569';
-      for (let cx = x + 14; cx < x + w - 12; cx += 22) {
-        ctx.beginPath(); ctx.arc(cx, y + bodyH * 0.42, 4, 0, Math.PI * 2); ctx.fill();
+      for (let cx = x + 14; cx < x + w - 12; cx += 20) {
+        ctx.beginPath(); ctx.arc(cx, midY - 3, 4.5, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.arc(cx, midY + 6, 4.5, 0, Math.PI * 2); ctx.fill();
       }
     } else if (eq.id.includes('core_boxes')) {
-      ctx.fillStyle = '#1d4ed8';
+      ctx.fillStyle = th.frame;
       for (let cx = x + 14; cx < x + w - 16; cx += 26) {
-        ctx.fillRect(cx, y + 7, 16, bodyH - 14);
+        this.roundRect(ctx, cx, y + 7, 18, bh - 15, 2, true, false);
+        ctx.fillStyle = '#e2e8f0';
+        ctx.fillRect(cx + 3, y + 11, 12, 3);
+        ctx.fillStyle = th.frame;
       }
     } else if (eq.id === 'mixing_station') {
+      // Scale + red organizer bins + mixer bowl
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(x + 12, y + 8, 18, 12);
       ctx.fillStyle = '#dc2626';
-      ctx.fillRect(x + w - 24, y + 7, 12, 16);
-      ctx.fillStyle = '#0f172a';
-      ctx.beginPath(); ctx.arc(x + 22, y + bodyH * 0.45, 6.5, 0, Math.PI * 2); ctx.fill();
+      ctx.fillRect(x + w - 24, y + 7, 13, 16);
+      ctx.fillStyle = th.dark;
+      ctx.beginPath(); ctx.arc(midX, midY + 3, 7, 0, Math.PI * 2); ctx.fill();
+    } else if (eq.id.includes('pc') || eq.id.includes('oil')) {
+      // Monitor / oil unit detail
+      ctx.fillStyle = th.dark;
+      ctx.fillRect(x + 8, y + 7, w - 16, Math.max(8, bh - 18));
+      ctx.fillStyle = th.accent;
+      ctx.fillRect(x + 11, y + 10, Math.max(6, w - 22), Math.max(4, bh - 24));
     }
 
     if (eq.interactive) {
@@ -375,12 +448,12 @@ export class LabRenderer {
       ctx.fillText('\u25b6', x + w - 9.5, y + 12.6);
     }
 
-    // Label pill
+    // Caption plate
     ctx.font = eq.interactive ? 'bold 10.5px sans-serif' : '9.5px sans-serif';
     const tw = ctx.measureText(eq.name).width + 10;
-    const lx = x + w * 0.5;
-    const ly = y + bodyH - 9;
-    ctx.fillStyle = 'rgba(15, 23, 42, 0.85)';
+    const lx = midX;
+    const ly = y + bh - 8;
+    ctx.fillStyle = 'rgba(15, 23, 42, 0.86)';
     this.roundRect(ctx, lx - tw * 0.5, ly - 7.5, tw, 14, 4, true, false);
     ctx.fillStyle = '#f8fafc';
     ctx.textAlign = 'center';
@@ -438,7 +511,8 @@ export class LabRenderer {
     const tagY = headY - 17;
     ctx.fillStyle = 'rgba(15, 23, 42, 0.9)';
     this.roundRect(ctx, npc.x - tw * 0.5, tagY - 7, tw, 15, 4, true, false);
-    ctx.fillStyle = '#f8fafc'; ctx.textAlign = 'center';
+    ctx.fillStyle = '#f8fafc';
+    ctx.textAlign = 'center';
     ctx.fillText(npc.name, npc.x, tagY + 3.5);
 
     ctx.restore();
