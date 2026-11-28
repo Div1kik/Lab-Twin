@@ -1,112 +1,707 @@
-const SCENARIOS = {
-  compression: {
-    label: 'Осевая нагрузка и деформации',
-    hint: 'Зафиксируйте замер в зелёной зоне для получения корректной диаграммы нагружения.',
-    start: 60, width: 22, speed: 2.3
-  },
-  triaxial: {
-    label: 'Давление в камере ТХТ (маслостанция)',
-    hint: 'Поймайте рабочий режим в зелёной зоне для трёхосного сжатия / среза со сжатием.',
-    start: 56, width: 20, speed: 2.6
-  },
-  shear: {
-    label: 'Сдвиговое усилие по плоскости',
-    hint: 'Зафиксируйте пиковое значение сдвига в расчётном окне.',
-    start: 52, width: 24, speed: 2.2
-  },
-  ultrasonic: {
-    label: 'Регистрация волнового отклика Vp / Vs',
-    hint: 'Остановите шкалу в зелёной зоне для фиксации скорости упругих волн.',
-    start: 62, width: 21, speed: 2.7
-  },
-  indenter: {
-    label: 'Вдавливание индентора / растяжение',
-    hint: 'Зафиксируйте контрольный показатель в зелёной зоне.',
-    start: 58, width: 22, speed: 2.4
-  },
-  prep: {
-    label: 'Операция пробоподготовки образца',
-    hint: 'Выполните режим в допуске для передачи образца на следующий этап.',
-    start: 55, width: 25, speed: 2.0
-  }
-};
-
 export function renderMiniGame(container, eq, onClose) {
-  const sc = SCENARIOS[eq.gameType] || SCENARIOS.compression;
-  let progress = 0;
-  let running = true;
-  let dir = 1;
+  let rafId = null;
+  let activeCleanup = null;
+
+  const stopLoop = () => {
+    if (rafId) {
+      cancelAnimationFrame(rafId);
+      rafId = null;
+    }
+    if (activeCleanup) {
+      activeCleanup();
+      activeCleanup = null;
+    }
+  };
+
+  const closeAll = () => {
+    stopLoop();
+    onClose();
+  };
 
   container.innerHTML = `
     <div class="modal-header">
       <div>
-        <div class="modal-title">${eq.gameTitle}</div>
-        <div class="modal-tag">${eq.gost}</div>
+        <div class="modal-title">${eq.gameTitle || eq.name}</div>
+        <div class="modal-tag">${eq.gost || 'Лабораторный регламент'}</div>
       </div>
       <button id="mgClose">✕</button>
     </div>
-    <div class="modal-body">${sc.hint}</div>
-    <div class="game-box">
-      <div style="display:flex;justify-content:space-between;font-size:12px;color:#94a3b8;">
-        <span>${sc.label}</span>
-        <span id="mgVal">0%</span>
-      </div>
-      <div class="progress-track">
-        <div class="target-zone" style="left:${sc.start}%;width:${sc.width}%;"></div>
-        <div class="progress-fill" id="mgFill"></div>
-      </div>
-      <div id="mgResult" style="font-size:13px;font-weight:600;min-height:22px;"></div>
+    <div id="mgHint" class="modal-body" style="margin-bottom:8px;"></div>
+    <div class="game-box" style="padding:10px;">
+      <canvas id="mgCanvas" width="440" height="230" style="width:100%;height:auto;border-radius:8px;background:#0f172a;display:block;border:1px solid #334155;"></canvas>
+      <div id="mgStatus" style="margin-top:8px;font-family:monospace;font-size:12px;color:#7dd3fc;display:flex;justify-content:space-between;"></div>
+      <div id="mgResult" style="margin-top:6px;font-size:13px;font-weight:700;min-height:20px;"></div>
     </div>
-    <div class="modal-actions">
-      <button class="primary" id="mgAction">Зафиксировать замер</button>
+    <div class="modal-actions" style="margin-top:10px;display:flex;gap:8px;justify-content:flex-end;">
+      <button id="mgSecondary" style="display:none;"></button>
+      <button class="primary" id="mgPrimary" style="user-select:none;touch-action:none;">Удерживать</button>
       <button id="mgRestart" style="display:none;">Повторить</button>
     </div>
   `;
 
-  const fill = container.querySelector('#mgFill');
-  const val = container.querySelector('#mgVal');
-  const res = container.querySelector('#mgResult');
-  const btnAction = container.querySelector('#mgAction');
+  container.querySelector('#mgClose').onclick = closeAll;
+
+  const canvas = container.querySelector('#mgCanvas');
+  const ctx = canvas.getContext('2d');
+  const hintEl = container.querySelector('#mgHint');
+  const statusEl = container.querySelector('#mgStatus');
+  const resEl = container.querySelector('#mgResult');
+  const btnPrimary = container.querySelector('#mgPrimary');
+  const btnSecondary = container.querySelector('#mgSecondary');
   const btnRestart = container.querySelector('#mgRestart');
 
-  const timer = setInterval(() => {
-    if (!running) return;
-    progress += dir * sc.speed;
-    if (progress >= 100) { progress = 100; dir = -1; }
-    if (progress <= 0) { progress = 0; dir = 1; }
-    fill.style.width = `${progress}%`;
-    val.textContent = `${Math.round(progress)}%`;
-  }, 30);
-
-  const cleanup = () => {
-    clearInterval(timer);
-    onClose();
+  const bindHold = (btn, onDown, onUp) => {
+    const down = (e) => { e.preventDefault(); onDown(); };
+    const up = (e) => { if (e) e.preventDefault(); onUp(); };
+    btn.onmousedown = down;
+    btn.ontouchstart = down;
+    window.addEventListener('mouseup', up);
+    window.addEventListener('touchend', up);
+    window.addEventListener('touchcancel', up);
+    return () => {
+      window.removeEventListener('mouseup', up);
+      window.removeEventListener('touchend', up);
+      window.removeEventListener('touchcancel', up);
+    };
   };
 
-  container.querySelector('#mgClose').onclick = cleanup;
+  function drawRockCore(x, y, w, h, crackProgress = 0, tint = '#94a3b8') {
+    ctx.save();
+    ctx.fillStyle = tint;
+    ctx.fillRect(x - w / 2, y - h / 2, w, h);
+    ctx.strokeStyle = '#334155';
+    ctx.lineWidth = 1.5;
+    ctx.strokeRect(x - w / 2, y - h / 2, w, h);
 
-  btnAction.onclick = () => {
-    if (!running) return;
-    running = false;
-    const ok = progress >= sc.start && progress <= sc.start + sc.width;
-    const p = Math.round(progress);
-    if (ok) {
-      res.style.color = '#22c55e';
-      res.textContent = `✔ Показатель ${p}% зафиксирован в допуске (${eq.gost}).`;
-    } else {
-      res.style.color = '#f59e0b';
-      res.textContent = `⚠ Замер ${p}% вне расчётной зоны. Повторите.`;
+    // Grain speckles
+    ctx.fillStyle = 'rgba(15,23,42,0.28)';
+    for (let i = -2; i <= 2; i++) {
+      ctx.fillRect(x + i * (w * 0.16), y - h * 0.22, 3, 3);
+      ctx.fillRect(x - i * (w * 0.14), y + h * 0.18, 2, 3);
     }
-    btnAction.style.display = 'none';
-    btnRestart.style.display = 'inline-block';
-  };
 
-  btnRestart.onclick = () => {
-    progress = 0;
-    dir = 1;
-    running = true;
-    res.textContent = '';
-    btnAction.style.display = 'inline-block';
+    if (crackProgress > 0) {
+      ctx.strokeStyle = '#ef4444';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(x - 4, y - h / 2);
+      ctx.lineTo(x + 5, y - h * 0.1);
+      if (crackProgress > 0.5) {
+        ctx.lineTo(x - 6, y + h * 0.22);
+        ctx.lineTo(x + 3, y + h / 2);
+      }
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  // ==================== 1. UNIAXIAL COMPRESSION / DEFORMATION ====================
+  function startCompression() {
+    const isDeform = eq.id === 'press_deform';
+    hintEl.textContent = isDeform
+      ? 'Удерживайте подачу, поддерживая скорость нагружения в зелёной зоне ГОСТ 28985-91 для снятия E и ν.'
+      : 'Удерживайте подачу пресса в оптимальном темпе (0.5–1.0 МПа/с) до разрушения образца (H=100 × Ø50 мм).';
+
+    let load = 0; // MPa
+    const targetStrength = 64 + Math.round(Math.random() * 24);
+    let rate = 0;
+    let holding = false;
+    let done = false;
+    let qualityHits = 0;
+    let totalTicks = 0;
+    const curve = [];
+
+    btnPrimary.textContent = 'УДЕРЖИВАТЬ: ПОДАЧА НАГРУЗКИ';
+    btnPrimary.style.display = 'inline-block';
     btnRestart.style.display = 'none';
-  };
+    resEl.textContent = '';
+
+    activeCleanup = bindHold(
+      btnPrimary,
+      () => { if (!done) holding = true; },
+      () => { holding = false; }
+    );
+
+    const frame = () => {
+      if (!done) {
+        if (holding) {
+          rate = Math.min(1.45, rate + 0.032);
+        } else {
+          rate = Math.max(0, rate - 0.045);
+        }
+        load += rate * 0.42;
+        if (rate > 0.05) {
+          totalTicks++;
+          if (rate >= 0.5 && rate <= 1.05) qualityHits++;
+          curve.push({ x: Math.min(1, load / targetStrength), y: Math.min(1, load / targetStrength) });
+        }
+
+        if (load >= targetStrength) {
+          load = targetStrength;
+          done = true;
+          holding = false;
+          const acc = totalTicks > 0 ? Math.round((qualityHits / totalTicks) * 100) : 70;
+          const rc = targetStrength.toFixed(1);
+          const eMod = (38 + (acc / 100) * 18).toFixed(1);
+          resEl.style.color = acc >= 60 ? '#22c55e' : '#f59e0b';
+          resEl.textContent = isDeform
+            ? `✔ Разрушение при ${rc} МПа | E = ${eMod} ГПа, ν = 0.24 (Точность режима: ${acc}%)`
+            : `✔ Образец разрушен! Предел прочности Rc = ${rc} МПа (Точность режима ГОСТ: ${acc}%)`;
+          btnPrimary.style.display = 'none';
+          btnRestart.style.display = 'inline-block';
+        }
+      }
+
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      // Press frame left
+      const px = 95;
+      const py = 120;
+      ctx.fillStyle = '#1e293b';
+      ctx.fillRect(px - 52, 22, 104, 14);
+      ctx.fillRect(px - 52, 194, 104, 16);
+      ctx.fillStyle = '#64748b';
+      ctx.fillRect(px - 44, 36, 8, 158);
+      ctx.fillRect(px + 36, 36, 8, 158);
+
+      const platenDrop = Math.min(14, (load / targetStrength) * 14);
+      ctx.fillStyle = '#cbd5e1';
+      ctx.fillRect(px - 28, 52 + platenDrop, 56, 12);
+      ctx.fillRect(px - 28, 178, 56, 14);
+
+      const crack = done ? 1 : load > targetStrength * 0.82 ? 0.45 : 0;
+      drawRockCore(px, 121 + platenDrop * 0.5, 48, 104 - platenDrop, crack, '#9ca3af');
+
+      if (isDeform) {
+        ctx.strokeStyle = '#38bdf8';
+        ctx.lineWidth = 2;
+        ctx.strokeRect(px - 27, 104, 54, 32);
+      }
+
+      // Rate gauge bar
+      const gx = 185;
+      ctx.fillStyle = '#1e293b';
+      ctx.fillRect(gx, 28, 225, 22);
+      ctx.fillStyle = 'rgba(34,197,94,0.35)';
+      ctx.fillRect(gx + 225 * (0.5 / 1.45), 28, 225 * (0.55 / 1.45), 22);
+      ctx.fillStyle = rate >= 0.5 && rate <= 1.05 ? '#22c55e' : '#f59e0b';
+      ctx.fillRect(gx, 31, 225 * Math.min(1, rate / 1.45), 16);
+      ctx.fillStyle = '#e2e8f0';
+      ctx.font = '11px monospace';
+      ctx.fillText(`Скорость нагружения: ${rate.toFixed(2)} МПа/с (норма 0.5–1.0)`, gx, 21);
+
+      // Stress-strain chart
+      const cx = 185, cy = 68, cw = 225, ch = 136;
+      ctx.fillStyle = '#0b1220';
+      ctx.fillRect(cx, cy, cw, ch);
+      ctx.strokeStyle = '#334155';
+      ctx.strokeRect(cx, cy, cw, ch);
+      ctx.strokeStyle = '#38bdf8';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      curve.forEach((pt, idx) => {
+        const vx = cx + 10 + pt.x * (cw - 20);
+        const vy = cy + ch - 10 - pt.y * (ch - 22);
+        if (idx === 0) ctx.moveTo(vx, vy);
+        else ctx.lineTo(vx, vy);
+      });
+      ctx.stroke();
+
+      statusEl.innerHTML = `<span>Нагрузка σ: ${load.toFixed(1)} / ${targetStrength} МПа</span><span>${done ? 'ГОТОВО' : holding ? 'НАГРУЖЕНИЕ...' : 'ПАУЗА'}</span>`;
+      rafId = requestAnimationFrame(frame);
+    };
+
+    rafId = requestAnimationFrame(frame);
+    btnRestart.onclick = () => { stopLoop(); startCompression(); };
+  }
+
+  // ==================== 2. TRIAXIAL TXT ====================
+  function startTriaxial() {
+    hintEl.textContent = 'Этап 1: Накачайте давление обжима σ3 = 5.0 МПа от маслостанции. Этап 2: Доведите осевое σ1 до разрушения.';
+    let stage = 1; // 1 = confining pressure, 2 = axial load, 3 = done
+    let sigma3 = 0;
+    let sigma1 = 0;
+    const targetSigma3 = 5.0;
+    const peakSigma1 = 88.0;
+    let holding = false;
+
+    btnPrimary.textContent = 'УДЕРЖИВАТЬ: ОБЖИМ В КАМЕРЕ (σ3)';
+    btnSecondary.textContent = 'ЗАФИКСИРОВАТЬ σ3 → К ОСЕВОМУ';
+    btnSecondary.style.display = 'inline-block';
+    btnRestart.style.display = 'none';
+    resEl.textContent = '';
+
+    activeCleanup = bindHold(
+      btnPrimary,
+      () => { if (stage < 3) holding = true; },
+      () => { holding = false; }
+    );
+
+    btnSecondary.onclick = () => {
+      if (stage === 1 && sigma3 >= 1.5) {
+        stage = 2;
+        holding = false;
+        btnSecondary.style.display = 'none';
+        btnPrimary.textContent = 'УДЕРЖИВАТЬ: ОСЕВАЯ НАГРУЗКА (σ1)';
+      }
+    };
+
+    const frame = () => {
+      if (holding) {
+        if (stage === 1) {
+          sigma3 = Math.min(8.0, sigma3 + 0.06);
+        } else if (stage === 2) {
+          sigma1 = Math.min(peakSigma1, sigma1 + 0.55);
+          if (sigma1 >= peakSigma1) {
+            stage = 3;
+            holding = false;
+            const err = Math.abs(sigma3 - targetSigma3);
+            const ok = err <= 0.8;
+            resEl.style.color = ok ? '#22c55e' : '#f59e0b';
+            resEl.textContent = ok
+              ? `✔ Испытание ТХТ завершено: σ3 = ${sigma3.toFixed(1)} МПа, σ1 = ${sigma1.toFixed(1)} МПа (φ = 34°)`
+              : `⚠ Отклонение обжима σ3 = ${sigma3.toFixed(1)} МПа (требовалось 5.0 МПа), σ1 = ${sigma1.toFixed(1)} МПа`;
+            btnPrimary.style.display = 'none';
+            btnRestart.style.display = 'inline-block';
+          }
+        }
+      }
+
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      // Triaxial cell
+      const cx = 135, cy = 118;
+      ctx.fillStyle = 'rgba(56, 189, 248, ' + Math.min(0.38, sigma3 / 14) + ')';
+      ctx.fillRect(cx - 48, cy - 68, 96, 136);
+      ctx.strokeStyle = '#38bdf8';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(cx - 48, cy - 68, 96, 136);
+
+      drawRockCore(cx, cy, 42, 92, stage === 3 ? 1 : 0, '#a8a29e');
+
+      // Confining arrows
+      if (sigma3 > 0.2) {
+        ctx.fillStyle = '#38bdf8';
+        ctx.font = 'bold 14px sans-serif';
+        ctx.fillText('→', cx - 42, cy);
+        ctx.fillText('←', cx + 28, cy);
+      }
+
+      // Gauges on right
+      const gx = 225;
+      ctx.fillStyle = '#e2e8f0';
+      ctx.font = '11px monospace';
+      ctx.fillText(`Боковой обжим σ3: ${sigma3.toFixed(1)} МПа (цель 5.0)`, gx, 42);
+      ctx.fillStyle = '#1e293b';
+      ctx.fillRect(gx, 48, 190, 18);
+      ctx.fillStyle = 'rgba(34,197,94,0.35)';
+      ctx.fillRect(gx + 190 * (4.2 / 8), 48, 190 * (1.6 / 8), 18);
+      ctx.fillStyle = Math.abs(sigma3 - 5.0) <= 0.8 ? '#22c55e' : '#38bdf8';
+      ctx.fillRect(gx, 50, 190 * (sigma3 / 8), 14);
+
+      ctx.fillStyle = '#e2e8f0';
+      ctx.fillText(`Осевое напряжение σ1: ${sigma1.toFixed(1)} МПа`, gx, 102);
+      ctx.fillStyle = '#1e293b';
+      ctx.fillRect(gx, 108, 190, 18);
+      ctx.fillStyle = '#f59e0b';
+      ctx.fillRect(gx, 110, 190 * (sigma1 / peakSigma1), 14);
+
+      statusEl.innerHTML = `<span>Этап: ${stage === 1 ? '1/2 Обжим' : stage === 2 ? '2/2 Осевое сжатие' : 'Завершено'}</span><span>Маслостанция: АКТИВНА</span>`;
+      rafId = requestAnimationFrame(frame);
+    };
+
+    rafId = requestAnimationFrame(frame);
+    btnRestart.onclick = () => { stopLoop(); startTriaxial(); };
+  }
+
+  // ==================== 3. SHEAR RIG (АСИС Про) ====================
+  function startShear() {
+    hintEl.textContent = 'Этап 1: Задайте нормальное прижатие σn = 2.0 МПа. Этап 2: Удерживайте подачу сдвига до пикового среза.';
+    let stage = 1;
+    let sigmaN = 0;
+    let tau = 0;
+    let shiftX = 0;
+    const peakTau = 14.5;
+    let holding = false;
+
+    btnPrimary.textContent = 'УДЕРЖИВАТЬ: ПРИЖАТИЕ (σn)';
+    btnSecondary.textContent = 'ЗАФИКСИРОВАТЬ σn → К СДВИГУ';
+    btnSecondary.style.display = 'inline-block';
+    btnRestart.style.display = 'none';
+    resEl.textContent = '';
+
+    activeCleanup = bindHold(
+      btnPrimary,
+      () => { if (stage < 3) holding = true; },
+      () => { holding = false; }
+    );
+
+    btnSecondary.onclick = () => {
+      if (stage === 1 && sigmaN >= 0.8) {
+        stage = 2;
+        holding = false;
+        btnSecondary.style.display = 'none';
+        btnPrimary.textContent = 'УДЕРЖИВАТЬ: СДВИГ КАРЕТКИ (τ)';
+      }
+    };
+
+    const frame = () => {
+      if (holding) {
+        if (stage === 1) {
+          sigmaN = Math.min(3.5, sigmaN + 0.03);
+        } else if (stage === 2) {
+          tau = Math.min(peakTau, tau + 0.14);
+          shiftX = (tau / peakTau) * 24;
+          if (tau >= peakTau) {
+            stage = 3;
+            holding = false;
+            const ok = Math.abs(sigmaN - 2.0) <= 0.4;
+            resEl.style.color = ok ? '#22c55e' : '#f59e0b';
+            resEl.textContent = `✔ Срез по плоскости завершён! σn = ${sigmaN.toFixed(2)} МПа, τmax = ${tau.toFixed(1)} МПа`;
+            btnPrimary.style.display = 'none';
+            btnRestart.style.display = 'inline-block';
+          }
+        }
+      }
+
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      // Shear box upper & lower halves
+      const cx = 145, cy = 128;
+      // Lower half (fixed)
+      ctx.fillStyle = '#475569';
+      ctx.fillRect(cx - 54, cy + 4, 108, 34);
+      drawRockCore(cx, cy + 16, 76, 26, 0, '#94a3b8');
+
+      // Upper half (moves horizontally with shiftX)
+      ctx.fillStyle = '#1d4ed8';
+      ctx.fillRect(cx - 54 + shiftX, cy - 36, 108, 34);
+      drawRockCore(cx + shiftX, cy - 16, 76, 26, 0, '#cbd5e1');
+
+      // Shear plane line
+      ctx.strokeStyle = stage === 3 ? '#ef4444' : '#38bdf8';
+      ctx.setLineDash([5, 4]);
+      ctx.beginPath();
+      ctx.moveTo(cx - 65, cy);
+      ctx.lineTo(cx + 85, cy);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      const gx = 240;
+      ctx.fillStyle = '#e2e8f0';
+      ctx.font = '11px monospace';
+      ctx.fillText(`Нормальное σn: ${sigmaN.toFixed(2)} МПа (цель 2.00)`, gx, 48);
+      ctx.fillStyle = '#1e293b';
+      ctx.fillRect(gx, 54, 180, 16);
+      ctx.fillStyle = 'rgba(34,197,94,0.35)';
+      ctx.fillRect(gx + 180 * (1.6 / 3.5), 54, 180 * (0.8 / 3.5), 16);
+      ctx.fillStyle = '#38bdf8';
+      ctx.fillRect(gx, 56, 180 * (sigmaN / 3.5), 12);
+
+      ctx.fillStyle = '#e2e8f0';
+      ctx.fillText(`Касательное τ: ${tau.toFixed(1)} МПа`, gx, 106);
+      ctx.fillStyle = '#1e293b';
+      ctx.fillRect(gx, 112, 180, 16);
+      ctx.fillStyle = '#f59e0b';
+      ctx.fillRect(gx, 114, 180 * (tau / peakTau), 12);
+
+      statusEl.innerHTML = `<span>Смещение каретки: ${(shiftX * 0.2).toFixed(1)} мм</span><span>ГОСТ 21153.5-88</span>`;
+      rafId = requestAnimationFrame(frame);
+    };
+
+    rafId = requestAnimationFrame(frame);
+    btnRestart.onclick = () => { stopLoop(); startShear(); };
+  }
+
+  // ==================== 4. ULTRASONIC Vp / Vs ====================
+  function startUltrasonic() {
+    hintEl.textContent = 'Нажмите «ЗАФИКСИРОВАТЬ ВСТУПЛЕНИЕ», когда курсор осциллографа совпадёт с пиком первой волны (зелёная метка).';
+    let cursor = 0;
+    let dir = 1;
+    const target = 62;
+    let running = true;
+
+    btnPrimary.textContent = 'ЗАФИКСИРОВАТЬ ВСТУПЛЕНИЕ ВОЛНЫ';
+    btnSecondary.style.display = 'none';
+    btnRestart.style.display = 'none';
+    resEl.textContent = '';
+
+    btnPrimary.onclick = () => {
+      if (!running) return;
+      running = false;
+      const diff = Math.abs(cursor - target);
+      const vp = (5120 - diff * 18).toFixed(0);
+      const vs = (2960 - diff * 11).toFixed(0);
+      const ok = diff <= 9;
+      resEl.style.color = ok ? '#22c55e' : '#f59e0b';
+      resEl.textContent = ok
+        ? `✔ Сигнал зафиксирован: Vp = ${vp} м/с, Vs = ${vs} м/с (ГОСТ 21153.7-75)`
+        : `⚠ Смещение фазы: Vp = ${vp} м/с, Vs = ${vs} м/с — повторите замер`;
+      btnPrimary.style.display = 'none';
+      btnRestart.style.display = 'inline-block';
+    };
+
+    const frame = () => {
+      if (running) {
+        cursor += dir * 1.35;
+        if (cursor >= 100) { cursor = 100; dir = -1; }
+        if (cursor <= 0) { cursor = 0; dir = 1; }
+      }
+
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      // Core with two ultrasonic transducers
+      drawRockCore(95, 115, 76, 44, 0, '#94a3b8');
+      ctx.fillStyle = '#0284c7';
+      ctx.fillRect(43, 98, 14, 34);
+      ctx.fillRect(133, 98, 14, 34);
+
+      // Oscilloscope screen
+      const ox = 175, oy = 32, ow = 242, oh = 164;
+      ctx.fillStyle = '#06121e';
+      ctx.fillRect(ox, oy, ow, oh);
+      ctx.strokeStyle = '#334155';
+      ctx.strokeRect(ox, oy, ow, oh);
+
+      // Target window
+      const tx = ox + (target / 100) * ow;
+      ctx.fillStyle = 'rgba(34,197,94,0.22)';
+      ctx.fillRect(tx - 16, oy, 32, oh);
+
+      // Waveform
+      ctx.strokeStyle = '#38bdf8';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      for (let i = 0; i <= ow; i += 3) {
+        const pct = (i / ow) * 100;
+        const amp = pct < target - 4 ? 2 : Math.sin((pct - target) * 0.48) * Math.exp(-(pct - target) * 0.04) * 52;
+        const wy = oy + oh / 2 + amp;
+        if (i === 0) ctx.moveTo(ox + i, wy);
+        else ctx.lineTo(ox + i, wy);
+      }
+      ctx.stroke();
+
+      // Moving marker
+      const mx = ox + (cursor / 100) * ow;
+      ctx.strokeStyle = '#facc15';
+      ctx.beginPath();
+      ctx.moveTo(mx, oy);
+      ctx.lineTo(mx, oy + oh);
+      ctx.stroke();
+
+      statusEl.innerHTML = `<span>Позиция метки: ${Math.round(cursor)} мкс</span><span>Датчики: ПРИЖАТЫ</span>`;
+      rafId = requestAnimationFrame(frame);
+    };
+
+    rafId = requestAnimationFrame(frame);
+    btnRestart.onclick = () => { stopLoop(); startUltrasonic(); };
+  }
+
+  // ==================== 5. BRAZILIAN TENSILE / INDENTER (Chinese press) ====================
+  function startIndenter() {
+    hintEl.textContent = 'Удерживайте подачу китайского пресса до диаметрального раскола диска по образующей (ГОСТ 21153.3-85).';
+    let force = 0;
+    const peakForce = 18.4; // kN
+    let holding = false;
+    let done = false;
+
+    btnPrimary.textContent = 'УДЕРЖИВАТЬ: РАСТЯЖЕНИЕ (РАСКОЛ)';
+    btnSecondary.style.display = 'none';
+    btnRestart.style.display = 'none';
+    resEl.textContent = '';
+
+    activeCleanup = bindHold(
+      btnPrimary,
+      () => { if (!done) holding = true; },
+      () => { holding = false; }
+    );
+
+    const frame = () => {
+      if (!done && holding) {
+        force = Math.min(peakForce, force + 0.16);
+        if (force >= peakForce) {
+          done = true;
+          holding = false;
+          const sigmaT = ((2 * peakForce * 1000) / (Math.PI * 50 * 35)).toFixed(2);
+          resEl.style.color = '#22c55e';
+          resEl.textContent = `✔ Раскол по диаметру при P = ${peakForce} кН | Прочность на растяжение σt = ${sigmaT} МПа`;
+          btnPrimary.style.display = 'none';
+          btnRestart.style.display = 'inline-block';
+        }
+      }
+
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      const cx = 140, cy = 118;
+      // Disc specimen on edge
+      ctx.fillStyle = '#9ca3af';
+      ctx.beginPath();
+      ctx.arc(cx, cy, 46, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = '#334155';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+
+      // Platens
+      ctx.fillStyle = '#16a34a';
+      ctx.fillRect(cx - 42, cy - 58, 84, 10);
+      ctx.fillRect(cx - 42, cy + 48, 84, 10);
+
+      if (done) {
+        ctx.strokeStyle = '#ef4444';
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.moveTo(cx, cy - 46);
+        ctx.lineTo(cx, cy + 46);
+        ctx.stroke();
+      }
+
+      const gx = 225;
+      ctx.fillStyle = '#e2e8f0';
+      ctx.font = '11px monospace';
+      ctx.fillText(`Усилие раскола P: ${force.toFixed(1)} / ${peakForce} кН`, gx, 64);
+      ctx.fillStyle = '#1e293b';
+      ctx.fillRect(gx, 72, 190, 20);
+      ctx.fillStyle = '#ec4899';
+      ctx.fillRect(gx, 75, 190 * (force / peakForce), 14);
+
+      statusEl.innerHTML = `<span>Образец: диск Ø50 × 35 мм</span><span>${done ? 'ТРЕЩИНА ЗАФИКСИРОВАНА' : 'ГОСТ 21153.3-85'}</span>`;
+      rafId = requestAnimationFrame(frame);
+    };
+
+    rafId = requestAnimationFrame(frame);
+    btnRestart.onclick = () => { stopLoop(); startIndenter(); };
+  }
+
+  // ==================== 6. PREP STATIONS (Saw, Grinder, Core Boxes, Cryo/Mix) ====================
+  function startPrep() {
+    const id = eq.id || '';
+    const isSaw = id.includes('saw');
+    const isGrinder = id.includes('grinder');
+    const isBoxes = id.includes('boxes');
+
+    hintEl.textContent = isBoxes
+      ? 'Удерживайте шуруповёрт, чтобы вскрыть керновый ящик и передать интервалы в журнал.'
+      : isSaw
+        ? 'Удерживайте подачу алмазного диска, чтобы отрезать цилиндр по зелёной разметке.'
+        : isGrinder
+          ? 'Удерживайте торцешлифовальный круг до достижения допуска неплоскостности ≤ 0.05 мм.'
+          : 'Удерживайте режим подготовки пробы до выхода на рабочий параметр.';
+
+    let progress = 0;
+    let holding = false;
+    let done = false;
+
+    btnPrimary.textContent = isBoxes
+      ? 'УДЕРЖИВАТЬ: ВЫКРУТИТЬ САМОРЕЗЫ'
+      : isSaw
+        ? 'УДЕРЖИВАТЬ: ПОДАЧА ОТРЕЗНОЙ ПИЛЫ'
+        : isGrinder
+          ? 'УДЕРЖИВАТЬ: ШЛИФОВКА ТОРЦОВ'
+          : 'УДЕРЖИВАТЬ: ВЫПОЛНИТЬ РЕЖИМ';
+
+    btnSecondary.style.display = 'none';
+    btnRestart.style.display = 'none';
+    resEl.textContent = '';
+
+    activeCleanup = bindHold(
+      btnPrimary,
+      () => { if (!done) holding = true; },
+      () => { holding = false; }
+    );
+
+    const frame = () => {
+      if (!done && holding) {
+        progress = Math.min(1, progress + 0.012);
+        if (progress >= 1) {
+          done = true;
+          holding = false;
+          resEl.style.color = '#22c55e';
+          resEl.textContent = isBoxes
+            ? '✔ Ящик вскрыт! Интервалы глубин промаркированы и переданы на распил.'
+            : isSaw
+              ? '✔ Керн отрезан в размер H = 100.0 мм (Ø50.0 мм).'
+              : isGrinder
+                ? '✔ Торцы отшлифованы: неплоскостность 0.01 мм (допуск ≤ 0.05 мм).'
+                : `✔ Операция «${eq.name}» успешно завершена в допуске.`;
+          btnPrimary.style.display = 'none';
+          btnRestart.style.display = 'inline-block';
+        }
+      }
+
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      if (isBoxes) {
+        // Wooden core crate + 4 bolts
+        ctx.fillStyle = '#78350f';
+        ctx.fillRect(110, 32, 220, 166);
+        ctx.strokeStyle = '#f59e0b';
+        ctx.strokeRect(110, 32, 220, 166);
+        const bolts = [
+          [128, 50], [312, 50], [128, 180], [312, 180]
+        ];
+        bolts.forEach(([bx, by], idx) => {
+          const boltDone = progress >= (idx + 1) * 0.25;
+          ctx.fillStyle = boltDone ? '#22c55e' : '#cbd5e1';
+          ctx.beginPath();
+          ctx.arc(bx, by, 7, 0, Math.PI * 2);
+          ctx.fill();
+        });
+      } else if (isSaw) {
+        drawRockCore(220, 145, 190, 44, 0, '#9ca3af');
+        ctx.strokeStyle = '#22c55e';
+        ctx.beginPath();
+        ctx.moveTo(190, 95);
+        ctx.lineTo(190, 175);
+        ctx.stroke();
+
+        const bladeY = 74 + progress * 72;
+        ctx.fillStyle = '#cbd5e1';
+        ctx.beginPath();
+        ctx.arc(190, bladeY, 34, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = '#38bdf8';
+        ctx.lineWidth = 3;
+        ctx.stroke();
+      } else {
+        // Grinding wheel + core
+        ctx.fillStyle = '#334155';
+        ctx.beginPath();
+        ctx.arc(220, 115, 72, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = '#38bdf8';
+        ctx.lineWidth = 3;
+        ctx.stroke();
+        drawRockCore(220, 115, 92, 46, 0, '#9ca3af');
+      }
+
+      statusEl.innerHTML = `<span>Прогресс операции: ${Math.round(progress * 100)}%</span><span>${eq.gost || ''}</span>`;
+      rafId = requestAnimationFrame(frame);
+    };
+
+    rafId = requestAnimationFrame(frame);
+    btnRestart.onclick = () => { stopLoop(); startPrep(); };
+  }
+
+  switch (eq.gameType) {
+    case 'triaxial':
+      startTriaxial();
+      break;
+    case 'shear':
+      startShear();
+      break;
+    case 'ultrasonic':
+      startUltrasonic();
+      break;
+    case 'indenter':
+      startIndenter();
+      break;
+    case 'prep':
+      startPrep();
+      break;
+    case 'compression':
+    default:
+      startCompression();
+      break;
+  }
 }
