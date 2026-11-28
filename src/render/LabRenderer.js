@@ -141,26 +141,33 @@ export class LabRenderer {
     this.cam.zoom = 1.0;
   }
 
-  // Align shear device parallel to wall & place shear PC beside the operator side
+  _isShearPc(eq) {
+    return eq.id === 'shear_pc' || (eq.name && eq.name.toLowerCase().includes('пк сдвига'));
+  }
+
   _alignShearStation(equipmentList) {
     const shear = equipmentList.find((e) => e.id === 'shear_device');
     if (shear) {
-      shear.x = 52;
-      shear.y = 336;
+      shear.x = 68;
+      shear.y = 318;
       if (shear.w < shear.h) {
         const tmp = shear.w;
-        shear.w = Math.max(92, shear.h);
-        shear.h = Math.max(46, tmp);
+        shear.w = Math.max(88, shear.h);
+        shear.h = Math.max(44, tmp);
       }
     }
+  }
 
-    const shearPc = equipmentList.find(
-      (e) => e.id === 'shear_pc' || (e.name && e.name.toLowerCase().includes('пк сдвига'))
-    );
-    if (shear && shearPc) {
-      shearPc.x = shear.x + shear.w + 14;
-      shearPc.y = shear.y - 6;
-    }
+  _drawWallMonitor(ctx, padX, yCenter) {
+    // Wall bracket & screen without any text label
+    ctx.save();
+    ctx.fillStyle = '#475569';
+    ctx.fillRect(padX, yCenter - 3, 7, 6);
+    ctx.fillStyle = '#0f172a';
+    this.roundRect(ctx, padX + 6, yCenter - 13, 8, 26, 2, true, false);
+    ctx.fillStyle = '#38bdf8';
+    ctx.fillRect(padX + 8, yCenter - 10, 4, 20);
+    ctx.restore();
   }
 
   render(room, equipmentList, staffList, hoveredItem) {
@@ -188,7 +195,6 @@ export class LabRenderer {
     const floorW = width - padX * 2;
     const floorH = height - padTop - padBottom;
 
-    // Back wall
     ctx.fillStyle = '#4e5662';
     ctx.fillRect(padX, padTop - 18, floorW, 18);
     ctx.strokeStyle = 'rgba(255, 255, 255, 0.12)';
@@ -200,7 +206,6 @@ export class LabRenderer {
     ctx.lineWidth = 1.6;
     ctx.beginPath(); ctx.moveTo(padX, padTop - 18); ctx.lineTo(padX + floorW, padTop - 18); ctx.stroke();
 
-    // Floor surface
     const floorGrad = ctx.createLinearGradient(0, padTop, 0, padTop + floorH);
     if (room.id === 'core_opening') {
       floorGrad.addColorStop(0, '#8d95a0');
@@ -212,7 +217,6 @@ export class LabRenderer {
     ctx.fillStyle = floorGrad;
     ctx.fillRect(padX, padTop, floorW, floorH);
 
-    // Subtle floor grid
     ctx.strokeStyle = 'rgba(15, 23, 42, 0.085)';
     ctx.lineWidth = 1;
     for (let x = padX + 48; x < padX + floorW; x += 48) {
@@ -222,7 +226,6 @@ export class LabRenderer {
       ctx.beginPath(); ctx.moveTo(padX, y); ctx.lineTo(padX + floorW, y); ctx.stroke();
     }
 
-    // Core opening trays
     if (room.id === 'core_opening') {
       for (let r = 0; r < 2; r++) {
         for (let c = 0; c < 3; c++) {
@@ -239,7 +242,6 @@ export class LabRenderer {
       }
     }
 
-    // Floor drainage trough in sample_prep
     if (room.id === 'sample_prep') {
       ctx.fillStyle = '#334155';
       ctx.fillRect(70, 268, 710, 10);
@@ -250,7 +252,6 @@ export class LabRenderer {
       }
     }
 
-    // Zones
     for (const z of room.zones || []) {
       ctx.save();
       ctx.beginPath(); ctx.rect(z.x, z.y, z.w, z.h); ctx.clip();
@@ -263,12 +264,15 @@ export class LabRenderer {
       z.label.split('\n').forEach((line, idx) => ctx.fillText(line, z.x + z.w / 2, z.y + z.h - 24 + idx * 13));
     }
 
-    // Perimeter border
     ctx.strokeStyle = '#334155';
     ctx.lineWidth = 5;
     ctx.strokeRect(padX, padTop, floorW, floorH);
 
-    // Internal walls
+    // Wall-mounted monitor for shear unit without label
+    if (equipmentList.some((e) => e.id === 'shear_device')) {
+      this._drawWallMonitor(ctx, padX, 342);
+    }
+
     for (const w of room.walls || []) {
       ctx.strokeStyle = 'rgba(15, 23, 42, 0.24)';
       ctx.lineWidth = (w.thickness || 7) + 4;
@@ -280,7 +284,6 @@ export class LabRenderer {
       ctx.beginPath(); ctx.moveTo(w.x1, w.y1); ctx.lineTo(w.x2, w.y2); ctx.stroke();
     }
 
-    // Stairs
     if (room.stairs) {
       const s = room.stairs;
       ctx.fillStyle = '#334155'; ctx.fillRect(s.x, s.y, s.w, s.h);
@@ -293,7 +296,6 @@ export class LabRenderer {
       s.label.split('\n').forEach((line, idx) => ctx.fillText(line, s.x + s.w / 2, s.y - 16 + idx * 12));
     }
 
-    // Smooth walk phase
     for (const npc of staffList) {
       const prev = this.prevPos.get(npc.id);
       const dist = prev ? Math.hypot(npc.x - prev.x, npc.y - prev.y) : 0;
@@ -313,7 +315,10 @@ export class LabRenderer {
     }
 
     const drawables = [];
-    for (const eq of equipmentList) drawables.push({ kind: 'eq', ySort: eq.y + eq.h, data: eq });
+    for (const eq of equipmentList) {
+      if (this._isShearPc(eq)) continue;
+      drawables.push({ kind: 'eq', ySort: eq.y + eq.h, data: eq });
+    }
     for (const npc of staffList) drawables.push({ kind: 'npc', ySort: npc.y + 12, data: npc });
     drawables.sort((a, b) => a.ySort - b.ySort);
 
@@ -377,7 +382,6 @@ export class LabRenderer {
     ctx.fillText(hudText, 19, height - 14);
   }
 
-  // Full-scale volumetric 2.5D machine silhouettes (no tiny screen cards on the floor)
   drawSubstantial25DMachine(ctx, eq, isHovered) {
     ctx.save();
     const { x, y, w, h } = eq;
@@ -390,18 +394,15 @@ export class LabRenderer {
       ctx.shadowBlur = 14;
     }
 
-    // Cast shadow on floor
     ctx.fillStyle = 'rgba(15, 23, 42, 0.25)';
     this.roundRect(ctx, x + 4, y + 5, w, h, 7, true, false);
 
     if (eq.id === 'shear_device') {
-      // Horizontal shear rig aligned parallel to wall + twin guide rails + sliding carriage + actuator
       ctx.fillStyle = '#0369a1';
       this.roundRect(ctx, x + 2, y + h - lip, w - 4, lip, 4, true, false);
       ctx.fillStyle = '#e2e8f0';
       this.roundRect(ctx, x + 2, y + 4, w - 4, h - lip - 2, 6, true, true);
 
-      // Longitudinal guide rails & shear carriage
       ctx.strokeStyle = '#0284c7'; ctx.lineWidth = 3.5;
       ctx.beginPath();
       ctx.moveTo(x + 12, cy - 5); ctx.lineTo(x + w - 12, cy - 5);
@@ -413,7 +414,6 @@ export class LabRenderer {
       ctx.fillStyle = '#38bdf8';
       ctx.fillRect(cx + 12, cy - 5, 14, 10);
     } else if (eq.id === 'italian_press') {
-      // Matest press frame + side Servo Plus console
       const mainW = Math.max(54, w * 0.68);
       ctx.fillStyle = '#1e3a8a';
       this.roundRect(ctx, x + 2, y + h - lip, mainW, lip, 4, true, false);
@@ -426,7 +426,6 @@ export class LabRenderer {
       ctx.fillStyle = '#475569';
       ctx.fillRect(x + mainW * 0.5 - 5, cy - 5, 12, 12);
 
-      // Console unit on the right
       const consX = x + mainW + 6;
       const consW = Math.max(16, w - mainW - 8);
       ctx.fillStyle = '#e2e8f0';
@@ -436,7 +435,6 @@ export class LabRenderer {
       ctx.fillStyle = '#facc15';
       ctx.fillRect(consX + 3, y + h - 14, consW - 6, 3);
     } else if (eq.id === 'russian_press') {
-      // Four-column Zippa / industrial steel press + hydraulic power cabinet
       const mainW = Math.max(54, w * 0.68);
       ctx.fillStyle = '#334155';
       this.roundRect(ctx, x + 2, y + h - lip, mainW, lip, 4, true, false);
@@ -455,7 +453,6 @@ export class LabRenderer {
       ctx.fillStyle = '#64748b';
       this.roundRect(ctx, cabX, y + 6, cabW, h - 11, 4, true, true);
     } else if (eq.id === 'chinese_press') {
-      // Tension press near exit: green tray + load frame + split grip & specimen
       ctx.fillStyle = '#15803d';
       this.roundRect(ctx, x + 2, y + h - lip, w - 4, lip, 4, true, false);
       ctx.fillStyle = '#e7decb';
@@ -469,7 +466,6 @@ export class LabRenderer {
       ctx.fillStyle = '#ef4444';
       ctx.beginPath(); ctx.arc(cx, cy, 4, 0, Math.PI * 2); ctx.fill();
     } else if (eq.id === 'txt_stand' || eq.id === 'deform_press') {
-      // Beige + green triaxial / deformation stand
       ctx.fillStyle = '#15803d';
       this.roundRect(ctx, x + 2, y + h - lip, w - 4, lip, 4, true, false);
       ctx.fillStyle = '#e7decb';
@@ -511,7 +507,6 @@ export class LabRenderer {
         ctx.beginPath(); ctx.arc(rx, cy + 6, 4.2, 0, Math.PI * 2); ctx.fill();
       }
     } else {
-      // Side PC / oil station / cabinet with 2.5D volume
       ctx.fillStyle = '#475569';
       this.roundRect(ctx, x + 2, y + h - lip, w - 4, lip, 4, true, false);
       ctx.fillStyle = '#cbd5e1';
@@ -529,7 +524,6 @@ export class LabRenderer {
       ctx.fillText('\u25b6', x + w - 10.5, y + 13.8);
     }
 
-    // Label
     ctx.font = eq.interactive ? 'bold 10.5px sans-serif' : '9.5px sans-serif';
     const tw = ctx.measureText(eq.name).width + 10;
     const lx = cx;
