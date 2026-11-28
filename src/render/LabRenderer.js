@@ -154,10 +154,19 @@ export class LabRenderer {
   }
 
   isIsoActive(room) {
-    return !this.editMode && this.viewMode === 'iso' && room && room.id === 'press_hall';
+    return !this.editMode && this.viewMode === 'iso' && room && (room.id === 'press_hall' || room.id === 'sample_prep');
   }
 
-  // Forward projection from right-corner entrance looking diagonally into hall
+  _getIsoAngle(room) {
+    if (room && room.isoCorner === 'bottom_left') return -0.52;
+    return 0.58;
+  }
+
+  _getIsoPivot(room) {
+    if (room && room.id === 'sample_prep') return { x: 540, y: 460 };
+    return { x: 385, y: 340 };
+  }
+
   worldToScreen(wx, wy, room, z = 0) {
     const cx = this.canvas.width * 0.5;
     const cy = this.canvas.height * 0.5;
@@ -165,18 +174,17 @@ export class LabRenderer {
     let py = wy;
 
     if (this.isIsoActive(room)) {
-      const pivotX = 385;
-      const pivotY = 340;
-      const dx = wx - pivotX;
-      const dy = wy - pivotY;
-      // Positive rotation puts bottom-right (high x, high y) toward foreground bottom of screen
-      const ang = 0.58;
+      const piv = this._getIsoPivot(room);
+      const dx = wx - piv.x;
+      const dy = wy - piv.y;
+      const ang = this._getIsoAngle(room);
       const cos = Math.cos(ang);
       const sin = Math.sin(ang);
       const rx = dx * cos - dy * sin;
       const ry = dx * sin + dy * cos;
-      px = cx + rx * 0.96;
-      py = cy + 22 + ry * 0.62 - z;
+      const scale = room.id === 'sample_prep' ? 0.82 : 0.96;
+      px = cx + rx * scale;
+      py = cy + 20 + ry * 0.62 - z;
     }
 
     return {
@@ -192,16 +200,16 @@ export class LabRenderer {
     const py = (sy - cy - this.cam.y) / this.cam.zoom + cy;
 
     if (this.isIsoActive(room)) {
-      const pivotX = 385;
-      const pivotY = 340;
-      const rx = (px - cx) / 0.96;
-      const ry = (py - (cy + 22)) / 0.62;
-      const ang = -0.58;
+      const piv = this._getIsoPivot(room);
+      const scale = room.id === 'sample_prep' ? 0.82 : 0.96;
+      const rx = (px - cx) / scale;
+      const ry = (py - (cy + 20)) / 0.62;
+      const ang = -this._getIsoAngle(room);
       const cos = Math.cos(ang);
       const sin = Math.sin(ang);
       return {
-        x: pivotX + (rx * cos - ry * sin),
-        y: pivotY + (rx * sin + ry * cos)
+        x: piv.x + (rx * cos - ry * sin),
+        y: piv.y + (rx * sin + ry * cos)
       };
     }
 
@@ -348,7 +356,13 @@ export class LabRenderer {
       ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
     }
 
-    // 2. Back walls from right-corner POV (top wall & left wall are farthest away)
+    // Floor drain channel if present in room
+    if (room.drain) {
+      const d = room.drain;
+      this._drawIsoPrism(ctx, room, d.x, d.y, d.w, d.h, 0, 2, '#334155', '#1e293b', '#0f172a', '#94a3b8');
+    }
+
+    // 2. Back walls
     const wallH = 52;
     this._drawIsoPrism(ctx, room, x0, y0 - 8, x1 - x0, 8, 0, wallH, '#64748b', '#334155', '#475569');
     this._drawIsoPrism(ctx, room, x0 - 8, y0 - 8, 8, y1 - y0 + 8, 0, wallH, '#64748b', '#475569', '#334155');
@@ -358,10 +372,10 @@ export class LabRenderer {
       const wy = Math.min(w.y1, w.y2);
       const ww = Math.max(7, Math.abs(w.x2 - w.x1));
       const wh = Math.max(7, Math.abs(w.y2 - w.y1));
-      this._drawIsoPrism(ctx, room, wx, wy, ww, wh, 0, 42, '#94a3b8', '#475569', '#334155');
+      this._drawIsoPrism(ctx, room, wx, wy, ww, wh, 0, 40, '#94a3b8', '#475569', '#334155');
     }
 
-    if (equipmentList.some((e) => e.id === 'shear_device')) {
+    if (room.id === 'press_hall' && equipmentList.some((e) => e.id === 'shear_device')) {
       this._drawIsoPrism(ctx, room, 188, 304, 5, 28, 18, 22, '#38bdf8', '#0284c7', '#0f172a', '#0f172a');
     }
 
@@ -377,13 +391,6 @@ export class LabRenderer {
       ctx.fillStyle = '#0f172a'; ctx.font = 'bold 10px sans-serif'; ctx.textAlign = 'center';
       ctx.fillText('Лестница (1 этаж)', lp.x, lp.y);
     }
-
-    // POV marker at bottom-right corner
-    const ent = this.worldToScreen(x1 - 24, y1 - 22, room, 2);
-    ctx.fillStyle = 'rgba(56, 189, 248, 0.28)';
-    ctx.beginPath(); ctx.arc(ent.x, ent.y, 16, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = '#38bdf8';
-    ctx.beginPath(); ctx.arc(ent.x, ent.y, 4, 0, Math.PI * 2); ctx.fill();
 
     for (const npc of staffList) {
       const prev = this.prevPos.get(npc.id);
@@ -402,13 +409,17 @@ export class LabRenderer {
       npc._phase = phase;
     }
 
-    // Painter's depth order from back-left (low x+y) to front-right entrance (high x+y)
+    const isLeftCorner = room.isoCorner === 'bottom_left';
     const drawables = [];
     for (const eq of equipmentList) {
-      drawables.push({ kind: 'eq', depthKey: eq.x + eq.w * 0.5 + eq.y + eq.h * 0.5, data: eq });
+      const mx = eq.x + eq.w * 0.5;
+      const my = eq.y + eq.h * 0.5;
+      const depthKey = isLeftCorner ? (my - mx) : (mx + my);
+      drawables.push({ kind: 'eq', depthKey, data: eq });
     }
     for (const npc of staffList) {
-      drawables.push({ kind: 'npc', depthKey: npc.x + npc.y, data: npc });
+      const depthKey = isLeftCorner ? (npc.y - npc.x) : (npc.x + npc.y);
+      drawables.push({ kind: 'npc', depthKey, data: npc });
     }
     drawables.sort((a, b) => a.depthKey - b.depthKey);
 
@@ -444,7 +455,7 @@ export class LabRenderer {
       ctx.shadowBlur = 18;
     }
 
-    let labelZ = 44;
+    let labelZ = 40;
 
     if (id === 'press_italy') {
       const mainW = Math.round(w * 0.66);
@@ -457,7 +468,6 @@ export class LabRenderer {
       this._drawIsoPrism(ctx, room, x + mainW * 0.5 - 7, y + h * 0.5 - 7, 14, 14, 14, 22, '#d6d3d1', '#78716c', '#57534e');
       this._drawIsoPrism(ctx, room, x, y, mainW, h, 56, 12, '#3b82f6', '#1d4ed8', '#1e3a8a');
       this._drawIsoPrism(ctx, room, x + mainW + 4, y + 6, w - mainW - 4, h - 12, 0, 48, '#f8fafc', '#cbd5e1', '#94a3b8');
-      this._drawIsoPrism(ctx, room, x + mainW + 6, y + 10, w - mainW - 8, h - 20, 34, 10, '#38bdf8', '#0284c7', '#0369a1');
       labelZ = 72;
     } else if (id === 'press_russia') {
       const mainH = isRot90 ? Math.round(h * 0.68) : h;
@@ -495,67 +505,43 @@ export class LabRenderer {
     } else if (id === 'shear_device') {
       this._drawIsoPrism(ctx, room, x, y, w, h, 0, 22, '#f1f5f9', '#94a3b8', '#64748b');
       this._drawIsoPrism(ctx, room, x + 6, y + 12, w - 12, h - 24, 22, 8, '#2563eb', '#1d4ed8', '#1e3a8a');
-      for (const cy of [y + 18, y + h - 24]) {
-        this._drawIsoPrism(ctx, room, x + 8, cy, 5, 5, 30, 26, '#f8fafc', '#cbd5e1', '#94a3b8');
-        this._drawIsoPrism(ctx, room, x + w - 13, cy, 5, 5, 30, 26, '#f8fafc', '#cbd5e1', '#94a3b8');
-      }
       this._drawIsoPrism(ctx, room, x + 12, y + h * 0.5 - 14, w - 24, 28, 30, 16, '#38bdf8', '#0284c7', '#0369a1');
       this._drawIsoPrism(ctx, room, x + 6, y + 12, w - 12, h - 24, 54, 7, '#2563eb', '#1d4ed8', '#1e3a8a');
       labelZ = 64;
-    } else if (id === 'press_deform') {
-      this._drawIsoPrism(ctx, room, x, y, w, h, 0, 14, '#cbd5e1', '#64748b', '#475569');
-      this._drawIsoPrism(ctx, room, x + w * 0.5 - 8, y + h * 0.5 - 8, 16, 16, 14, 24, '#38bdf8', '#0284c7', '#0369a1');
-      this._drawIsoPrism(ctx, room, x, y, w, h, 38, 9, '#94a3b8', '#475569', '#334155');
-      labelZ = 52;
-    } else if (id === 'vp_vs_stand') {
-      this._drawIsoPrism(ctx, room, x, y, w, h, 0, 22, '#f8fafc', '#cbd5e1', '#94a3b8');
-      this._drawIsoPrism(ctx, room, x + 8, y + 12, w - 16, 14, 22, 10, '#38bdf8', '#0284c7', '#0369a1');
-      this._drawIsoPrism(ctx, room, x + w * 0.5 - 7, y + h * 0.5, 14, 22, 22, 12, '#a8a29e', '#78716c', '#57534e');
-      labelZ = 38;
-    } else if (id === 'rack_press' || id.startsWith('rack_')) {
-      for (const zShelf of [4, 24, 44]) {
+    } else if (id === 'mini_drill') {
+      // Mini core drill rig in sample_prep
+      this._drawIsoPrism(ctx, room, x + 8, y + 8, w - 16, h - 16, 0, 10, '#475569', '#334155', '#1e293b');
+      this._drawIsoPrism(ctx, room, x + 14, y + 14, 10, 10, 10, 36, '#0284c7', '#0369a1', '#1e3a8a');
+      this._drawIsoPrism(ctx, room, x + 10, y + 10, w - 20, h - 24, 46, 12, '#38bdf8', '#0284c7', '#0369a1');
+      labelZ = 62;
+    } else if (id.startsWith('sink')) {
+      this._drawIsoPrism(ctx, room, x, y, w, h, 0, 20, '#bae6fd', '#0284c7', '#0369a1');
+      this._drawIsoPrism(ctx, room, x + 8, y + 8, Math.max(8, w - 16), Math.max(8, h - 16), 18, 4, '#0f172a', '#1e293b', '#334155');
+      labelZ = 32;
+    } else if (id.startsWith('saw_')) {
+      this._drawIsoPrism(ctx, room, x, y, w, h, 0, 18, '#cbd5e1', '#64748b', '#475569');
+      this._drawIsoPrism(ctx, room, x + w * 0.5 - 3, y + 6, 6, Math.max(10, h - 12), 18, 22, '#38bdf8', '#22c55e', '#15803d');
+      labelZ = 46;
+    } else if (id.startsWith('rack_')) {
+      for (const zShelf of [4, 22, 40]) {
         this._drawIsoPrism(ctx, room, x, y, w, h, zShelf, 4, '#cbd5e1', '#64748b', '#475569');
-        if (zShelf < 44) {
-          for (let i = 0; i < 3; i++) {
-            this._drawIsoPrism(ctx, room, x + 12, y + 16 + i * 28, 12, 12, zShelf + 4, 12, '#d6d3d1', '#78716c', '#57534e');
-          }
+        if (zShelf < 40) {
+          this._drawIsoPrism(ctx, room, x + 8, y + 10, Math.max(8, w - 16), Math.max(8, h - 20), zShelf + 4, 10, '#d6d3d1', '#78716c', '#57534e');
         }
       }
-      for (const cx of [x + 2, x + w - 6]) {
-        for (const cy of [y + 2, y + h - 6]) {
-          this._drawIsoPrism(ctx, room, cx, cy, 4, 4, 0, 52, '#94a3b8', '#475569', '#334155');
-        }
-      }
-      labelZ = 56;
-    } else if (id.startsWith('table_') || id === 'pc_deform') {
-      for (const lx of [x + 4, x + w - 9]) {
-        for (const ly of [y + 4, y + h - 9]) {
-          this._drawIsoPrism(ctx, room, lx, ly, 5, 5, 0, 20, '#475569', '#334155', '#1e293b');
-        }
-      }
-      this._drawIsoPrism(ctx, room, x, y, w, h, 20, 6, '#f8fafc', '#cbd5e1', '#94a3b8');
+      labelZ = 52;
+    } else if (id.startsWith('table_') || id === 'pc_deform' || id === 'prep_scales_left') {
+      this._drawIsoPrism(ctx, room, x, y, w, h, 0, 20, '#f8fafc', '#cbd5e1', '#94a3b8');
       if (id.startsWith('table_samples')) {
         for (let i = -2; i <= 2; i++) {
-          this._drawIsoPrism(ctx, room, x + w * 0.5 - 6, y + h * 0.5 + i * 20 - 6, 12, 12, 26, 14, '#d6d3d1', '#78716c', '#57534e');
+          this._drawIsoPrism(ctx, room, x + w * 0.5 - 5, y + h * 0.5 + i * 18 - 5, 10, 10, 20, 12, '#d6d3d1', '#78716c', '#57534e');
         }
-      } else {
-        this._drawIsoPrism(ctx, room, x + w * 0.5 - 12, y + h * 0.5 - 8, 24, 16, 26, 12, '#38bdf8', '#1e293b', '#0f172a');
       }
-      labelZ = 42;
-    } else if (id.startsWith('drill_')) {
-      this._drawIsoPrism(ctx, room, x + 10, y + 10, w - 20, h - 20, 0, 10, '#475569', '#334155', '#1e293b');
-      this._drawIsoPrism(ctx, room, x + 16, y + 16, 10, 10, 10, 34, '#0284c7', '#0369a1', '#1e3a8a');
-      this._drawIsoPrism(ctx, room, x + 12, y + 12, w - 24, h - 28, 44, 12, '#38bdf8', '#0284c7', '#0369a1');
-      labelZ = 60;
+      labelZ = 36;
     } else {
-      const h3d = id === 'oil_station' ? 30 : 24;
+      const h3d = id === 'mix_station' ? 32 : 24;
       this._drawIsoPrism(ctx, room, x, y, w, h, 0, h3d, '#e2e8f0', '#94a3b8', '#64748b');
-      if (id === 'oil_station') {
-        this._drawIsoPrism(ctx, room, x + 12, y + 12, w - 24, h - 24, h3d, 6, '#22c55e', '#16a34a', '#15803d');
-      } else if (id === 'pc_china') {
-        this._drawIsoPrism(ctx, room, x + 8, y + 12, w - 16, h - 24, h3d, 14, '#38bdf8', '#1e293b', '#0f172a');
-      }
-      labelZ = h3d + 14;
+      labelZ = h3d + 12;
     }
 
     ctx.shadowBlur = 0;
@@ -683,13 +669,14 @@ export class LabRenderer {
       }
     }
 
-    if (room.id === 'sample_prep') {
+    if (room.drain) {
+      const d = room.drain;
       ctx.fillStyle = '#334155';
-      ctx.fillRect(70, 268, 710, 10);
+      ctx.fillRect(d.x, d.y, d.w, d.h);
       ctx.strokeStyle = '#e2e8f0';
       ctx.lineWidth = 1;
-      for (let gx = 74; gx < 776; gx += 8) {
-        ctx.beginPath(); ctx.moveTo(gx, 269); ctx.lineTo(gx, 277); ctx.stroke();
+      for (let gx = d.x + 4; gx < d.x + d.w - 4; gx += 8) {
+        ctx.beginPath(); ctx.moveTo(gx, d.y + 1); ctx.lineTo(gx, d.y + d.h - 1); ctx.stroke();
       }
     }
 
@@ -708,7 +695,7 @@ export class LabRenderer {
       ctx.beginPath(); ctx.moveTo(w.x1, w.y1); ctx.lineTo(w.x2, w.y2); ctx.stroke();
     }
 
-    if (equipmentList.some((e) => e.id === 'shear_device')) {
+    if (room.id === 'press_hall' && equipmentList.some((e) => e.id === 'shear_device')) {
       this._drawWallMonitor(ctx, 185, 316);
     }
 
@@ -760,7 +747,8 @@ export class LabRenderer {
     const btnSize = 28;
     const gap = 5;
     const isIso = this.isIsoActive(room);
-    const viewBtnW = room && room.id === 'press_hall' ? 88 : 0;
+    const has3D = room && (room.id === 'press_hall' || room.id === 'sample_prep');
+    const viewBtnW = has3D ? 88 : 0;
     const baseX = width - (btnSize * 3 + gap * 2 + 12 + (viewBtnW ? viewBtnW + gap : 0));
     const baseY = height - btnSize - 10;
 
@@ -815,7 +803,8 @@ export class LabRenderer {
     }
 
     const zoomPct = Math.round(this.cam.zoom * 100);
-    const hudText = `Камера ${zoomPct}% · ${isIso ? '3D-обзор справа (V)' : 'План (V)'} · R`;
+    const cornerLabel = room && room.isoCorner === 'bottom_left' ? '3D слева (V)' : '3D справа (V)';
+    const hudText = `Камера ${zoomPct}% · ${isIso ? cornerLabel : 'План (V)'} · R`;
     ctx.font = '10px sans-serif';
     const hudW = ctx.measureText(hudText).width + 14;
     ctx.fillStyle = 'rgba(15, 23, 42, 0.78)';

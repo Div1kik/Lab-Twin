@@ -23,6 +23,7 @@ export const ROOMS = {
     subtitle: 'Механические испытания скальных пород, ТХТ, сдвиг и Vp/Vs',
     width: 740,
     height: 680,
+    isoCorner: 'bottom_right',
     zones: [
       {
         id: 'mech_workshop',
@@ -87,9 +88,12 @@ export const ROOMS = {
     subtitle: 'Распиловка, шлифовка, сушка, криокамера и замес смесей',
     width: 1100,
     height: 680,
+    isoCorner: 'bottom_left',
+    drain: { x: 148, y: 472, w: 632, h: 10 },
     zones: [],
     walls: [
-      { x1: 880, y1: 20, x2: 880, y2: 150, thickness: 6 },
+      { x1: 28, y1: 315, x2: 880, y2: 315, thickness: 7 },
+      { x1: 880, y1: 36, x2: 880, y2: 315, thickness: 7 },
       { x1: 880, y1: 150, x2: 1070, y2: 150, thickness: 6 }
     ],
     exits: [
