@@ -245,13 +245,12 @@ export class LabRenderer {
 
     for (const item of drawables) {
       const isHovered = hoveredItem && hoveredItem.id === item.data.id;
-      if (item.kind === 'eq') this.drawInstrumentByType(ctx, item.data, isHovered);
+      if (item.kind === 'eq') this.drawMachineSilhouette(ctx, item.data, isHovered);
       else this.drawAvatar(ctx, item.data, isHovered);
     }
 
     ctx.restore();
 
-    // Compact non-overlapping camera HUD in bottom-left corner
     const zoomPct = Math.round(this.cam.zoom * 100);
     const hudText = `Камера ${zoomPct}% · ПКМ / Wheel / R`;
     ctx.font = '10px sans-serif';
@@ -263,166 +262,152 @@ export class LabRenderer {
     ctx.fillText(hudText, 19, height - 14);
   }
 
-  getInstrumentTheme(eq) {
+  getMachineColors(eq) {
     if (eq.id === 'italian_press' || eq.id === 'shear_device') {
-      return { shell: '#f1f5f9', frame: '#0284c7', accent: '#38bdf8', dark: '#1e293b' };
+      return { main: '#f8fafc', frame: '#0284c7', accent: '#38bdf8', metal: '#64748b' };
     }
     if (eq.id === 'russian_press') {
-      return { shell: '#86909c', frame: '#475569', accent: '#cbd5e1', dark: '#1e293b' };
+      return { main: '#94a3b8', frame: '#334155', accent: '#cbd5e1', metal: '#475569' };
     }
     if (eq.id === 'chinese_press' || eq.id === 'txt_stand' || eq.id === 'deform_press') {
-      return { shell: '#dfd4c1', frame: '#15803d', accent: '#4ade80', dark: '#292524' };
+      return { main: '#e7decb', frame: '#15803d', accent: '#22c55e', metal: '#57534e' };
     }
     if (eq.id.includes('saw')) {
-      return { shell: '#cbd5e1', frame: '#334155', accent: '#ef4444', dark: '#0f172a' };
+      return { main: '#cbd5e1', frame: '#1e293b', accent: '#ef4444', metal: '#475569' };
     }
     if (eq.id.includes('drill')) {
-      return { shell: '#cbd5e1', frame: '#334155', accent: '#38bdf8', dark: '#0f172a' };
+      return { main: '#cbd5e1', frame: '#334155', accent: '#0284c7', metal: '#64748b' };
     }
     if (eq.id.includes('grinder')) {
-      return { shell: '#dbeafe', frame: '#1d4ed8', accent: '#60a5fa', dark: '#0f172a' };
+      return { main: '#dbeafe', frame: '#1d4ed8', accent: '#38bdf8', metal: '#475569' };
     }
     if (eq.id.includes('core_boxes')) {
-      return { shell: '#bfdbfe', frame: '#1d4ed8', accent: '#93c5fd', dark: '#1e3a8a' };
+      return { main: '#dbeafe', frame: '#1d4ed8', accent: '#60a5fa', metal: '#334155' };
     }
     if (eq.id === 'mixing_station') {
-      return { shell: '#e2e8f0', frame: '#475569', accent: '#dc2626', dark: '#0f172a' };
+      return { main: '#f1f5f9', frame: '#475569', accent: '#dc2626', metal: '#334155' };
     }
-    return { shell: '#cbd5e1', frame: '#475569', accent: '#94a3b8', dark: '#1e293b' };
+    return { main: '#e2e8f0', frame: '#475569', accent: '#64748b', metal: '#334155' };
   }
 
-  drawInstrumentByType(ctx, eq, isHovered) {
+  // Draws actual machine/furniture silhouette on the floor without enclosing every item in a box frame
+  drawMachineSilhouette(ctx, eq, isHovered) {
     ctx.save();
     const { x, y, w, h } = eq;
-    const th = this.getInstrumentTheme(eq);
-
-    // Floor contact shadow & bolted baseplate
-    ctx.fillStyle = 'rgba(15, 23, 42, 0.25)';
-    this.roundRect(ctx, x + 3, y + 4, w + 2, h + 2, 6, true, false);
-
-    ctx.fillStyle = '#334155';
-    this.roundRect(ctx, x - 2, y + h - 7, w + 4, 8, 3, true, false);
-    ctx.fillStyle = '#cbd5e1';
-    for (const bx of [x + 4, x + w - 4]) {
-      ctx.beginPath(); ctx.arc(bx, y + h - 3, 2, 0, Math.PI * 2); ctx.fill();
-    }
-
-    const bh = h - 4;
+    const c = this.getMachineColors(eq);
     const midX = x + w * 0.5;
-    const midY = y + bh * 0.42;
-
-    if (eq.id.includes('drill')) {
-      // Drill press: compact base + vertical column + spindle head + round chuck table
-      ctx.fillStyle = th.shell;
-      this.roundRect(ctx, x + 4, y + 4, w - 8, bh - 4, 5, true, false);
-      ctx.strokeStyle = th.frame;
-      ctx.lineWidth = 4;
-      ctx.beginPath(); ctx.moveTo(x + 18, y + 8); ctx.lineTo(x + 18, y + bh - 8); ctx.stroke();
-      ctx.fillStyle = th.frame;
-      this.roundRect(ctx, x + 12, y + 8, w - 24, 9, 3, true, false);
-      ctx.fillStyle = th.dark;
-      ctx.fillRect(midX + 4, y + 17, 6, 7);
-      ctx.fillStyle = '#64748b';
-      ctx.beginPath(); ctx.ellipse(midX + 7, midY + 7, 13, 6, 0, 0, Math.PI * 2); ctx.fill();
-      ctx.strokeStyle = th.accent; ctx.lineWidth = 1.5; ctx.stroke();
-    } else if (eq.id === 'shear_device') {
-      // Direct shear unit: wide carriage rails + movable shear box
-      ctx.fillStyle = th.shell;
-      this.roundRect(ctx, x, y, w, bh, 6, true, false);
-      ctx.strokeStyle = th.frame; ctx.lineWidth = 3;
-      ctx.beginPath();
-      ctx.moveTo(x + 8, midY - 5); ctx.lineTo(x + w - 8, midY - 5);
-      ctx.moveTo(x + 8, midY + 5); ctx.lineTo(x + w - 8, midY + 5);
-      ctx.stroke();
-      ctx.fillStyle = th.frame;
-      this.roundRect(ctx, midX - 13, midY - 8, 20, 16, 3, true, false);
-      ctx.fillStyle = th.accent;
-      ctx.fillRect(midX + 8, midY - 4, 10, 8);
-    } else if (eq.id === 'vp_vs_stand') {
-      // Ultrasonic Vp/Vs bench: left/right transducers + rock cylinder + waveform
-      ctx.fillStyle = th.shell;
-      this.roundRect(ctx, x, y, w, bh, 6, true, false);
-      ctx.fillStyle = th.frame;
-      ctx.fillRect(x + 10, midY - 8, 10, 16);
-      ctx.fillRect(x + w - 20, midY - 8, 10, 16);
-      ctx.fillStyle = '#475569';
-      this.roundRect(ctx, midX - 8, midY - 6, 16, 12, 2, true, false);
-      ctx.strokeStyle = '#0284c7'; ctx.lineWidth = 1.8;
-      ctx.beginPath();
-      ctx.moveTo(x + 22, midY); ctx.lineTo(midX - 10, midY);
-      ctx.moveTo(midX + 10, midY); ctx.lineTo(x + w - 22, midY);
-      ctx.stroke();
-    } else if (eq.id.includes('press') || eq.id === 'txt_stand' || eq.id === 'deform_press') {
-      // Presses & TXT: frame, twin columns, crosshead, sample cylinder & sensor gauge
-      ctx.fillStyle = th.shell;
-      this.roundRect(ctx, x, y, w, bh, 6, true, false);
-      const colL = x + Math.min(18, w * 0.16);
-      const colR = x + w - Math.min(18, w * 0.16);
-      ctx.strokeStyle = th.frame; ctx.lineWidth = 3.5;
-      ctx.beginPath();
-      ctx.moveTo(colL, y + 7); ctx.lineTo(colL, y + bh - 7);
-      ctx.moveTo(colR, y + 7); ctx.lineTo(colR, y + bh - 7);
-      ctx.stroke();
-      ctx.fillStyle = th.frame;
-      ctx.fillRect(colL - 3, y + 7, (colR - colL) + 6, 5);
-      ctx.fillRect(colL - 3, y + bh - 12, (colR - colL) + 6, 4);
-      ctx.fillStyle = '#475569';
-      this.roundRect(ctx, midX - 6, midY - 7, 12, 14, 2, true, false);
-      ctx.strokeStyle = th.accent; ctx.lineWidth = 1.2;
-      ctx.strokeRect(midX - 6, midY - 7, 12, 14);
-      ctx.fillStyle = '#ffffff';
-      ctx.beginPath(); ctx.arc(colR - 7, y + 16, 3.8, 0, Math.PI * 2); ctx.fill();
-    } else if (eq.id.includes('saw')) {
-      ctx.fillStyle = th.shell;
-      this.roundRect(ctx, x, y, w, bh, 6, true, false);
-      ctx.fillStyle = '#334155'; ctx.fillRect(x + 10, midY + 5, w - 20, 4);
-      ctx.fillStyle = '#0f172a'; ctx.beginPath(); ctx.arc(midX, midY + 3, 11, Math.PI, 0); ctx.fill();
-      ctx.strokeStyle = '#ef4444'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(midX, midY + 3, 11, Math.PI, 0); ctx.stroke();
-    } else if (eq.id.includes('grinder')) {
-      ctx.fillStyle = th.shell;
-      this.roundRect(ctx, x, y, w, bh, 6, true, false);
-      ctx.strokeStyle = th.frame; ctx.lineWidth = 2.4;
-      ctx.beginPath();
-      ctx.arc(x + w * 0.34, midY, 7.5, 0, Math.PI * 2);
-      ctx.arc(x + w * 0.66, midY, 7.5, 0, Math.PI * 2);
-      ctx.stroke();
-    } else if (eq.id.includes('table') || eq.id.includes('rack')) {
-      ctx.fillStyle = th.shell;
-      this.roundRect(ctx, x, y, w, bh, 6, true, false);
-      ctx.fillStyle = '#475569';
-      for (let cx = x + 14; cx < x + w - 12; cx += 20) {
-        ctx.beginPath(); ctx.arc(cx, midY - 3, 4.2, 0, Math.PI * 2); ctx.fill();
-        ctx.beginPath(); ctx.arc(cx, midY + 6, 4.2, 0, Math.PI * 2); ctx.fill();
-      }
-    } else if (eq.id.includes('core_boxes')) {
-      ctx.fillStyle = th.shell;
-      this.roundRect(ctx, x, y, w, bh, 6, true, false);
-      ctx.fillStyle = th.frame;
-      for (let cx = x + 14; cx < x + w - 16; cx += 26) {
-        this.roundRect(ctx, cx, y + 7, 18, bh - 15, 2, true, false);
-        ctx.fillStyle = '#e2e8f0'; ctx.fillRect(cx + 3, y + 11, 12, 3);
-        ctx.fillStyle = th.frame;
-      }
-    } else if (eq.id === 'mixing_station') {
-      ctx.fillStyle = th.shell;
-      this.roundRect(ctx, x, y, w, bh, 6, true, false);
-      ctx.fillStyle = '#ffffff'; ctx.fillRect(x + 12, y + 8, 18, 12);
-      ctx.fillStyle = '#dc2626'; ctx.fillRect(x + w - 24, y + 7, 13, 16);
-      ctx.fillStyle = th.dark; ctx.beginPath(); ctx.arc(midX, midY + 3, 7, 0, Math.PI * 2); ctx.fill();
-    } else {
-      ctx.fillStyle = th.shell;
-      this.roundRect(ctx, x, y, w, bh, 6, true, false);
-      ctx.fillStyle = th.dark; ctx.fillRect(x + 8, y + 7, w - 16, Math.max(8, bh - 18));
-      ctx.fillStyle = th.accent; ctx.fillRect(x + 11, y + 10, Math.max(6, w - 22), Math.max(4, bh - 24));
-    }
+    const midY = y + h * 0.44;
 
     if (isHovered) {
-      ctx.shadowColor = th.accent;
-      ctx.shadowBlur = 13;
+      ctx.shadowColor = c.accent;
+      ctx.shadowBlur = 14;
     }
-    ctx.strokeStyle = isHovered ? '#ffffff' : (eq.interactive ? th.frame : '#475569');
-    ctx.lineWidth = isHovered ? 2.5 : 1.8;
-    this.roundRect(ctx, x, y, w, bh, 6, false, true);
+
+    // Soft floor shadow under machine footprint
+    ctx.fillStyle = 'rgba(15, 23, 42, 0.24)';
+    this.roundRect(ctx, x + 5, y + 6, w - 4, h - 2, 8, true, false);
+
+    if (eq.id.includes('drill')) {
+      // Drill press: cast base, column, head, chuck & round table
+      ctx.fillStyle = c.metal;
+      this.roundRect(ctx, x + 8, y + h - 14, w - 16, 10, 4, true, false);
+      ctx.fillStyle = c.frame;
+      ctx.fillRect(x + 16, y + 8, 6, h - 18);
+      ctx.fillStyle = c.main;
+      this.roundRect(ctx, x + 12, y + 6, w - 24, 11, 4, true, true);
+      ctx.fillStyle = '#64748b';
+      ctx.beginPath(); ctx.ellipse(midX + 5, midY + 4, 14, 6.5, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = c.accent; ctx.lineWidth = 1.5; ctx.stroke();
+    } else if (eq.id === 'shear_device') {
+      // Direct shear unit: rails, moving carriage & shear frame
+      ctx.fillStyle = c.metal;
+      this.roundRect(ctx, x + 4, y + h - 11, w - 8, 8, 3, true, false);
+      ctx.strokeStyle = c.frame; ctx.lineWidth = 3.5;
+      ctx.beginPath();
+      ctx.moveTo(x + 8, midY - 4); ctx.lineTo(x + w - 8, midY - 4);
+      ctx.moveTo(x + 8, midY + 5); ctx.lineTo(x + w - 8, midY + 5);
+      ctx.stroke();
+      ctx.fillStyle = c.main;
+      this.roundRect(ctx, midX - 15, midY - 9, 22, 16, 4, true, true);
+      ctx.fillStyle = c.frame;
+      ctx.fillRect(midX + 8, midY - 5, 11, 9);
+    } else if (eq.id === 'vp_vs_stand') {
+      // Ultrasonic Vp/Vs bench: transducers, rock sample & wave signal
+      ctx.fillStyle = c.metal;
+      this.roundRect(ctx, x + 4, y + h - 10, w - 8, 7, 3, true, false);
+      ctx.fillStyle = c.frame;
+      this.roundRect(ctx, x + 8, midY - 9, 11, 18, 3, true, false);
+      this.roundRect(ctx, x + w - 19, midY - 9, 11, 18, 3, true, false);
+      ctx.fillStyle = '#475569';
+      this.roundRect(ctx, midX - 9, midY - 6, 18, 12, 2, true, false);
+      ctx.strokeStyle = c.accent; ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(x + 20, midY); ctx.lineTo(midX - 10, midY);
+      ctx.moveTo(midX + 10, midY); ctx.lineTo(x + w - 20, midY);
+      ctx.stroke();
+    } else if (eq.id.includes('press') || eq.id === 'txt_stand' || eq.id === 'deform_press') {
+      // Hydraulic press / TXT: lower & upper beams, twin columns, sample cylinder & gauge
+      const colL = x + Math.min(20, w * 0.17);
+      const colR = x + w - Math.min(20, w * 0.17);
+      ctx.fillStyle = c.metal;
+      this.roundRect(ctx, x + 6, y + h - 12, w - 12, 9, 3, true, false);
+      ctx.strokeStyle = c.frame; ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.moveTo(colL, y + 8); ctx.lineTo(colL, y + h - 10);
+      ctx.moveTo(colR, y + 8); ctx.lineTo(colR, y + h - 10);
+      ctx.stroke();
+      ctx.fillStyle = c.main;
+      this.roundRect(ctx, colL - 5, y + 6, (colR - colL) + 10, 8, 3, true, true);
+      this.roundRect(ctx, colL - 5, y + h - 17, (colR - colL) + 10, 7, 3, true, true);
+      ctx.fillStyle = '#475569';
+      this.roundRect(ctx, midX - 6, midY - 6, 12, 13, 2, true, false);
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath(); ctx.arc(colR - 8, y + 16, 4, 0, Math.PI * 2); ctx.fill();
+    } else if (eq.id.includes('saw')) {
+      ctx.fillStyle = c.metal;
+      this.roundRect(ctx, x + 6, midY + 4, w - 12, 7, 3, true, false);
+      ctx.fillStyle = c.frame;
+      ctx.beginPath(); ctx.arc(midX, midY + 3, 12, Math.PI, 0); ctx.fill();
+      ctx.strokeStyle = c.accent; ctx.lineWidth = 2.2;
+      ctx.beginPath(); ctx.arc(midX, midY + 3, 12, Math.PI, 0); ctx.stroke();
+    } else if (eq.id.includes('grinder')) {
+      ctx.fillStyle = c.metal;
+      this.roundRect(ctx, x + 6, y + h - 10, w - 12, 7, 3, true, false);
+      ctx.strokeStyle = c.frame; ctx.lineWidth = 2.6;
+      ctx.beginPath();
+      ctx.arc(x + w * 0.34, midY, 8, 0, Math.PI * 2);
+      ctx.arc(x + w * 0.66, midY, 8, 0, Math.PI * 2);
+      ctx.stroke();
+    } else if (eq.id.includes('table') || eq.id.includes('rack')) {
+      // Bench / rack top + core cylinders
+      ctx.fillStyle = c.main;
+      this.roundRect(ctx, x + 4, y + 6, w - 8, h - 14, 5, true, true);
+      ctx.fillStyle = c.metal;
+      for (let cx = x + 16; cx < x + w - 14; cx += 22) {
+        ctx.beginPath(); ctx.arc(cx, midY - 2, 4.5, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.arc(cx, midY + 7, 4.5, 0, Math.PI * 2); ctx.fill();
+      }
+    } else if (eq.id.includes('core_boxes')) {
+      for (let cx = x + 12; cx < x + w - 16; cx += 26) {
+        this.roundRect(ctx, cx, y + 7, 18, h - 18, 3, true, true);
+        ctx.fillStyle = '#ffffff'; ctx.fillRect(cx + 3, y + 11, 12, 3);
+        ctx.fillStyle = c.main;
+      }
+    } else if (eq.id === 'mixing_station') {
+      ctx.fillStyle = '#ffffff';
+      this.roundRect(ctx, x + 10, y + 8, 20, 13, 2, true, true);
+      ctx.fillStyle = c.accent;
+      this.roundRect(ctx, x + w - 26, y + 7, 14, 17, 2, true, false);
+      ctx.fillStyle = c.metal;
+      ctx.beginPath(); ctx.arc(midX, midY + 4, 8, 0, Math.PI * 2); ctx.fill();
+    } else {
+      // PC / oil unit
+      ctx.fillStyle = c.metal;
+      this.roundRect(ctx, x + 8, y + 7, w - 16, Math.max(10, h - 20), 3, true, false);
+      ctx.fillStyle = c.accent;
+      ctx.fillRect(x + 11, y + 10, Math.max(6, w - 22), Math.max(5, h - 26));
+    }
+
     ctx.shadowBlur = 0;
 
     if (eq.interactive) {
@@ -432,10 +417,11 @@ export class LabRenderer {
       ctx.fillText('\u25b6', x + w - 9.5, y + 12.6);
     }
 
+    // Label pill
     ctx.font = eq.interactive ? 'bold 10.5px sans-serif' : '9.5px sans-serif';
     const tw = ctx.measureText(eq.name).width + 10;
     const lx = midX;
-    const ly = y + bh - 8;
+    const ly = y + h - 8;
     ctx.fillStyle = 'rgba(15, 23, 42, 0.86)';
     this.roundRect(ctx, lx - tw * 0.5, ly - 7.5, tw, 14, 4, true, false);
     ctx.fillStyle = '#f8fafc';
