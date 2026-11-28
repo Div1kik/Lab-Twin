@@ -379,7 +379,7 @@ export class LabRenderer {
     }
 
     if (room.id === 'press_hall' && equipmentList.some((e) => e.id === 'shear_device')) {
-      this._drawIsoPrism(ctx, room, 188, 304, 5, 28, 18, 22, '#38bdf8', '#0284c7', '#0f172a', '#0f172a');
+      this._drawIsoPrism(ctx, room, 188, 246, 5, 26, 18, 22, '#38bdf8', '#0284c7', '#0f172a', '#0f172a');
     }
 
     if (room.stairs) {
@@ -518,12 +518,17 @@ export class LabRenderer {
       this._drawIsoPrism(ctx, room, x + w * 0.5 - 7, y + h * 0.5 - 7, 14, 14, 18, 24, '#d6d3d1', '#78716c', '#57534e');
       this._drawIsoPrism(ctx, room, x, y, w, h, 52, 10, '#e7decb', '#78716c', '#57534e');
       labelZ = 66;
-    } else if (id === 'shear_device') {
-      this._drawIsoPrism(ctx, room, x, y, w, h, 0, 22, '#f1f5f9', '#94a3b8', '#64748b');
-      this._drawIsoPrism(ctx, room, x + 6, y + 12, w - 12, h - 24, 22, 8, '#2563eb', '#1d4ed8', '#1e3a8a');
-      this._drawIsoPrism(ctx, room, x + 12, y + h * 0.5 - 14, w - 24, 28, 30, 16, '#38bdf8', '#0284c7', '#0369a1');
-      this._drawIsoPrism(ctx, room, x + 6, y + 12, w - 12, h - 24, 54, 7, '#2563eb', '#1d4ed8', '#1e3a8a');
-      labelZ = 64;
+        } else if (id === 'shear_device') {
+      // Flatter shear rig on tabletop so wall monitor stays clearly visible
+      this._drawIsoPrism(ctx, room, x, y, w, h, 0, 16, '#f1f5f9', '#cbd5e1', '#94a3b8');
+      this._drawIsoPrism(ctx, room, x + 6, y + 10, w - 12, h - 20, 16, 6, '#2563eb', '#1d4ed8', '#1e3a8a');
+      for (const cy of [y + 16, y + h - 22]) {
+        this._drawIsoPrism(ctx, room, x + 8, cy, 4, 4, 22, 18, '#f8fafc', '#cbd5e1', '#94a3b8');
+        this._drawIsoPrism(ctx, room, x + w - 12, cy, 4, 4, 22, 18, '#f8fafc', '#cbd5e1', '#94a3b8');
+      }
+      this._drawIsoPrism(ctx, room, x + 12, y + h * 0.5 - 10, w - 24, 20, 22, 10, '#38bdf8', '#0284c7', '#0369a1');
+      this._drawIsoPrism(ctx, room, x + 6, y + 10, w - 12, h - 20, 40, 5, '#2563eb', '#1d4ed8', '#1e3a8a');
+      labelZ = 50;
     } else if (id === 'mini_drill') {
       // Mini core drill rig in sample_prep
       this._drawIsoPrism(ctx, room, x + 8, y + 8, w - 16, h - 16, 0, 10, '#475569', '#334155', '#1e293b');
@@ -548,7 +553,9 @@ export class LabRenderer {
       labelZ = 52;
     } else if (id.startsWith('table_') || id === 'pc_deform' || id === 'prep_scales_left') {
       this._drawIsoPrism(ctx, room, x, y, w, h, 0, 20, '#f8fafc', '#cbd5e1', '#94a3b8');
-      if (id.startsWith('table_samples')) {
+      if (id === 'pc_deform') {
+        this._draw3DBox(ctx, cx - 15, cy - 8, 30, 12, 8, '#38bdf8', '#1e293b', '#0f172a', 2);
+      } else if (id.startsWith('table_samples')) {
         for (let i = -2; i <= 2; i++) {
           this._drawIsoPrism(ctx, room, x + w * 0.5 - 5, y + h * 0.5 + i * 18 - 5, 10, 10, 20, 12, '#d6d3d1', '#78716c', '#57534e');
         }
@@ -715,7 +722,7 @@ export class LabRenderer {
     }
 
     if (room.id === 'press_hall' && equipmentList.some((e) => e.id === 'shear_device')) {
-      this._drawWallMonitor(ctx, 185, 316);
+      this._drawWallMonitor(ctx, 185, 248);
     }
 
     if (room.stairs) {
@@ -925,7 +932,9 @@ export class LabRenderer {
       }
     } else if (id.startsWith('table_') || id === 'pc_deform' || id === 'marking_table' || id === 'prep_scales_left') {
       this._draw3DBox(ctx, lx0 + 4, ly0 + 4, lw - 8, lh - 18, 7, '#f1f5f9', '#94a3b8', '#64748b', 5);
-      if (id.startsWith('table_samples')) {
+      if (id === 'pc_deform') {
+        this._draw3DBox(ctx, cx - 15, cy - 8, 30, 12, 8, '#38bdf8', '#1e293b', '#0f172a', 2);
+      } else if (id.startsWith('table_samples')) {
         for (let i = -2; i <= 2; i++) this._drawRockCylinder(ctx, i * 16, lcy - 4, 7, 12);
       }
     } else {
