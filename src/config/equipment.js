@@ -43,7 +43,7 @@ export const EQUIPMENT = [
   { id: 'oil_station', roomId: 'press_hall', name: 'Маслостанция ТХТ', x: 640, y: 40, w: 66, h: 56, rot: 0, color: '#b91c1c', interactive: false },
 
   { id: 'photo_zone', roomId: 'press_hall', name: 'Фотозона образцов', x: 576, y: 164, w: 64, h: 56, rot: 0, color: '#64748b', interactive: false },
-  { id: 'rack_press', roomId: 'press_hall', name: 'Стеллаж', x: 652, y: 108, w: 64, h: 112, rot: 180, color: '#475569', interactive: false },
+    { id: 'rack_press', roomId: 'press_hall', name: 'Стеллаж', x: 712, y: 108, w: 24, h: 112, rot: 0, color: '#334155', interactive: false },
   {
     id: 'press_russia', roomId: 'press_hall', name: 'Русский пресс',
     x: 616, y: 236, w: 116, h: 140, rot: 90, color: '#10b981', interactive: true,
@@ -60,8 +60,8 @@ export const EQUIPMENT = [
   },
   { id: 'pc_china', roomId: 'press_hall', name: 'ПК Китайского пресса', x: 688, y: 520, w: 40, h: 64, rot: 90, color: '#3b82f6', interactive: false },
 
-  { id: 'table_samples_1', roomId: 'press_hall', name: 'Стол с образцами №1', x: 388, y: 208, w: 96, h: 144, rot: 90, color: '#64748b', interactive: false },
-  { id: 'table_samples_2', roomId: 'press_hall', name: 'Стол с образцами №2', x: 408, y: 384, w: 92, h: 136, rot: 90, color: '#64748b', interactive: false },
+    { id: 'table_samples_1', roomId: 'press_hall', name: 'Стол с образцами №1', x: 388, y: 204, w: 96, h: 140, rot: 90, color: '#64748b', interactive: false },
+    { id: 'table_samples_2', roomId: 'press_hall', name: 'Стол с образцами №2', x: 388, y: 376, w: 96, h: 140, rot: 90, color: '#64748b', interactive: false },
 
   // ==================== ВСКРЫТИЕ И РАЗМЕТКА (core_opening) ====================
   {
