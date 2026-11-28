@@ -141,53 +141,121 @@ export class LabRenderer {
     this.cam.zoom = 1.0;
   }
 
-  _ensureChinesePress(equipmentList) {
+  _shouldSkip(eq) {
+    if (!eq) return true;
+    const id = (eq.id || '').toLowerCase();
+    const name = (eq.name || '').toLowerCase();
+    if (id === 'shear_pc' || name.includes('пк сдвига')) return true;
+    if (id === 'tooling_rack' || name.includes('стеллаж оснастки')) return true;
+    return false;
+  }
+
+  _syncPressHallBlueprint(room, equipmentList) {
+    if (!room || room.id !== 'press_hall') return;
+
     const hasChinese = equipmentList.some(
-      (e) => e && ((e.id && e.id.toLowerCase().includes('chinese')) || (e.name && e.name.toLowerCase().includes('китайск')))
+      (e) => e && ((e.id || '').toLowerCase().includes('chinese') || (e.name || '').toLowerCase().includes('китай'))
     );
     if (!hasChinese) {
       equipmentList.push({
         id: 'chinese_press',
         name: 'Китайский пресс',
-        x: 785,
-        y: 415,
-        w: 78,
+        x: 790,
+        y: 382,
+        w: 92,
         h: 58,
         interactive: true
       });
     }
-  }
 
-  _normalizeSizes(equipmentList) {
     for (const eq of equipmentList) {
       if (!eq) continue;
-      const lowId = (eq.id || '').toLowerCase();
-      const lowName = (eq.name || '').toLowerCase();
-      if (lowId.includes('oil') || lowName.includes('маслостанц')) {
-        eq.w = Math.min(eq.w || 58, 54);
-        eq.h = Math.min(eq.h || 46, 42);
+      const id = (eq.id || '').toLowerCase();
+      const name = (eq.name || '').toLowerCase();
+
+      if (id === 'deform_pc' || name.includes('пк (деформац')) {
+        eq.name = 'Стол';
+        eq.x = 228;
+        eq.y = 48;
+        eq.w = 68;
+        eq.h = 38;
+        eq.interactive = false;
+      } else if (id === 'deform_press' || name.includes('пресс деформац')) {
+        eq.x = 224;
+        eq.y = 94;
+        eq.w = 88;
+        eq.h = 56;
+      } else if (id === 'vp_vs_stand' || name.includes('vp')) {
+        eq.x = 228;
+        eq.y = 166;
+        eq.w = 68;
+        eq.h = 44;
+      } else if (id === 'shear_device' || name.includes('сдвигов')) {
+        eq.x = 226;
+        eq.y = 228;
+        eq.w = 72;
+        eq.h = 114;
+      } else if (id === 'italian_press' || name.includes('итальян')) {
+        eq.x = 408;
+        eq.y = 48;
+        eq.w = 122;
+        eq.h = 74;
+      } else if (id === 'txt_stand' || name.includes('тхт (')) {
+        eq.x = 772;
+        eq.y = 48;
+        eq.w = 76;
+        eq.h = 72;
+      } else if (id === 'txt_oil' || name.includes('маслостанц')) {
+        eq.x = 858;
+        eq.y = 54;
+        eq.w = 56;
+        eq.h = 48;
+      } else if (id === 'photo_zone' || name.includes('фотозона')) {
+        eq.x = 716;
+        eq.y = 148;
+        eq.w = 76;
+        eq.h = 58;
+      } else if (id.includes('rack') || name === 'стеллаж') {
+        eq.x = 826;
+        eq.y = 136;
+        eq.w = 78;
+        eq.h = 92;
+      } else if (id === 'russian_press' || name.includes('русский')) {
+        eq.x = 792;
+        eq.y = 266;
+        eq.w = 104;
+        eq.h = 68;
+      } else if (id === 'chinese_press' || name.includes('китайский пресс')) {
+        eq.x = 792;
+        eq.y = 378;
+        eq.w = 96;
+        eq.h = 58;
+      } else if (id === 'chinese_pc' || name.includes('пк китайск')) {
+        eq.x = 812;
+        eq.y = 446;
+        eq.w = 72;
+        eq.h = 38;
       }
     }
   }
 
-  _drawWallMonitor(ctx, x, y) {
+  _drawWallMonitor(ctx, wallX, yCenter) {
     ctx.save();
     ctx.fillStyle = '#475569';
-    ctx.fillRect(x - 3, y - 3, 6, 6);
+    ctx.fillRect(wallX - 4, yCenter - 3, 6, 6);
     ctx.fillStyle = '#0f172a';
-    this.roundRect(ctx, x + 2, y - 13, 7, 26, 2, true, false);
+    this.roundRect(ctx, wallX + 1, yCenter - 13, 7, 26, 2, true, false);
     ctx.fillStyle = '#38bdf8';
-    ctx.fillRect(x + 4, y - 10, 3, 20);
+    ctx.fillRect(wallX + 3, yCenter - 10, 3, 20);
     ctx.restore();
   }
 
   _drawRockCylinder(ctx, x, y, w, h) {
-    // Crisp flat-topped cylindrical core specimen (not a bottle!)
     ctx.fillStyle = '#78716c';
     ctx.fillRect(x - w * 0.5, y - h * 0.5, w, h);
     ctx.fillStyle = '#a8a29e';
     ctx.beginPath();
-    ctx.ellipse(x, y - h * 0.5, w * 0.5, 2.2, 0, 0, Math.PI * 2);
+    ctx.ellipse(x, y - h * 0.5, w * 0.5, 2, 0, 0, Math.PI * 2);
     ctx.fill();
     ctx.strokeStyle = '#44403c';
     ctx.lineWidth = 0.8;
@@ -196,8 +264,7 @@ export class LabRenderer {
 
   render(room, equipmentList, staffList, hoveredItem) {
     this.t += 0.04;
-    this._ensureChinesePress(equipmentList);
-    this._normalizeSizes(equipmentList);
+    this._syncPressHallBlueprint(room, equipmentList);
 
     const ctx = this.ctx;
     const { width, height } = this.canvas;
@@ -278,6 +345,7 @@ export class LabRenderer {
     }
 
     for (const z of room.zones || []) {
+      if (z.label && z.label.toLowerCase().includes('сверлильные станки / склад')) continue;
       ctx.save();
       ctx.beginPath(); ctx.rect(z.x, z.y, z.w, z.h); ctx.clip();
       ctx.fillStyle = 'rgba(51, 65, 85, 0.22)';
@@ -304,9 +372,10 @@ export class LabRenderer {
       ctx.beginPath(); ctx.moveTo(w.x1, w.y1); ctx.lineTo(w.x2, w.y2); ctx.stroke();
     }
 
-    const shearEq = equipmentList.find((e) => e && e.id === 'shear_device');
-    if (shearEq) {
-      this._drawWallMonitor(ctx, shearEq.x - 12, shearEq.y + shearEq.h * 0.5);
+    if (equipmentList.some((e) => e && e.id === 'shear_device')) {
+      const partWall = (room.walls || []).find((w) => Math.abs(w.x1 - w.x2) < 12 && w.x1 > 150 && w.x1 < 300);
+      const wallX = partWall ? partWall.x1 : 216;
+      this._drawWallMonitor(ctx, wallX, 282);
     }
 
     if (room.stairs) {
@@ -341,7 +410,7 @@ export class LabRenderer {
 
     const drawables = [];
     for (const eq of equipmentList) {
-      if (!eq) continue;
+      if (this._shouldSkip(eq)) continue;
       drawables.push({ kind: 'eq', ySort: eq.y + eq.h, data: eq });
     }
     for (const npc of staffList) drawables.push({ kind: 'npc', ySort: npc.y + 12, data: npc });
@@ -349,7 +418,7 @@ export class LabRenderer {
 
     for (const item of drawables) {
       const isHovered = hoveredItem && hoveredItem.id === item.data.id;
-      if (item.kind === 'eq') this.draw25DMachine(ctx, item.data, isHovered);
+      if (item.kind === 'eq') this.drawCleanBlueprintUnit(ctx, item.data, isHovered);
       else this.drawAvatar(ctx, item.data, isHovered);
     }
 
@@ -407,7 +476,8 @@ export class LabRenderer {
     ctx.fillText(hudText, 19, height - 14);
   }
 
-  draw25DMachine(ctx, eq, isHovered) {
+  // Draws open-frame silhouettes directly on floor (NO gray/dark background squares!)
+  drawCleanBlueprintUnit(ctx, eq, isHovered) {
     ctx.save();
     const { x, y, w, h } = eq;
     const cx = x + w * 0.5;
@@ -420,128 +490,116 @@ export class LabRenderer {
       ctx.shadowBlur = 14;
     }
 
-    ctx.fillStyle = 'rgba(15, 23, 42, 0.24)';
-    ctx.beginPath();
-    ctx.ellipse(cx + 4, cy + h * 0.34, Math.min(w * 0.44, 42), 8, 0, 0, Math.PI * 2);
-    ctx.fill();
-
-    if (id.includes('rack') || name.includes('стеллаж')) {
-      // Multi-tier steel shelving unit with core samples placed on shelves
-      ctx.fillStyle = '#334155';
-      ctx.fillRect(x + 8, y + h - 10, 4, 8);
-      ctx.fillRect(x + w - 12, y + h - 10, 4, 8);
-      ctx.fillStyle = '#475569';
-      ctx.fillRect(x + 8, y + 4, 3, h - 13);
-      ctx.fillRect(x + w - 11, y + 4, 3, h - 13);
-      // 3 shelf levels
-      for (const sy of [y + 6, y + Math.round(h * 0.36), y + Math.round(h * 0.64)]) {
-        ctx.fillStyle = '#cbd5e1';
-        ctx.fillRect(x + 6, sy, w - 12, 3);
-        ctx.strokeStyle = '#334155';
-        ctx.lineWidth = 0.8;
-        ctx.strokeRect(x + 6, sy, w - 12, 3);
-      }
-      // Small core cylinders resting directly on the middle shelf (only for sample storage racks)
-      if (!name.includes('оснаст')) {
-        const shelfY = y + Math.round(h * 0.36) - 4;
-        for (let i = -2; i <= 2; i++) {
-          this._drawRockCylinder(ctx, cx + i * 11, shelfY, 5, 7);
-        }
-      }
-    } else if (id.includes('table') || name.includes('стол')) {
-      // Proper laboratory bench with legs, edge lip & tabletop
-      ctx.fillStyle = '#475569';
-      ctx.fillRect(x + 8, y + h - 11, 4, 9);
-      ctx.fillRect(x + w - 12, y + h - 11, 4, 9);
-      ctx.fillStyle = '#94a3b8';
-      this.roundRect(ctx, x + 4, y + 6, w - 8, h - 16, 4, true, false);
-      ctx.fillStyle = '#e2e8f0';
-      this.roundRect(ctx, x + 4, y + 4, w - 8, h - 18, 4, true, true);
-      // Core samples placed on tabletop only for "Стол с образцами"
-      if (name.includes('образц')) {
-        for (let i = -2; i <= 2; i++) {
-          this._drawRockCylinder(ctx, cx + i * 14, cy - 3, 6, 9);
-        }
-      }
-    } else if (id.includes('italian') || name.includes('итальян')) {
-      const mainW = Math.max(48, w * 0.66);
+    if (id === 'italian_press' || name.includes('итальян')) {
+      // Open dark-blue Matest portal frame + core cylinder + white Servo Plus console on right
+      const mainW = Math.round(w * 0.68);
       ctx.fillStyle = '#1e3a8a';
-      this.roundRect(ctx, x + 4, y + h - 11, mainW, 8, 3, true, false);
-      ctx.fillRect(x + 8, y + 6, 6, h - 15);
-      ctx.fillRect(x + mainW - 10, y + 6, 6, h - 15);
-      this.roundRect(ctx, x + 4, y + 4, mainW, 8, 3, true, false);
-      ctx.fillStyle = '#64748b';
-      this.roundRect(ctx, x + mainW * 0.5 - 5, cy - 5, 12, 13, 2, true, false);
+      ctx.fillRect(x + 4, y + 4, mainW, 7);
+      ctx.fillRect(x + 8, y + 11, 6, h - 22);
+      ctx.fillRect(x + mainW - 10, y + 11, 6, h - 22);
+      ctx.fillRect(x + 4, y + h - 13, mainW, 6);
+      // Core specimen inside open frame
+      this._drawRockCylinder(ctx, x + mainW * 0.5 + 2, cy + 2, 10, 14);
 
+      // White Servo Plus console on right
       const consX = x + mainW + 6;
-      const consW = Math.max(14, w - mainW - 8);
-      ctx.fillStyle = '#e2e8f0';
-      this.roundRect(ctx, consX, y + 6, consW, h - 12, 4, true, true);
+      const consW = w - mainW - 8;
+      ctx.fillStyle = '#f8fafc';
+      this.roundRect(ctx, consX, y + 6, consW, h - 14, 4, true, true);
       ctx.fillStyle = '#1e3a8a';
       ctx.fillRect(consX + 3, y + 9, consW - 6, 8);
       ctx.fillStyle = '#facc15';
-      ctx.fillRect(consX + 3, y + h - 15, consW - 6, 3);
-    } else if (id.includes('russian') || name.includes('русск') || name.includes('зипа')) {
-      const mainW = Math.max(48, w * 0.66);
-      ctx.fillStyle = '#334155';
-      this.roundRect(ctx, x + 4, y + h - 11, mainW, 8, 3, true, false);
+      ctx.fillRect(consX + 3, y + h - 16, consW - 6, 3);
+    } else if (id === 'russian_press' || name.includes('русский') || name.includes('зипа')) {
+      // Open steel-gray 4-column Zippa portal frame + side control cabinet
+      const mainW = Math.round(w * 0.68);
       ctx.fillStyle = '#64748b';
-      this.roundRect(ctx, x + 6, y + 4, mainW - 4, 8, 3, true, false);
+      ctx.fillRect(x + 4, y + 4, mainW, 7);
+      ctx.fillRect(x + 4, y + h - 13, mainW, 6);
       ctx.fillStyle = '#cbd5e1';
-      for (const colX of [x + 10, x + 18, x + mainW - 18, x + mainW - 10]) {
-        ctx.fillRect(colX, y + 12, 3, h - 23);
+      for (const colX of [x + 8, x + 15, x + mainW - 15, x + mainW - 8]) {
+        ctx.fillRect(colX, y + 11, 3, h - 24);
       }
-      ctx.fillStyle = '#475569';
-      this.roundRect(ctx, x + mainW * 0.5 - 6, cy - 5, 13, 13, 2, true, false);
+      this._drawRockCylinder(ctx, x + mainW * 0.5 + 2, cy + 2, 10, 14);
 
       const cabX = x + mainW + 6;
-      const cabW = Math.max(14, w - mainW - 8);
-      ctx.fillStyle = '#94a3b8';
-      this.roundRect(ctx, cabX, y + 7, cabW, h - 13, 4, true, true);
-    } else if (id.includes('chinese') || name.includes('китай')) {
-      ctx.fillStyle = '#15803d';
-      this.roundRect(ctx, x + 6, y + h - 11, w - 12, 8, 3, true, false);
-      ctx.fillStyle = '#94a3b8';
-      this.roundRect(ctx, x + 10, y + 5, w - 20, 7, 3, true, false);
-      ctx.fillRect(x + 14, y + 12, 4, h - 23);
-      ctx.fillRect(x + w - 18, y + 12, 4, h - 23);
-      ctx.fillStyle = '#e7decb';
-      this.roundRect(ctx, cx - 11, cy - 6, 22, 13, 3, true, true);
-      ctx.fillStyle = '#ef4444';
-      ctx.beginPath(); ctx.arc(cx, cy, 4, 0, Math.PI * 2); ctx.fill();
-    } else if (id.includes('shear') || name.includes('сдвиг')) {
-      ctx.fillStyle = '#1d4ed8';
-      this.roundRect(ctx, x + 6, y + h - 11, w - 12, 9, 3, true, false);
-      ctx.fillStyle = '#cbd5e1';
-      ctx.fillRect(x + 14, y + 10, 4, h - 25);
-      ctx.fillRect(x + w - 18, y + 10, 4, h - 25);
-      ctx.fillStyle = '#1d4ed8';
-      ctx.fillRect(x + 10, y + 8, w - 20, 7);
-      ctx.fillStyle = '#94a3b8';
-      ctx.fillRect(cx - 5, y + 15, 10, 15);
-      ctx.fillStyle = '#f8fafc';
-      this.roundRect(ctx, cx - 13, cy + 2, 26, 15, 3, true, true);
-      ctx.fillStyle = '#0284c7';
-      ctx.fillRect(cx - 6, cy + 5, 12, 9);
-    } else if (id.includes('txt') || id.includes('deform') || name.includes('тхт') || name.includes('деформац')) {
-      ctx.fillStyle = '#15803d';
-      ctx.fillRect(x + 12, y + h - 12, 5, 9);
-      ctx.fillRect(x + w - 17, y + h - 12, 5, 9);
-      ctx.fillStyle = '#e7decb';
-      this.roundRect(ctx, x + 10, y + 5, w - 20, h - 16, 4, true, true);
+      const cabW = w - mainW - 8;
+      ctx.fillStyle = '#e2e8f0';
+      this.roundRect(ctx, cabX, y + 8, cabW, h - 16, 4, true, true);
+    } else if (id === 'chinese_press' || name.includes('китай')) {
+      // Open green/steel tension press frame + red specimen indicator
       ctx.fillStyle = '#16a34a';
-      this.roundRect(ctx, cx - 7, cy - 6, 14, 13, 2, true, false);
-    } else if (id.includes('vp_vs') || name.includes('vp') || name.includes('vs')) {
+      ctx.fillRect(x + 6, y + 4, w - 12, 6);
+      ctx.fillRect(x + 6, y + h - 13, w - 12, 6);
+      ctx.fillStyle = '#94a3b8';
+      ctx.fillRect(x + 12, y + 10, 4, h - 23);
+      ctx.fillRect(x + w - 16, y + 10, 4, h - 23);
+      ctx.fillStyle = '#ef4444';
+      ctx.beginPath(); ctx.arc(cx, cy, 4.5, 0, Math.PI * 2); ctx.fill();
+    } else if (id === 'txt_stand' || name.includes('тхт (')) {
+      // Open triaxial frame without gray background square
       ctx.fillStyle = '#64748b';
-      ctx.fillRect(x + 5, y + h - 7, 4, 5);
-      ctx.fillRect(x + w - 9, y + h - 7, 4, 5);
+      ctx.fillRect(x + 6, y + 4, w - 12, 6);
+      ctx.fillRect(x + 6, y + h - 13, w - 12, 6);
       ctx.fillStyle = '#cbd5e1';
-      this.roundRect(ctx, x + 3, y + 3, w - 6, h - 9, 3, true, true);
+      ctx.fillRect(x + 10, y + 10, 4, h - 23);
+      ctx.fillRect(x + w - 14, y + 10, 4, h - 23);
+      ctx.fillStyle = '#16a34a';
+      ctx.fillRect(cx - 5, cy - 5, 10, 10);
+    } else if (id === 'shear_device' || name.includes('сдвигов')) {
+      // Shear device mounted on its dedicated table
+      ctx.fillStyle = '#cbd5e1';
+      this.roundRect(ctx, x + 2, y + 4, w - 4, h - 10, 5, true, true);
+      ctx.strokeStyle = '#1d4ed8'; ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(x + 14, y + 12); ctx.lineTo(x + 14, y + h - 16);
+      ctx.moveTo(x + w - 14, y + 12); ctx.lineTo(x + w - 14, y + h - 16);
+      ctx.stroke();
       ctx.fillStyle = '#0284c7';
-      ctx.fillRect(x + 7, cy - 3, 6, 7);
-      ctx.fillRect(x + w - 13, cy - 3, 6, 7);
+      this.roundRect(ctx, cx - 10, cy - 4, 20, 14, 3, true, false);
+    } else if (id === 'deform_press' || name.includes('деформац')) {
+      // Horizontal deformation bench/press under the top-left table
+      ctx.fillStyle = '#cbd5e1';
+      this.roundRect(ctx, x + 2, y + 4, w - 4, h - 10, 4, true, true);
+      ctx.strokeStyle = '#64748b'; ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(x + 8, cy - 5); ctx.lineTo(x + w - 8, cy - 5);
+      ctx.moveTo(x + 8, cy + 5); ctx.lineTo(x + w - 8, cy + 5);
+      ctx.stroke();
+    } else if (id === 'vp_vs_stand' || name.includes('vp')) {
+      ctx.fillStyle = '#e2e8f0';
+      this.roundRect(ctx, x + 2, y + 3, w - 4, h - 8, 4, true, true);
+      ctx.fillStyle = '#0284c7';
+      ctx.fillRect(x + 8, cy - 4, 6, 8);
+      ctx.fillRect(x + w - 14, cy - 4, 6, 8);
       ctx.fillStyle = '#334155';
       ctx.fillRect(cx - 4, cy - 2, 8, 5);
+    } else if (id.includes('rack') || name === 'стеллаж') {
+      // Vertical multi-shelf rack with core cylinders inside compartments
+      ctx.fillStyle = '#64748b';
+      ctx.fillRect(x + 10, y + 4, 3, h - 10);
+      ctx.fillRect(x + w - 13, y + 4, 3, h - 10);
+      for (let i = 0; i < 4; i++) {
+        const sy = y + 8 + i * Math.round((h - 18) / 3);
+        ctx.fillStyle = '#cbd5e1';
+        ctx.fillRect(x + 8, sy, w - 16, 3);
+        if (i < 3) {
+          this._drawRockCylinder(ctx, cx + 6, sy + 9, 5, 7);
+          this._drawRockCylinder(ctx, cx + 14, sy + 9, 5, 7);
+        }
+      }
+    } else if (id.includes('table') || name.includes('стол')) {
+      ctx.fillStyle = '#e2e8f0';
+      this.roundRect(ctx, x + 3, y + 3, w - 6, h - 9, 4, true, true);
+      if (name.includes('образц')) {
+        for (let i = -2; i <= 2; i++) {
+          this._drawRockCylinder(ctx, cx + i * 14, cy - 2, 6, 9);
+        }
+      } else {
+        // Top-left desk with angled monitor
+        ctx.fillStyle = '#0284c7';
+        ctx.fillRect(cx - 10, cy - 5, 20, 8);
+      }
     } else if (id.includes('drill') || name.includes('сверлил')) {
       ctx.fillStyle = '#334155';
       this.roundRect(ctx, cx - 18, cy + 7, 36, 7, 3, true, false);
@@ -551,31 +609,38 @@ export class LabRenderer {
       ctx.fillStyle = '#38bdf8';
       ctx.beginPath(); ctx.ellipse(cx + 5, cy + 2, 12, 5.5, 0, 0, Math.PI * 2); ctx.fill();
     } else {
-      ctx.fillStyle = '#475569';
-      ctx.fillRect(x + 12, y + h - 10, 4, 7);
-      ctx.fillRect(x + w - 16, y + h - 10, 4, 7);
-      ctx.fillStyle = '#94a3b8';
-      this.roundRect(ctx, x + 10, y + 6, w - 20, h - 15, 3, true, true);
+      // Oil station / photo zone / PC without dark square box
+      ctx.fillStyle = '#cbd5e1';
+      this.roundRect(ctx, x + 6, y + 5, w - 12, h - 12, 4, true, true);
+      if (id.includes('oil') || name.includes('маслостанц')) {
+        ctx.fillStyle = '#16a34a';
+        ctx.fillRect(cx - 5, cy - 5, 10, 10);
+      } else if (id.includes('pc') || name.includes('пк')) {
+        ctx.fillStyle = '#ef4444';
+        ctx.beginPath(); ctx.arc(cx, cy - 2, 4, 0, Math.PI * 2); ctx.fill();
+      }
     }
 
     ctx.shadowBlur = 0;
 
     if (eq.interactive) {
       ctx.fillStyle = '#0f172a';
-      ctx.beginPath(); ctx.arc(x + w - 10, y + 10, 6.5, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = '#38bdf8'; ctx.font = 'bold 8px sans-serif'; ctx.textAlign = 'center';
-      ctx.fillText('\u25b6', x + w - 9.5, y + 12.6);
+      ctx.beginPath(); ctx.arc(x + w - 9, y + 9, 6, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#38bdf8'; ctx.font = 'bold 7.5px sans-serif'; ctx.textAlign = 'center';
+      ctx.fillText('\u25b6', x + w - 8.5, y + 11.5);
     }
 
-    ctx.font = eq.interactive ? 'bold 10.5px sans-serif' : '9.5px sans-serif';
-    const tw = ctx.measureText(eq.name).width + 10;
-    const lx = cx;
-    const ly = y + h - 7;
-    ctx.fillStyle = 'rgba(15, 23, 42, 0.88)';
-    this.roundRect(ctx, lx - tw * 0.5, ly - 7.5, tw, 14, 4, true, false);
-    ctx.fillStyle = isHovered ? '#38bdf8' : '#f8fafc';
-    ctx.textAlign = 'center';
-    ctx.fillText(eq.name, lx, ly + 3);
+    if (eq.name && eq.name !== 'Стол') {
+      ctx.font = eq.interactive ? 'bold 10px sans-serif' : '9px sans-serif';
+      const tw = ctx.measureText(eq.name).width + 10;
+      const lx = cx;
+      const ly = y + h - 5;
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.88)';
+      this.roundRect(ctx, lx - tw * 0.5, ly - 7, tw, 13, 4, true, false);
+      ctx.fillStyle = isHovered ? '#38bdf8' : '#f8fafc';
+      ctx.textAlign = 'center';
+      ctx.fillText(eq.name, lx, ly + 2.8);
+    }
 
     ctx.restore();
   }
