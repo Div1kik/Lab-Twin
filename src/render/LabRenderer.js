@@ -5,7 +5,6 @@ export class LabRenderer {
     this.t = 0;
   }
 
-  // Elevated angled 2.5D projection so stands, core trays and tall avatars read clearly
   project(x, y, z = 0, width = 1040, height = 560) {
     const cx = width * 0.5;
     const cy = height * 0.53;
@@ -24,7 +23,6 @@ export class LabRenderer {
 
     ctx.clearRect(0, 0, width, height);
 
-    // Tiled gray lab wall backdrop around floor
     ctx.fillStyle = '#4b525c';
     ctx.fillRect(0, 0, width, height);
     ctx.strokeStyle = 'rgba(255, 255, 255, 0.08)';
@@ -36,7 +34,6 @@ export class LabRenderer {
       ctx.beginPath(); ctx.moveTo(0, ty); ctx.lineTo(width, ty); ctx.stroke();
     }
 
-    // Angled room floor
     const tl = this.project(28, 34, 0, width, height);
     const tr = this.project(width - 28, 34, 0, width, height);
     const br = this.project(width - 28, height - 20, 0, width, height);
@@ -59,7 +56,6 @@ export class LabRenderer {
     ctx.fill();
     ctx.clip();
 
-    // Perspective floor grid
     ctx.strokeStyle = 'rgba(15, 23, 42, 0.11)';
     ctx.lineWidth = 1;
     for (let gx = 60; gx < width - 40; gx += 60) {
@@ -73,7 +69,6 @@ export class LabRenderer {
       ctx.beginPath(); ctx.moveTo(p1.x, p1.y); ctx.lineTo(p2.x, p2.y); ctx.stroke();
     }
 
-    // Open core trays with marking sheets in core_opening room
     if (room.id === 'core_opening') {
       for (let row = 0; row < 2; row++) {
         for (let col = 0; col < 3; col++) {
@@ -86,7 +81,7 @@ export class LabRenderer {
           ctx.fillStyle = '#cbd5e1';
           ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.lineTo(c.x, c.y); ctx.lineTo(d.x, d.y); ctx.closePath(); ctx.fill();
           ctx.strokeStyle = '#64748b'; ctx.lineWidth = 1.2; ctx.stroke();
-          // Core log sheet on tray
+
           const s1 = this.project(tx + 24, ty + 8, 6, width, height);
           const s2 = this.project(tx + 72, ty + 28, 6, width, height);
           ctx.fillStyle = 'rgba(255, 255, 255, 0.85)';
@@ -95,17 +90,16 @@ export class LabRenderer {
       }
     }
 
-    // Floor drainage trough in sample_prep
     if (room.id === 'sample_prep') {
       const d1 = this.project(70, 272, 0, width, height);
       const d2 = this.project(770, 272, 0, width, height);
       ctx.strokeStyle = '#475569'; ctx.lineWidth = 8;
       ctx.beginPath(); ctx.moveTo(d1.x, d1.y); ctx.lineTo(d2.x, d2.y); ctx.stroke();
       ctx.strokeStyle = '#e2e8f0'; ctx.lineWidth = 1.2; ctx.setLineDash([4, 4]);
-      ctx.beginPath(); ctx.moveTo(d1.x, d1.y); ctx.lineTo(d2.x, d2.y); ctx.stroke(); ctx.setLineDash([]);
+      ctx.beginPath(); ctx.moveTo(d1.x, d1.y); ctx.lineTo(d2.x, d2.y); ctx.stroke();
+      ctx.setLineDash([]);
     }
 
-    // Restricted workshop area
     for (const z of room.zones || []) {
       const z1 = this.project(z.x, z.y, 0, width, height);
       const z2 = this.project(z.x + z.w, z.y, 0, width, height);
@@ -129,7 +123,6 @@ export class LabRenderer {
 
     ctx.restore();
 
-    // Back & side wall height
     const wt1 = this.project(28, 34, 24, width, height);
     const wt2 = this.project(width - 28, 34, 24, width, height);
     ctx.fillStyle = '#64748b';
@@ -137,7 +130,6 @@ export class LabRenderer {
     ctx.strokeStyle = '#e2e8f0'; ctx.lineWidth = 2;
     ctx.beginPath(); ctx.moveTo(wt1.x, wt1.y); ctx.lineTo(wt2.x, wt2.y); ctx.stroke();
 
-    // Internal 3D walls
     for (const w of room.walls || []) {
       const p1 = this.project(w.x1, w.y1, 0, width, height);
       const p2 = this.project(w.x2, w.y2, 0, width, height);
@@ -149,7 +141,6 @@ export class LabRenderer {
       ctx.beginPath(); ctx.moveTo(t1.x, t1.y); ctx.lineTo(t2.x, t2.y); ctx.stroke();
     }
 
-    // Stairs in 2.5D
     if (room.stairs) {
       const s = room.stairs;
       const sp1 = this.project(s.x, s.y, 0, width, height);
@@ -292,7 +283,8 @@ export class LabRenderer {
       ctx.closePath(); ctx.stroke();
 
       const badge = this.project(eq.x + eq.w - 10, eq.y + 10, zH + 4, width, height);
-      ctx.fillStyle = '#0f172a'; ctx.beginPath(); ctx.arc(badge.x, badge.y, 7, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#0f172a';
+      ctx.beginPath(); ctx.arc(badge.x, badge.y, 7, 0, Math.PI * 2); ctx.fill();
       ctx.fillStyle = '#38bdf8'; ctx.font = 'bold 8.5px sans-serif'; ctx.textAlign = 'center';
       ctx.fillText('\u25b6', badge.x + 0.5, badge.y + 2.8);
     }
@@ -307,10 +299,9 @@ export class LabRenderer {
     ctx.restore();
   }
 
-  // Larger, readable human avatar ready for profile & seasonal skin customization
   drawAvatar3D(ctx, npc, isHovered, width, height) {
     const av = npc.avatar || { hair: '#1e293b', shirt: '#0284c7', skin: '#f1c29b', pants: '#0f172a', skinId: 'classic' };
-    const s = 1.42;
+    const s = 1.45;
     const stride = npc.moving ? Math.sin(this.t * 6) : 0;
     const bob = npc.moving ? Math.abs(Math.cos(this.t * 6)) * 3 : 0;
     const base = this.project(npc.x, npc.y, 0, width, height);
@@ -321,18 +312,15 @@ export class LabRenderer {
     ctx.save();
     if (isHovered) { ctx.shadowColor = '#38bdf8'; ctx.shadowBlur = 14; }
 
-    // Ground shadow
     ctx.fillStyle = 'rgba(15, 23, 42, 0.36)';
     ctx.beginPath(); ctx.ellipse(base.x + 4, base.y + 4, 18 * s * 0.7, 7 * s * 0.7, 0, 0, Math.PI * 2); ctx.fill();
 
-    // Legs
     ctx.strokeStyle = av.pants; ctx.lineWidth = 5 * s * 0.75; ctx.lineCap = 'round';
     ctx.beginPath();
     ctx.moveTo(bodyPt.x - 4 * s * 0.75, bodyPt.y + 5 * s * 0.75); ctx.lineTo(base.x - 4 * s * 0.75 - stride * 5, base.y);
     ctx.moveTo(bodyPt.x + 4 * s * 0.75, bodyPt.y + 5 * s * 0.75); ctx.lineTo(base.x + 4 * s * 0.75 + stride * 5, base.y);
     ctx.stroke();
 
-    // Torso & shoulders
     const twBody = 24 * s * 0.75;
     const thBody = 14 * s * 0.75;
     ctx.fillStyle = av.shirt;
@@ -341,14 +329,12 @@ export class LabRenderer {
     ctx.lineWidth = isHovered ? 2.4 : 1.4;
     this.roundRect(ctx, bodyPt.x - twBody * 0.5, bodyPt.y - thBody * 0.5, twBody, thBody, 6, false, true);
 
-    // Arms with swing
     ctx.strokeStyle = av.shirt; ctx.lineWidth = 4 * s * 0.75;
     ctx.beginPath();
     ctx.moveTo(bodyPt.x - twBody * 0.5, bodyPt.y - 2); ctx.lineTo(bodyPt.x - twBody * 0.5 - 3 - stride * 4, bodyPt.y + 8);
     ctx.moveTo(bodyPt.x + twBody * 0.5, bodyPt.y - 2); ctx.lineTo(bodyPt.x + twBody * 0.5 + 3 + stride * 4, bodyPt.y + 8);
     ctx.stroke();
 
-    // Head & hair
     const hr = 8.5 * s * 0.75;
     ctx.fillStyle = av.skin;
     ctx.beginPath(); ctx.arc(headPt.x, headPt.y, hr, 0, Math.PI * 2); ctx.fill();
@@ -357,13 +343,11 @@ export class LabRenderer {
     ctx.fillStyle = av.hair;
     ctx.beginPath(); ctx.arc(headPt.x, headPt.y - 1.5, hr * 1.04, Math.PI * 0.95, Math.PI * 2.05); ctx.fill();
 
-    // Optional seasonal/profile skin accent hook
     if (av.skinId === 'festive') {
       ctx.fillStyle = '#ef4444';
       ctx.beginPath(); ctx.moveTo(headPt.x - hr, headPt.y - 3); ctx.lineTo(headPt.x + hr, headPt.y - 3); ctx.lineTo(headPt.x, headPt.y - hr - 8); ctx.closePath(); ctx.fill();
     }
 
-    // Name plate
     ctx.shadowBlur = 0;
     ctx.font = 'bold 11px sans-serif';
     const tw = ctx.measureText(npc.name).width + 14;
