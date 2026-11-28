@@ -3,103 +3,160 @@ export class LabRenderer {
     this.canvas = canvas;
     this.ctx = canvas.getContext('2d');
     this.t = 0;
+    this.prevPos = new Map();
   }
 
+  // Right-angled 2.5D game camera view (looking from the right side across the room)
   project(x, y, z = 0, width = 1040, height = 560) {
-    const cx = width * 0.5;
-    const cy = height * 0.53;
-    const dx = x - cx;
-    const dy = y - cy;
-    const depthScale = 0.85 + ((y - 20) / Math.max(1, height - 40)) * 0.22;
-    const px = cx + dx * depthScale - z * 0.26;
-    const py = cy + dy * 0.82 - z * 0.88;
-    return { x: px, y: py, scale: depthScale };
+    const cx = width * 0.52;
+    const cy = height * 0.54;
+    const nx = (x - 520) / 520;
+    const ny = (y - 280) / 280;
+
+    // Skewed right-side tactical angle
+    const isoX = (nx - ny * 0.34) * 435;
+    const isoY = (ny * 0.72 + nx * 0.14) * 195;
+
+    const px = cx + isoX - z * 0.34;
+    const py = cy + isoY - z * 0.86;
+    return { x: px, y: py, scale: 0.94 + ny * 0.08 };
   }
 
   render(room, equipmentList, staffList, hoveredItem) {
-    this.t += 0.06;
+    this.t += 0.08;
     const ctx = this.ctx;
     const { width, height } = this.canvas;
 
     ctx.clearRect(0, 0, width, height);
 
-    ctx.fillStyle = '#4b525c';
+    // Dark architectural outer frame
+    ctx.fillStyle = '#252b34';
     ctx.fillRect(0, 0, width, height);
-    ctx.strokeStyle = 'rgba(255, 255, 255, 0.08)';
+
+    const x0 = 36, x1 = width - 36;
+    const y0 = 32, y1 = height - 24;
+
+    const p00 = this.project(x0, y0, 0, width, height);
+    const p10 = this.project(x1, y0, 0, width, height);
+    const p11 = this.project(x1, y1, 0, width, height);
+    const p01 = this.project(x0, y1, 0, width, height);
+
+    // Tall back wall (top edge) & right-side wall (right edge)
+    const wallH = 44;
+    const t00 = this.project(x0, y0, wallH, width, height);
+    const t10 = this.project(x1, y0, wallH, width, height);
+    const t11 = this.project(x1, y1, wallH, width, height);
+
+    // Back wall
+    ctx.fillStyle = '#525b66';
+    ctx.beginPath();
+    ctx.moveTo(p00.x, p00.y);
+    ctx.lineTo(p10.x, p10.y);
+    ctx.lineTo(t10.x, t10.y);
+    ctx.lineTo(t00.x, t00.y);
+    ctx.closePath();
+    ctx.fill();
+
+    // Tile lines on back wall
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.09)';
     ctx.lineWidth = 1;
-    for (let tx = 0; tx < width; tx += 48) {
-      ctx.beginPath(); ctx.moveTo(tx, 0); ctx.lineTo(tx, height); ctx.stroke();
-    }
-    for (let ty = 0; ty < height; ty += 48) {
-      ctx.beginPath(); ctx.moveTo(0, ty); ctx.lineTo(width, ty); ctx.stroke();
+    for (let wx = x0 + 60; wx < x1; wx += 60) {
+      const b = this.project(wx, y0, 0, width, height);
+      const u = this.project(wx, y0, wallH, width, height);
+      ctx.beginPath(); ctx.moveTo(b.x, b.y); ctx.lineTo(u.x, u.y); ctx.stroke();
     }
 
-    const tl = this.project(28, 34, 0, width, height);
-    const tr = this.project(width - 28, 34, 0, width, height);
-    const br = this.project(width - 28, height - 20, 0, width, height);
-    const bl = this.project(28, height - 20, 0, width, height);
+    // Right wall
+    ctx.fillStyle = '#434b55';
+    ctx.beginPath();
+    ctx.moveTo(p10.x, p10.y);
+    ctx.lineTo(p11.x, p11.y);
+    ctx.lineTo(t11.x, t11.y);
+    ctx.lineTo(t10.x, t10.y);
+    ctx.closePath();
+    ctx.fill();
 
-    const floorGrad = ctx.createLinearGradient(0, tl.y, 0, br.y);
+    // Wall top cap
+    ctx.strokeStyle = '#cbd5e1';
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.moveTo(t00.x, t00.y);
+    ctx.lineTo(t10.x, t10.y);
+    ctx.lineTo(t11.x, t11.y);
+    ctx.stroke();
+
+    // Floor polygon
+    const floorGrad = ctx.createLinearGradient(p10.x, p10.y, p01.x, p01.y);
     if (room.id === 'core_opening') {
-      floorGrad.addColorStop(0, '#8e959f');
-      floorGrad.addColorStop(1, '#b2b8c0');
+      floorGrad.addColorStop(0, '#88909b');
+      floorGrad.addColorStop(1, '#b4bac2');
     } else {
-      floorGrad.addColorStop(0, '#96938a');
-      floorGrad.addColorStop(1, '#bcb8ae');
+      floorGrad.addColorStop(0, '#8f8c83');
+      floorGrad.addColorStop(1, '#bdb9af');
     }
 
     ctx.save();
     ctx.beginPath();
-    ctx.moveTo(tl.x, tl.y); ctx.lineTo(tr.x, tr.y); ctx.lineTo(br.x, br.y); ctx.lineTo(bl.x, bl.y);
+    ctx.moveTo(p00.x, p00.y);
+    ctx.lineTo(p10.x, p10.y);
+    ctx.lineTo(p11.x, p11.y);
+    ctx.lineTo(p01.x, p01.y);
     ctx.closePath();
     ctx.fillStyle = floorGrad;
     ctx.fill();
     ctx.clip();
 
-    ctx.strokeStyle = 'rgba(15, 23, 42, 0.11)';
+    // Angled floor tiles
+    ctx.strokeStyle = 'rgba(15, 23, 42, 0.12)';
     ctx.lineWidth = 1;
-    for (let gx = 60; gx < width - 40; gx += 60) {
-      const p1 = this.project(gx, 34, 0, width, height);
-      const p2 = this.project(gx, height - 20, 0, width, height);
-      ctx.beginPath(); ctx.moveTo(p1.x, p1.y); ctx.lineTo(p2.x, p2.y); ctx.stroke();
+    for (let gx = x0 + 50; gx < x1; gx += 50) {
+      const a = this.project(gx, y0, 0, width, height);
+      const b = this.project(gx, y1, 0, width, height);
+      ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
     }
-    for (let gy = 64; gy < height - 20; gy += 48) {
-      const p1 = this.project(28, gy, 0, width, height);
-      const p2 = this.project(width - 28, gy, 0, width, height);
-      ctx.beginPath(); ctx.moveTo(p1.x, p1.y); ctx.lineTo(p2.x, p2.y); ctx.stroke();
+    for (let gy = y0 + 45; gy < y1; gy += 45) {
+      const a = this.project(x0, gy, 0, width, height);
+      const b = this.project(x1, gy, 0, width, height);
+      ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
     }
 
+    // Core opening trays & marking logs
     if (room.id === 'core_opening') {
-      for (let row = 0; row < 2; row++) {
-        for (let col = 0; col < 3; col++) {
-          const tx = 140 + col * 195;
-          const ty = 155 + row * 95;
-          const a = this.project(tx, ty, 4, width, height);
-          const b = this.project(tx + 150, ty, 4, width, height);
-          const c = this.project(tx + 150, ty + 46, 4, width, height);
-          const d = this.project(tx, ty + 46, 4, width, height);
+      for (let r = 0; r < 2; r++) {
+        for (let c = 0; c < 3; c++) {
+          const tx = 150 + c * 195;
+          const ty = 150 + r * 95;
+          const a = this.project(tx, ty, 3, width, height);
+          const b = this.project(tx + 145, ty, 3, width, height);
+          const d = this.project(tx + 145, ty + 42, 3, width, height);
+          const e = this.project(tx, ty + 42, 3, width, height);
           ctx.fillStyle = '#cbd5e1';
-          ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.lineTo(c.x, c.y); ctx.lineTo(d.x, d.y); ctx.closePath(); ctx.fill();
-          ctx.strokeStyle = '#64748b'; ctx.lineWidth = 1.2; ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.lineTo(d.x, d.y); ctx.lineTo(e.x, e.y); ctx.closePath(); ctx.fill();
+          ctx.strokeStyle = '#475569'; ctx.lineWidth = 1.2; ctx.stroke();
 
-          const s1 = this.project(tx + 24, ty + 8, 6, width, height);
-          const s2 = this.project(tx + 72, ty + 28, 6, width, height);
-          ctx.fillStyle = 'rgba(255, 255, 255, 0.85)';
-          ctx.fillRect(s1.x, s1.y, Math.max(18, s2.x - s1.x), Math.max(10, s2.y - s1.y));
+          // Core cylinders inside tray
+          ctx.strokeStyle = '#64748b'; ctx.lineWidth = 2;
+          for (let k = 0; k < 3; k++) {
+            const k1 = this.project(tx + 10, ty + 11 + k * 10, 5, width, height);
+            const k2 = this.project(tx + 135, ty + 11 + k * 10, 5, width, height);
+            ctx.beginPath(); ctx.moveTo(k1.x, k1.y); ctx.lineTo(k2.x, k2.y); ctx.stroke();
+          }
         }
       }
     }
 
+    // Floor drainage trough in sample_prep
     if (room.id === 'sample_prep') {
-      const d1 = this.project(70, 272, 0, width, height);
-      const d2 = this.project(770, 272, 0, width, height);
-      ctx.strokeStyle = '#475569'; ctx.lineWidth = 8;
+      const d1 = this.project(80, 270, 0, width, height);
+      const d2 = this.project(780, 270, 0, width, height);
+      ctx.strokeStyle = '#334155'; ctx.lineWidth = 8;
       ctx.beginPath(); ctx.moveTo(d1.x, d1.y); ctx.lineTo(d2.x, d2.y); ctx.stroke();
       ctx.strokeStyle = '#e2e8f0'; ctx.lineWidth = 1.2; ctx.setLineDash([4, 4]);
       ctx.beginPath(); ctx.moveTo(d1.x, d1.y); ctx.lineTo(d2.x, d2.y); ctx.stroke();
       ctx.setLineDash([]);
     }
 
+    // Restricted zones
     for (const z of room.zones || []) {
       const z1 = this.project(z.x, z.y, 0, width, height);
       const z2 = this.project(z.x + z.w, z.y, 0, width, height);
@@ -110,37 +167,31 @@ export class LabRenderer {
       ctx.closePath();
       ctx.fillStyle = 'rgba(51, 65, 85, 0.28)'; ctx.fill();
       ctx.strokeStyle = 'rgba(51, 65, 85, 0.55)'; ctx.setLineDash([5, 4]); ctx.stroke(); ctx.setLineDash([]);
-      ctx.fillStyle = '#1e293b'; ctx.font = 'bold 10.5px sans-serif'; ctx.textAlign = 'center';
-      z.label.split('\n').forEach((line, idx) => ctx.fillText(line, (z1.x + z3.x) * 0.5, z3.y - 22 + idx * 13));
-    }
-
-    if (room.id === 'press_hall') {
-      const h1 = this.project(955, 92, 6, width, height);
-      const h2 = this.project(974, 92, 6, width, height);
-      ctx.strokeStyle = '#dc2626'; ctx.lineWidth = 3.5;
-      ctx.beginPath(); ctx.moveTo(h1.x, h1.y); ctx.lineTo(h2.x, h2.y); ctx.stroke();
+      ctx.fillStyle = '#0f172a'; ctx.font = 'bold 10.5px sans-serif'; ctx.textAlign = 'center';
+      z.label.split('\n').forEach((line, idx) => ctx.fillText(line, (z1.x + z3.x) * 0.5, z3.y - 18 + idx * 13));
     }
 
     ctx.restore();
 
-    const wt1 = this.project(28, 34, 24, width, height);
-    const wt2 = this.project(width - 28, 34, 24, width, height);
-    ctx.fillStyle = '#64748b';
-    ctx.beginPath(); ctx.moveTo(tl.x, tl.y); ctx.lineTo(tr.x, tr.y); ctx.lineTo(wt2.x, wt2.y); ctx.lineTo(wt1.x, wt1.y); ctx.closePath(); ctx.fill();
-    ctx.strokeStyle = '#e2e8f0'; ctx.lineWidth = 2;
-    ctx.beginPath(); ctx.moveTo(wt1.x, wt1.y); ctx.lineTo(wt2.x, wt2.y); ctx.stroke();
-
+    // Tall internal 2.5D walls
     for (const w of room.walls || []) {
-      const p1 = this.project(w.x1, w.y1, 0, width, height);
-      const p2 = this.project(w.x2, w.y2, 0, width, height);
-      const t1 = this.project(w.x1, w.y1, 20, width, height);
-      const t2 = this.project(w.x2, w.y2, 20, width, height);
+      const hWall = 34;
+      const a0 = this.project(w.x1, w.y1, 0, width, height);
+      const b0 = this.project(w.x2, w.y2, 0, width, height);
+      const a1 = this.project(w.x1, w.y1, hWall, width, height);
+      const b1 = this.project(w.x2, w.y2, hWall, width, height);
+
       ctx.fillStyle = '#475569';
-      ctx.beginPath(); ctx.moveTo(p1.x, p1.y); ctx.lineTo(p2.x, p2.y); ctx.lineTo(t2.x, t2.y); ctx.lineTo(t1.x, t1.y); ctx.closePath(); ctx.fill();
-      ctx.strokeStyle = '#cbd5e1'; ctx.lineWidth = 3;
-      ctx.beginPath(); ctx.moveTo(t1.x, t1.y); ctx.lineTo(t2.x, t2.y); ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(a0.x, a0.y); ctx.lineTo(b0.x, b0.y); ctx.lineTo(b1.x, b1.y); ctx.lineTo(a1.x, a1.y);
+      ctx.closePath(); ctx.fill();
+
+      ctx.strokeStyle = '#e2e8f0';
+      ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.moveTo(a1.x, a1.y); ctx.lineTo(b1.x, b1.y); ctx.stroke();
     }
 
+    // Stairs in 2.5D
     if (room.stairs) {
       const s = room.stairs;
       const sp1 = this.project(s.x, s.y, 0, width, height);
@@ -152,18 +203,27 @@ export class LabRenderer {
       ctx.strokeStyle = '#e2e8f0'; ctx.lineWidth = 1.5; ctx.stroke();
       for (let i = 1; i < 6; i++) {
         const sy = s.y + (s.h / 6) * i;
-        const a = this.project(s.x, sy, i * 2, width, height);
-        const b = this.project(s.x + s.w, sy, i * 2, width, height);
+        const a = this.project(s.x, sy, i * 2.5, width, height);
+        const b = this.project(s.x + s.w, sy, i * 2.5, width, height);
         ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
       }
       ctx.fillStyle = '#f8fafc'; ctx.font = 'bold 10.5px sans-serif'; ctx.textAlign = 'center';
       s.label.split('\n').forEach((line, idx) => ctx.fillText(line, (sp1.x + sp2.x) * 0.5, sp1.y - 14 + idx * 12));
     }
 
+    // Sort drawables back-to-front by (x + y) for right-side camera
     const drawables = [];
-    for (const eq of equipmentList) drawables.push({ kind: 'eq', ySort: eq.y + eq.h, data: eq });
-    for (const npc of staffList) drawables.push({ kind: 'npc', ySort: npc.y + 14, data: npc });
-    drawables.sort((a, b) => a.ySort - b.ySort);
+    for (const eq of equipmentList) {
+      drawables.push({ kind: 'eq', depth: eq.x * 0.35 + (eq.y + eq.h) * 1.15, data: eq });
+    }
+    for (const npc of staffList) {
+      const prev = this.prevPos.get(npc.id);
+      const moved = prev ? (Math.hypot(npc.x - prev.x, npc.y - prev.y) > 0.15) : false;
+      this.prevPos.set(npc.id, { x: npc.x, y: npc.y });
+      npc._isWalking = Boolean(npc.moving || moved);
+      drawables.push({ kind: 'npc', depth: npc.x * 0.35 + npc.y * 1.15, data: npc });
+    }
+    drawables.sort((a, b) => a.depth - b.depth);
 
     for (const item of drawables) {
       const isHovered = hoveredItem && hoveredItem.id === item.data.id;
@@ -203,10 +263,10 @@ export class LabRenderer {
     const p11 = this.project(x + w, y + h, 0, width, height);
     const p01 = this.project(x, y + h, 0, width, height);
 
-    ctx.fillStyle = 'rgba(15, 23, 42, 0.25)';
+    ctx.fillStyle = 'rgba(15, 23, 42, 0.26)';
     ctx.beginPath();
-    ctx.moveTo(p00.x + 5, p00.y + 5); ctx.lineTo(p10.x + 7, p10.y + 5);
-    ctx.lineTo(p11.x + 7, p11.y + 7); ctx.lineTo(p01.x + 5, p01.y + 7);
+    ctx.moveTo(p00.x + 6, p00.y + 5); ctx.lineTo(p10.x + 8, p10.y + 5);
+    ctx.lineTo(p11.x + 8, p11.y + 7); ctx.lineTo(p01.x + 6, p01.y + 7);
     ctx.closePath(); ctx.fill();
 
     const t00 = this.project(x, y, zH, width, height);
@@ -223,7 +283,7 @@ export class LabRenderer {
 
     ctx.fillStyle = pal.body;
     ctx.beginPath(); ctx.moveTo(t00.x, t00.y); ctx.lineTo(t10.x, t10.y); ctx.lineTo(t11.x, t11.y); ctx.lineTo(t01.x, t01.y); ctx.closePath(); ctx.fill();
-    ctx.strokeStyle = 'rgba(255, 255, 255, 0.55)'; ctx.lineWidth = 1.2; ctx.stroke();
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.65)'; ctx.lineWidth = 1.2; ctx.stroke();
 
     return { p00, p10, p11, p01, t00, t10, t11, t01 };
   }
@@ -231,39 +291,61 @@ export class LabRenderer {
   drawEquipment3D(ctx, eq, isHovered, width, height) {
     ctx.save();
     const pal = this.getPalette(eq);
-    const zH = eq.id.includes('press') || eq.id === 'txt_stand' ? 30 : (eq.id.includes('table') || eq.id.includes('rack') ? 12 : 18);
+    const zH = eq.id.includes('press') || eq.id === 'txt_stand' ? 34 : (eq.id.includes('table') || eq.id.includes('rack') ? 13 : 20);
 
     if (isHovered) { ctx.shadowColor = pal.trim; ctx.shadowBlur = 14; }
     const box = this.drawBox3D(ctx, eq.x, eq.y, eq.w, eq.h, zH, pal, width, height);
     ctx.shadowBlur = 0;
 
     if (eq.id.includes('press') || eq.id === 'txt_stand') {
-      const cL1 = this.project(eq.x + 14, eq.y + eq.h * 0.5, 4, width, height);
+      // Twin guide columns + upper/lower platen + rock specimen + side controller
+      const cL1 = this.project(eq.x + 14, eq.y + eq.h * 0.5, 5, width, height);
       const cL2 = this.project(eq.x + 14, eq.y + eq.h * 0.5, zH - 2, width, height);
-      const cR1 = this.project(eq.x + eq.w - 14, eq.y + eq.h * 0.5, 4, width, height);
+      const cR1 = this.project(eq.x + eq.w - 14, eq.y + eq.h * 0.5, 5, width, height);
       const cR2 = this.project(eq.x + eq.w - 14, eq.y + eq.h * 0.5, zH - 2, width, height);
-      ctx.strokeStyle = pal.accent; ctx.lineWidth = 3.5;
+      ctx.strokeStyle = pal.accent; ctx.lineWidth = 4;
       ctx.beginPath(); ctx.moveTo(cL1.x, cL1.y); ctx.lineTo(cL2.x, cL2.y); ctx.stroke();
       ctx.beginPath(); ctx.moveTo(cR1.x, cR1.y); ctx.lineTo(cR2.x, cR2.y); ctx.stroke();
+
+      const pTopA = this.project(eq.x + 10, eq.y + eq.h * 0.5, zH - 6, width, height);
+      const pTopB = this.project(eq.x + eq.w - 10, eq.y + eq.h * 0.5, zH - 6, width, height);
+      ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.moveTo(pTopA.x, pTopA.y); ctx.lineTo(pTopB.x, pTopB.y); ctx.stroke();
+
       const sBot = this.project(eq.x + eq.w * 0.5, eq.y + eq.h * 0.5, 8, width, height);
-      const sTop = this.project(eq.x + eq.w * 0.5, eq.y + eq.h * 0.5, 18, width, height);
-      ctx.strokeStyle = '#334155'; ctx.lineWidth = 7;
+      const sTop = this.project(eq.x + eq.w * 0.5, eq.y + eq.h * 0.5, 20, width, height);
+      ctx.strokeStyle = '#334155'; ctx.lineWidth = 8;
       ctx.beginPath(); ctx.moveTo(sBot.x, sBot.y); ctx.lineTo(sTop.x, sTop.y); ctx.stroke();
+
+      // Control monitor next to press
+      const m1 = this.project(eq.x + eq.w + 8, eq.y + eq.h * 0.4, 10, width, height);
+      const m2 = this.project(eq.x + eq.w + 8, eq.y + eq.h * 0.4, 24, width, height);
+      ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 3.5;
+      ctx.beginPath(); ctx.moveTo(m1.x, m1.y); ctx.lineTo(m2.x, m2.y); ctx.stroke();
     } else if (eq.id === 'shear_device') {
-      const sh1 = this.project(eq.x + 16, eq.y + eq.h * 0.5, zH + 2, width, height);
-      const sh2 = this.project(eq.x + eq.w - 16, eq.y + eq.h * 0.5, zH + 2, width, height);
-      ctx.strokeStyle = pal.accent; ctx.lineWidth = 4;
+      const sh1 = this.project(eq.x + 14, eq.y + eq.h * 0.5, zH + 3, width, height);
+      const sh2 = this.project(eq.x + eq.w - 14, eq.y + eq.h * 0.5, zH + 3, width, height);
+      ctx.strokeStyle = pal.accent; ctx.lineWidth = 4.5;
       ctx.beginPath(); ctx.moveTo(sh1.x, sh1.y); ctx.lineTo(sh2.x, sh2.y); ctx.stroke();
+      const car = this.project(eq.x + eq.w * 0.5, eq.y + eq.h * 0.5, zH + 5, width, height);
+      ctx.fillStyle = '#0284c7';
+      ctx.fillRect(car.x - 9, car.y - 5, 18, 10);
     } else if (eq.id.includes('saw')) {
-      const disc = this.project(eq.x + eq.w * 0.5, eq.y + eq.h * 0.5, zH + 4, width, height);
-      ctx.fillStyle = '#1e293b'; ctx.beginPath(); ctx.arc(disc.x, disc.y, 11, Math.PI, 0); ctx.fill();
-      ctx.strokeStyle = '#ef4444'; ctx.lineWidth = 2; ctx.stroke();
+      const disc = this.project(eq.x + eq.w * 0.5, eq.y + eq.h * 0.5, zH + 5, width, height);
+      ctx.fillStyle = '#1e293b'; ctx.beginPath(); ctx.arc(disc.x, disc.y, 12, Math.PI, 0); ctx.fill();
+      ctx.strokeStyle = '#ef4444'; ctx.lineWidth = 2.2; ctx.stroke();
     } else if (eq.id.includes('grinder')) {
-      const d1 = this.project(eq.x + eq.w * 0.35, eq.y + eq.h * 0.5, zH + 3, width, height);
-      const d2 = this.project(eq.x + eq.w * 0.65, eq.y + eq.h * 0.5, zH + 3, width, height);
-      ctx.strokeStyle = '#1d4ed8'; ctx.lineWidth = 2.5;
-      ctx.beginPath(); ctx.arc(d1.x, d1.y, 7, 0, Math.PI * 2); ctx.stroke();
-      ctx.beginPath(); ctx.arc(d2.x, d2.y, 7, 0, Math.PI * 2); ctx.stroke();
+      const d1 = this.project(eq.x + eq.w * 0.34, eq.y + eq.h * 0.5, zH + 3, width, height);
+      const d2 = this.project(eq.x + eq.w * 0.66, eq.y + eq.h * 0.5, zH + 3, width, height);
+      ctx.strokeStyle = '#1d4ed8'; ctx.lineWidth = 2.6;
+      ctx.beginPath(); ctx.arc(d1.x, d1.y, 7.5, 0, Math.PI * 2); ctx.stroke();
+      ctx.beginPath(); ctx.arc(d2.x, d2.y, 7.5, 0, Math.PI * 2); ctx.stroke();
+    } else if (eq.id.includes('table') || eq.id.includes('rack')) {
+      for (let cx = eq.x + 16; cx < eq.x + eq.w - 14; cx += 24) {
+        const b = this.project(cx, eq.y + eq.h * 0.5, zH + 3, width, height);
+        ctx.fillStyle = '#475569';
+        ctx.beginPath(); ctx.arc(b.x, b.y, 5, 0, Math.PI * 2); ctx.fill();
+      }
     } else if (eq.id.includes('core_boxes')) {
       for (let cx = eq.x + 18; cx < eq.x + eq.w - 18; cx += 30) {
         const b = this.project(cx, eq.y + eq.h * 0.5, zH + 3, width, height);
@@ -289,7 +371,7 @@ export class LabRenderer {
       ctx.fillText('\u25b6', badge.x + 0.5, badge.y + 2.8);
     }
 
-    const labelPt = this.project(eq.x + eq.w * 0.5, eq.y + eq.h * 0.5, zH + 11, width, height);
+    const labelPt = this.project(eq.x + eq.w * 0.5, eq.y + eq.h * 0.5, zH + 12, width, height);
     ctx.font = eq.interactive ? 'bold 11px sans-serif' : '10px sans-serif';
     const tw = ctx.measureText(eq.name).width + 12;
     ctx.fillStyle = 'rgba(15, 23, 42, 0.84)';
@@ -301,51 +383,63 @@ export class LabRenderer {
 
   drawAvatar3D(ctx, npc, isHovered, width, height) {
     const av = npc.avatar || { hair: '#1e293b', shirt: '#0284c7', skin: '#f1c29b', pants: '#0f172a', skinId: 'classic' };
-    const s = 1.45;
-    const stride = npc.moving ? Math.sin(this.t * 6) : 0;
-    const bob = npc.moving ? Math.abs(Math.cos(this.t * 6)) * 3 : 0;
+    const s = 1.5;
+    const walking = Boolean(npc._isWalking);
+    const swing = walking ? Math.sin(this.t * 8) : 0;
+    const bob = walking ? Math.abs(Math.cos(this.t * 8)) * 3.5 : 0;
+
     const base = this.project(npc.x, npc.y, 0, width, height);
-    const bodyPt = this.project(npc.x, npc.y, 12 * s + bob, width, height);
-    const headPt = this.project(npc.x, npc.y, 29 * s + bob, width, height);
-    const tagPt = this.project(npc.x, npc.y, 49 * s + bob, width, height);
+    const hipPt = this.project(npc.x, npc.y, 11 * s + bob, width, height);
+    const shoulderPt = this.project(npc.x, npc.y, 21 * s + bob, width, height);
+    const headPt = this.project(npc.x, npc.y, 31 * s + bob, width, height);
+    const tagPt = this.project(npc.x, npc.y, 50 * s + bob, width, height);
 
     ctx.save();
     if (isHovered) { ctx.shadowColor = '#38bdf8'; ctx.shadowBlur = 14; }
 
+    // Ground shadow
     ctx.fillStyle = 'rgba(15, 23, 42, 0.36)';
-    ctx.beginPath(); ctx.ellipse(base.x + 4, base.y + 4, 18 * s * 0.7, 7 * s * 0.7, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(base.x + 5, base.y + 4, 14, 5.5, 0, 0, Math.PI * 2); ctx.fill();
 
-    ctx.strokeStyle = av.pants; ctx.lineWidth = 5 * s * 0.75; ctx.lineCap = 'round';
+    // Animated legs
+    ctx.strokeStyle = av.pants;
+    ctx.lineWidth = 4.6;
+    ctx.lineCap = 'round';
     ctx.beginPath();
-    ctx.moveTo(bodyPt.x - 4 * s * 0.75, bodyPt.y + 5 * s * 0.75); ctx.lineTo(base.x - 4 * s * 0.75 - stride * 5, base.y);
-    ctx.moveTo(bodyPt.x + 4 * s * 0.75, bodyPt.y + 5 * s * 0.75); ctx.lineTo(base.x + 4 * s * 0.75 + stride * 5, base.y);
+    ctx.moveTo(hipPt.x - 4, hipPt.y);
+    ctx.lineTo(base.x - 4 - swing * 7, base.y);
+    ctx.moveTo(hipPt.x + 4, hipPt.y);
+    ctx.lineTo(base.x + 4 + swing * 7, base.y);
     ctx.stroke();
 
-    const twBody = 24 * s * 0.75;
-    const thBody = 14 * s * 0.75;
+    // Torso
     ctx.fillStyle = av.shirt;
-    this.roundRect(ctx, bodyPt.x - twBody * 0.5, bodyPt.y - thBody * 0.5, twBody, thBody, 6, true, false);
-    ctx.strokeStyle = isHovered ? '#ffffff' : 'rgba(255,255,255,0.82)';
+    this.roundRect(ctx, shoulderPt.x - 9.5, shoulderPt.y - 2, 19, 13, 5, true, false);
+    ctx.strokeStyle = isHovered ? '#ffffff' : 'rgba(255,255,255,0.85)';
     ctx.lineWidth = isHovered ? 2.4 : 1.4;
-    this.roundRect(ctx, bodyPt.x - twBody * 0.5, bodyPt.y - thBody * 0.5, twBody, thBody, 6, false, true);
+    this.roundRect(ctx, shoulderPt.x - 9.5, shoulderPt.y - 2, 19, 13, 5, false, true);
 
-    ctx.strokeStyle = av.shirt; ctx.lineWidth = 4 * s * 0.75;
+    // Animated arms (opposite swing to legs)
+    ctx.strokeStyle = av.shirt;
+    ctx.lineWidth = 3.8;
     ctx.beginPath();
-    ctx.moveTo(bodyPt.x - twBody * 0.5, bodyPt.y - 2); ctx.lineTo(bodyPt.x - twBody * 0.5 - 3 - stride * 4, bodyPt.y + 8);
-    ctx.moveTo(bodyPt.x + twBody * 0.5, bodyPt.y - 2); ctx.lineTo(bodyPt.x + twBody * 0.5 + 3 + stride * 4, bodyPt.y + 8);
+    ctx.moveTo(shoulderPt.x - 9.5, shoulderPt.y + 1);
+    ctx.lineTo(shoulderPt.x - 12 + swing * 7, shoulderPt.y + 10);
+    ctx.moveTo(shoulderPt.x + 9.5, shoulderPt.y + 1);
+    ctx.lineTo(shoulderPt.x + 12 - swing * 7, shoulderPt.y + 10);
     ctx.stroke();
 
-    const hr = 8.5 * s * 0.75;
+    // Head & hair
     ctx.fillStyle = av.skin;
-    ctx.beginPath(); ctx.arc(headPt.x, headPt.y, hr, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(headPt.x, headPt.y, 6.8, 0, Math.PI * 2); ctx.fill();
     ctx.strokeStyle = 'rgba(15, 23, 42, 0.35)'; ctx.lineWidth = 1; ctx.stroke();
 
     ctx.fillStyle = av.hair;
-    ctx.beginPath(); ctx.arc(headPt.x, headPt.y - 1.5, hr * 1.04, Math.PI * 0.95, Math.PI * 2.05); ctx.fill();
+    ctx.beginPath(); ctx.arc(headPt.x, headPt.y - 1.5, 7.1, Math.PI * 0.95, Math.PI * 2.05); ctx.fill();
 
     if (av.skinId === 'festive') {
       ctx.fillStyle = '#ef4444';
-      ctx.beginPath(); ctx.moveTo(headPt.x - hr, headPt.y - 3); ctx.lineTo(headPt.x + hr, headPt.y - 3); ctx.lineTo(headPt.x, headPt.y - hr - 8); ctx.closePath(); ctx.fill();
+      ctx.beginPath(); ctx.moveTo(headPt.x - 7, headPt.y - 3); ctx.lineTo(headPt.x + 7, headPt.y - 3); ctx.lineTo(headPt.x, headPt.y - 15); ctx.closePath(); ctx.fill();
     }
 
     ctx.shadowBlur = 0;
