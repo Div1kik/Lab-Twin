@@ -150,7 +150,8 @@ export class LabRenderer {
     return false;
   }
 
-  _syncPressHallBlueprint(room, equipmentList) {
+  // Exact compact press hall layout matching the user's final Paint mockup
+  _syncCompactPressHall(room, equipmentList) {
     if (!room || room.id !== 'press_hall') return;
 
     const hasChinese = equipmentList.some(
@@ -160,10 +161,10 @@ export class LabRenderer {
       equipmentList.push({
         id: 'chinese_press',
         name: 'Китайский пресс',
-        x: 790,
-        y: 382,
+        x: 584,
+        y: 374,
         w: 92,
-        h: 58,
+        h: 56,
         interactive: true
       });
     }
@@ -173,68 +174,78 @@ export class LabRenderer {
       const id = (eq.id || '').toLowerCase();
       const name = (eq.name || '').toLowerCase();
 
-      if (id === 'deform_pc' || name.includes('пк (деформац')) {
+      if (id === 'deform_pc' || name.includes('пк (деформац') || name === 'стол') {
         eq.name = 'Стол';
-        eq.x = 228;
-        eq.y = 48;
-        eq.w = 68;
-        eq.h = 38;
+        eq.x = 224;
+        eq.y = 46;
+        eq.w = 64;
+        eq.h = 34;
         eq.interactive = false;
       } else if (id === 'deform_press' || name.includes('пресс деформац')) {
-        eq.x = 224;
-        eq.y = 94;
-        eq.w = 88;
-        eq.h = 56;
+        eq.x = 222;
+        eq.y = 88;
+        eq.w = 82;
+        eq.h = 52;
       } else if (id === 'vp_vs_stand' || name.includes('vp')) {
-        eq.x = 228;
-        eq.y = 166;
-        eq.w = 68;
-        eq.h = 44;
+        eq.x = 226;
+        eq.y = 156;
+        eq.w = 62;
+        eq.h = 40;
       } else if (id === 'shear_device' || name.includes('сдвигов')) {
         eq.x = 226;
-        eq.y = 228;
-        eq.w = 72;
-        eq.h = 114;
+        eq.y = 212;
+        eq.w = 68;
+        eq.h = 108;
       } else if (id === 'italian_press' || name.includes('итальян')) {
-        eq.x = 408;
+        eq.x = 342;
         eq.y = 48;
-        eq.w = 122;
-        eq.h = 74;
-      } else if (id === 'txt_stand' || name.includes('тхт (')) {
-        eq.x = 772;
-        eq.y = 48;
-        eq.w = 76;
-        eq.h = 72;
-      } else if (id === 'txt_oil' || name.includes('маслостанц')) {
-        eq.x = 858;
-        eq.y = 54;
-        eq.w = 56;
-        eq.h = 48;
-      } else if (id === 'photo_zone' || name.includes('фотозона')) {
-        eq.x = 716;
-        eq.y = 148;
-        eq.w = 76;
-        eq.h = 58;
-      } else if (id.includes('rack') || name === 'стеллаж') {
-        eq.x = 826;
-        eq.y = 136;
-        eq.w = 78;
-        eq.h = 92;
-      } else if (id === 'russian_press' || name.includes('русский')) {
-        eq.x = 792;
-        eq.y = 266;
-        eq.w = 104;
+        eq.w = 112;
         eq.h = 68;
-      } else if (id === 'chinese_press' || name.includes('китайский пресс')) {
-        eq.x = 792;
-        eq.y = 378;
+      } else if (id === 'sample_table_1' || name.includes('образцами №1')) {
+        eq.x = 348;
+        eq.y = 186;
         eq.w = 96;
-        eq.h = 58;
+        eq.h = 68;
+      } else if (id === 'sample_table_2' || name.includes('образцами №2')) {
+        eq.x = 348;
+        eq.y = 304;
+        eq.w = 96;
+        eq.h = 68;
+      } else if (id === 'txt_stand' || name.includes('тхт (')) {
+        eq.x = 562;
+        eq.y = 48;
+        eq.w = 68;
+        eq.h = 66;
+      } else if (id === 'txt_oil' || name.includes('маслостанц')) {
+        eq.x = 636;
+        eq.y = 54;
+        eq.w = 48;
+        eq.h = 42;
+      } else if (id === 'photo_zone' || name.includes('фотозона')) {
+        eq.x = 532;
+        eq.y = 148;
+        eq.w = 46;
+        eq.h = 42;
+      } else if (id.includes('rack') || name === 'стеллаж') {
+        eq.x = 612;
+        eq.y = 136;
+        eq.w = 68;
+        eq.h = 84;
+      } else if (id === 'russian_press' || name.includes('русский')) {
+        eq.x = 582;
+        eq.y = 262;
+        eq.w = 98;
+        eq.h = 64;
+      } else if (id === 'chinese_press' || name.includes('китайский пресс')) {
+        eq.x = 582;
+        eq.y = 374;
+        eq.w = 96;
+        eq.h = 56;
       } else if (id === 'chinese_pc' || name.includes('пк китайск')) {
-        eq.x = 812;
-        eq.y = 446;
-        eq.w = 72;
-        eq.h = 38;
+        eq.x = 602;
+        eq.y = 442;
+        eq.w = 68;
+        eq.h = 34;
       }
     }
   }
@@ -264,7 +275,7 @@ export class LabRenderer {
 
   render(room, equipmentList, staffList, hoveredItem) {
     this.t += 0.04;
-    this._syncPressHallBlueprint(room, equipmentList);
+    this._syncCompactPressHall(room, equipmentList);
 
     const ctx = this.ctx;
     const { width, height } = this.canvas;
@@ -281,12 +292,14 @@ export class LabRenderer {
     ctx.scale(this.cam.zoom, this.cam.zoom);
     ctx.translate(-cx, -cy);
 
+    const isCompactPress = room && room.id === 'press_hall';
     const padX = 28;
     const padTop = 36;
     const padBottom = 20;
-    const floorW = width - padX * 2;
+    const floorW = isCompactPress ? 668 : width - padX * 2;
     const floorH = height - padTop - padBottom;
 
+    // Top wall
     ctx.fillStyle = '#4e5662';
     ctx.fillRect(padX, padTop - 18, floorW, 18);
     ctx.strokeStyle = 'rgba(255, 255, 255, 0.12)';
@@ -298,6 +311,7 @@ export class LabRenderer {
     ctx.lineWidth = 1.6;
     ctx.beginPath(); ctx.moveTo(padX, padTop - 18); ctx.lineTo(padX + floorW, padTop - 18); ctx.stroke();
 
+    // Floor surface
     const floorGrad = ctx.createLinearGradient(0, padTop, 0, padTop + floorH);
     if (room.id === 'core_opening') {
       floorGrad.addColorStop(0, '#8d95a0');
@@ -309,6 +323,7 @@ export class LabRenderer {
     ctx.fillStyle = floorGrad;
     ctx.fillRect(padX, padTop, floorW, floorH);
 
+    // Floor grid
     ctx.strokeStyle = 'rgba(15, 23, 42, 0.085)';
     ctx.lineWidth = 1;
     for (let x = padX + 48; x < padX + floorW; x += 48) {
@@ -357,10 +372,12 @@ export class LabRenderer {
       z.label.split('\n').forEach((line, idx) => ctx.fillText(line, z.x + z.w / 2, z.y + z.h - 24 + idx * 13));
     }
 
+    // Perimeter border
     ctx.strokeStyle = '#334155';
     ctx.lineWidth = 5;
     ctx.strokeRect(padX, padTop, floorW, floorH);
 
+    // Internal walls
     for (const w of room.walls || []) {
       ctx.strokeStyle = 'rgba(15, 23, 42, 0.24)';
       ctx.lineWidth = (w.thickness || 7) + 4;
@@ -372,25 +389,52 @@ export class LabRenderer {
       ctx.beginPath(); ctx.moveTo(w.x1, w.y1); ctx.lineTo(w.x2, w.y2); ctx.stroke();
     }
 
-    if (equipmentList.some((e) => e && e.id === 'shear_device')) {
-      const partWall = (room.walls || []).find((w) => Math.abs(w.x1 - w.x2) < 12 && w.x1 > 150 && w.x1 < 300);
-      const wallX = partWall ? partWall.x1 : 216;
-      this._drawWallMonitor(ctx, wallX, 282);
+    // Horizontal wall above the rotated stairs in press_hall
+    if (isCompactPress) {
+      const stairWallY = 392;
+      ctx.strokeStyle = 'rgba(15, 23, 42, 0.24)';
+      ctx.lineWidth = 11;
+      ctx.beginPath(); ctx.moveTo(padX + 2, stairWallY + 3); ctx.lineTo(214, stairWallY + 3); ctx.stroke();
+      ctx.strokeStyle = '#475569';
+      ctx.lineWidth = 7;
+      ctx.beginPath(); ctx.moveTo(padX, stairWallY); ctx.lineTo(214, stairWallY); ctx.stroke();
     }
 
+    // Wall monitor without label on partition wall next to shear unit
+    if (equipmentList.some((e) => e && e.id === 'shear_device')) {
+      const partWall = (room.walls || []).find((w) => Math.abs(w.x1 - w.x2) < 12 && w.x1 > 150 && w.x1 < 300);
+      const wallX = partWall ? partWall.x1 : 214;
+      this._drawWallMonitor(ctx, wallX, 266);
+    }
+
+    // Stairs (vertical steps matching the user's mockup)
     if (room.stairs) {
-      const s = room.stairs;
+      const s = isCompactPress
+        ? { x: 42, y: 404, w: 158, h: 112, label: 'Лестница\n(Выход на 1 этаж)' }
+        : room.stairs;
       ctx.fillStyle = '#334155'; ctx.fillRect(s.x, s.y, s.w, s.h);
       ctx.strokeStyle = '#e2e8f0'; ctx.lineWidth = 2; ctx.strokeRect(s.x, s.y, s.w, s.h);
-      for (let i = 1; i < 6; i++) {
-        const sy = s.y + (s.h / 6) * i;
-        ctx.beginPath(); ctx.moveTo(s.x, sy); ctx.lineTo(s.x + s.w, sy); ctx.stroke();
+      if (isCompactPress) {
+        const cols = 7;
+        for (let i = 1; i < cols; i++) {
+          const sx = s.x + (s.w / cols) * i;
+          ctx.beginPath(); ctx.moveTo(sx, s.y); ctx.lineTo(sx, s.y + s.h); ctx.stroke();
+        }
+      } else {
+        for (let i = 1; i < 6; i++) {
+          const sy = s.y + (s.h / 6) * i;
+          ctx.beginPath(); ctx.moveTo(s.x, sy); ctx.lineTo(s.x + s.w, sy); ctx.stroke();
+        }
       }
-      ctx.fillStyle = '#0f172a'; ctx.font = 'bold 11px sans-serif'; ctx.textAlign = 'center';
+      ctx.fillStyle = '#0f172a'; ctx.font = 'bold 10.5px sans-serif'; ctx.textAlign = 'center';
       s.label.split('\n').forEach((line, idx) => ctx.fillText(line, s.x + s.w / 2, s.y - 16 + idx * 12));
     }
 
+    // Smooth walk phase & clamp NPCs inside compact press hall
     for (const npc of staffList) {
+      if (isCompactPress && npc.x > padX + floorW - 24) {
+        npc.x = Math.min(npc.x, padX + floorW - 34);
+      }
       const prev = this.prevPos.get(npc.id);
       const dist = prev ? Math.hypot(npc.x - prev.x, npc.y - prev.y) : 0;
       this.prevPos.set(npc.id, { x: npc.x, y: npc.y });
@@ -420,6 +464,20 @@ export class LabRenderer {
       const isHovered = hoveredItem && hoveredItem.id === item.data.id;
       if (item.kind === 'eq') this.drawCleanBlueprintUnit(ctx, item.data, isHovered);
       else this.drawAvatar(ctx, item.data, isHovered);
+    }
+
+    // Dim mini-workshop zone on the left since it's in development
+    if (isCompactPress) {
+      ctx.save();
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.42)';
+      ctx.fillRect(padX + 2, padTop + 2, 184, 350);
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.86)';
+      this.roundRect(ctx, padX + 24, 336, 140, 26, 5, true, false);
+      ctx.fillStyle = '#cbd5e1';
+      ctx.font = 'bold 10px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('МЕХМАСТЕРСКАЯ · В РАЗРАБОТКЕ', padX + 94, 353);
+      ctx.restore();
     }
 
     ctx.restore();
@@ -476,7 +534,6 @@ export class LabRenderer {
     ctx.fillText(hudText, 19, height - 14);
   }
 
-  // Draws open-frame silhouettes directly on floor (NO gray/dark background squares!)
   drawCleanBlueprintUnit(ctx, eq, isHovered) {
     ctx.save();
     const { x, y, w, h } = eq;
@@ -491,17 +548,14 @@ export class LabRenderer {
     }
 
     if (id === 'italian_press' || name.includes('итальян')) {
-      // Open dark-blue Matest portal frame + core cylinder + white Servo Plus console on right
       const mainW = Math.round(w * 0.68);
       ctx.fillStyle = '#1e3a8a';
       ctx.fillRect(x + 4, y + 4, mainW, 7);
       ctx.fillRect(x + 8, y + 11, 6, h - 22);
       ctx.fillRect(x + mainW - 10, y + 11, 6, h - 22);
       ctx.fillRect(x + 4, y + h - 13, mainW, 6);
-      // Core specimen inside open frame
       this._drawRockCylinder(ctx, x + mainW * 0.5 + 2, cy + 2, 10, 14);
 
-      // White Servo Plus console on right
       const consX = x + mainW + 6;
       const consW = w - mainW - 8;
       ctx.fillStyle = '#f8fafc';
@@ -511,7 +565,6 @@ export class LabRenderer {
       ctx.fillStyle = '#facc15';
       ctx.fillRect(consX + 3, y + h - 16, consW - 6, 3);
     } else if (id === 'russian_press' || name.includes('русский') || name.includes('зипа')) {
-      // Open steel-gray 4-column Zippa portal frame + side control cabinet
       const mainW = Math.round(w * 0.68);
       ctx.fillStyle = '#64748b';
       ctx.fillRect(x + 4, y + 4, mainW, 7);
@@ -527,7 +580,6 @@ export class LabRenderer {
       ctx.fillStyle = '#e2e8f0';
       this.roundRect(ctx, cabX, y + 8, cabW, h - 16, 4, true, true);
     } else if (id === 'chinese_press' || name.includes('китай')) {
-      // Open green/steel tension press frame + red specimen indicator
       ctx.fillStyle = '#16a34a';
       ctx.fillRect(x + 6, y + 4, w - 12, 6);
       ctx.fillRect(x + 6, y + h - 13, w - 12, 6);
@@ -537,7 +589,6 @@ export class LabRenderer {
       ctx.fillStyle = '#ef4444';
       ctx.beginPath(); ctx.arc(cx, cy, 4.5, 0, Math.PI * 2); ctx.fill();
     } else if (id === 'txt_stand' || name.includes('тхт (')) {
-      // Open triaxial frame without gray background square
       ctx.fillStyle = '#64748b';
       ctx.fillRect(x + 6, y + 4, w - 12, 6);
       ctx.fillRect(x + 6, y + h - 13, w - 12, 6);
@@ -547,7 +598,6 @@ export class LabRenderer {
       ctx.fillStyle = '#16a34a';
       ctx.fillRect(cx - 5, cy - 5, 10, 10);
     } else if (id === 'shear_device' || name.includes('сдвигов')) {
-      // Shear device mounted on its dedicated table
       ctx.fillStyle = '#cbd5e1';
       this.roundRect(ctx, x + 2, y + 4, w - 4, h - 10, 5, true, true);
       ctx.strokeStyle = '#1d4ed8'; ctx.lineWidth = 2;
@@ -558,7 +608,6 @@ export class LabRenderer {
       ctx.fillStyle = '#0284c7';
       this.roundRect(ctx, cx - 10, cy - 4, 20, 14, 3, true, false);
     } else if (id === 'deform_press' || name.includes('деформац')) {
-      // Horizontal deformation bench/press under the top-left table
       ctx.fillStyle = '#cbd5e1';
       this.roundRect(ctx, x + 2, y + 4, w - 4, h - 10, 4, true, true);
       ctx.strokeStyle = '#64748b'; ctx.lineWidth = 2;
@@ -575,7 +624,6 @@ export class LabRenderer {
       ctx.fillStyle = '#334155';
       ctx.fillRect(cx - 4, cy - 2, 8, 5);
     } else if (id.includes('rack') || name === 'стеллаж') {
-      // Vertical multi-shelf rack with core cylinders inside compartments
       ctx.fillStyle = '#64748b';
       ctx.fillRect(x + 10, y + 4, 3, h - 10);
       ctx.fillRect(x + w - 13, y + 4, 3, h - 10);
@@ -596,7 +644,6 @@ export class LabRenderer {
           this._drawRockCylinder(ctx, cx + i * 14, cy - 2, 6, 9);
         }
       } else {
-        // Top-left desk with angled monitor
         ctx.fillStyle = '#0284c7';
         ctx.fillRect(cx - 10, cy - 5, 20, 8);
       }
@@ -609,9 +656,8 @@ export class LabRenderer {
       ctx.fillStyle = '#38bdf8';
       ctx.beginPath(); ctx.ellipse(cx + 5, cy + 2, 12, 5.5, 0, 0, Math.PI * 2); ctx.fill();
     } else {
-      // Oil station / photo zone / PC without dark square box
       ctx.fillStyle = '#cbd5e1';
-      this.roundRect(ctx, x + 6, y + 5, w - 12, h - 12, 4, true, true);
+      this.roundRect(ctx, x + 4, y + 4, w - 8, h - 10, 4, true, true);
       if (id.includes('oil') || name.includes('маслостанц')) {
         ctx.fillStyle = '#16a34a';
         ctx.fillRect(cx - 5, cy - 5, 10, 10);
@@ -631,15 +677,15 @@ export class LabRenderer {
     }
 
     if (eq.name && eq.name !== 'Стол') {
-      ctx.font = eq.interactive ? 'bold 10px sans-serif' : '9px sans-serif';
-      const tw = ctx.measureText(eq.name).width + 10;
+      ctx.font = eq.interactive ? 'bold 9.5px sans-serif' : '8.5px sans-serif';
+      const tw = ctx.measureText(eq.name).width + 9;
       const lx = cx;
       const ly = y + h - 5;
       ctx.fillStyle = 'rgba(15, 23, 42, 0.88)';
-      this.roundRect(ctx, lx - tw * 0.5, ly - 7, tw, 13, 4, true, false);
+      this.roundRect(ctx, lx - tw * 0.5, ly - 6.5, tw, 12.5, 4, true, false);
       ctx.fillStyle = isHovered ? '#38bdf8' : '#f8fafc';
       ctx.textAlign = 'center';
-      ctx.fillText(eq.name, lx, ly + 2.8);
+      ctx.fillText(eq.name, lx, ly + 2.6);
     }
 
     ctx.restore();
