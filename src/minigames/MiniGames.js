@@ -1,9 +1,41 @@
+const SCENARIOS = {
+  compression: {
+    label: 'Осевая нагрузка и деформации',
+    hint: 'Зафиксируйте замер в зелёной зоне для получения корректной диаграммы нагружения.',
+    start: 60, width: 22, speed: 2.3
+  },
+  triaxial: {
+    label: 'Давление в камере ТХТ (маслостанция)',
+    hint: 'Поймайте рабочий режим в зелёной зоне для трёхосного сжатия / среза со сжатием.',
+    start: 56, width: 20, speed: 2.6
+  },
+  shear: {
+    label: 'Сдвиговое усилие по плоскости',
+    hint: 'Зафиксируйте пиковое значение сдвига в расчётном окне.',
+    start: 52, width: 24, speed: 2.2
+  },
+  ultrasonic: {
+    label: 'Регистрация волнового отклика Vp / Vs',
+    hint: 'Остановите шкалу в зелёной зоне для фиксации скорости упругих волн.',
+    start: 62, width: 21, speed: 2.7
+  },
+  indenter: {
+    label: 'Вдавливание индентора / растяжение',
+    hint: 'Зафиксируйте контрольный показатель в зелёной зоне.',
+    start: 58, width: 22, speed: 2.4
+  },
+  prep: {
+    label: 'Операция пробоподготовки образца',
+    hint: 'Выполните режим в допуске для передачи образца на следующий этап.',
+    start: 55, width: 25, speed: 2.0
+  }
+};
+
 export function renderMiniGame(container, eq, onClose) {
+  const sc = SCENARIOS[eq.gameType] || SCENARIOS.compression;
   let progress = 0;
   let running = true;
   let dir = 1;
-  const targetStart = 62;
-  const targetWidth = 22;
 
   container.innerHTML = `
     <div class="modal-header">
@@ -13,23 +45,21 @@ export function renderMiniGame(container, eq, onClose) {
       </div>
       <button id="mgClose">✕</button>
     </div>
-    <div class="modal-body">
-      Остановите индикатор нагружения / режима в <strong>зелёной расчётной зоне</strong>, чтобы зафиксировать корректный протокол испытания.
-    </div>
+    <div class="modal-body">${sc.hint}</div>
     <div class="game-box">
       <div style="display:flex;justify-content:space-between;font-size:12px;color:#94a3b8;">
-        <span>Нагрузка / Параметр</span>
+        <span>${sc.label}</span>
         <span id="mgVal">0%</span>
       </div>
       <div class="progress-track">
-        <div class="target-zone" style="left:${targetStart}%;width:${targetWidth}%;"></div>
+        <div class="target-zone" style="left:${sc.start}%;width:${sc.width}%;"></div>
         <div class="progress-fill" id="mgFill"></div>
       </div>
-      <div id="mgResult" style="font-size:13px;font-weight:600;min-height:20px;"></div>
+      <div id="mgResult" style="font-size:13px;font-weight:600;min-height:22px;"></div>
     </div>
     <div class="modal-actions">
-      <button class="primary" id="mgAction">Зафиксировать показатель</button>
-      <button id="mgRestart" style="display:none;">Повторить замер</button>
+      <button class="primary" id="mgAction">Зафиксировать замер</button>
+      <button id="mgRestart" style="display:none;">Повторить</button>
     </div>
   `;
 
@@ -41,7 +71,7 @@ export function renderMiniGame(container, eq, onClose) {
 
   const timer = setInterval(() => {
     if (!running) return;
-    progress += dir * 2.4;
+    progress += dir * sc.speed;
     if (progress >= 100) { progress = 100; dir = -1; }
     if (progress <= 0) { progress = 0; dir = 1; }
     fill.style.width = `${progress}%`;
@@ -58,13 +88,14 @@ export function renderMiniGame(container, eq, onClose) {
   btnAction.onclick = () => {
     if (!running) return;
     running = false;
-    const hit = progress >= targetStart && progress <= targetStart + targetWidth;
-    if (hit) {
+    const ok = progress >= sc.start && progress <= sc.start + sc.width;
+    const p = Math.round(progress);
+    if (ok) {
       res.style.color = '#22c55e';
-      res.textContent = `✔ Испытание успешно! Значение ${Math.round(progress)}% в допуске по ${eq.gost}.`;
+      res.textContent = `✔ Показатель ${p}% зафиксирован в допуске (${eq.gost}).`;
     } else {
       res.style.color = '#f59e0b';
-      res.textContent = `⚠ Выход за расчётный диапазон (${Math.round(progress)}%). Попробуйте ещё раз.`;
+      res.textContent = `⚠ Замер ${p}% вне расчётной зоны. Повторите.`;
     }
     btnAction.style.display = 'none';
     btnRestart.style.display = 'inline-block';
