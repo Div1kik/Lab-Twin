@@ -81,7 +81,7 @@ export const EQUIPMENT = [
   { id: 'core_boxes_3', roomId: 'core_opening', name: 'Ряд керновых ящиков №3 (Резерв)', x: 730, y: 120, w: 260, h: 140, rot: 0, color: '#92400e', interactive: false },
   { id: 'marking_table', roomId: 'core_opening', name: 'Стол геотехнической документации и разметки', x: 260, y: 410, w: 580, h: 120, rot: 0, color: '#475569', interactive: false },
 
-  // ==================== ПРОБОПОДГОТОВКА И РАСПИЛ (sample_prep — зафиксировано) ====================
+  // ==================== ПРОБОПОДГОТОВКА И РАСПИЛ (sample_prep) ====================
   { id: 'sink', roomId: 'sample_prep', name: 'Раковина', x: 148, y: 392, w: 56, h: 36, rot: 0, color: '#0284c7', interactive: false },
   { id: 'crusher_1', roomId: 'sample_prep', name: 'Дробилка №1', x: 208, y: 392, w: 56, h: 52, rot: 0, color: '#64748b', interactive: false },
   { id: 'vibro_table', roomId: 'sample_prep', name: 'Вибростол', x: 264, y: 396, w: 32, h: 32, rot: 0, color: '#64748b', interactive: false },
@@ -118,9 +118,17 @@ export const EQUIPMENT = [
   },
   { id: 'crusher_2', roomId: 'sample_prep', name: 'Дробилка №2', x: 752, y: 396, w: 28, h: 72, rot: 0, color: '#64748b', interactive: false },
   { id: 'sink_2', roomId: 'sample_prep', name: 'Раковина №2', x: 816, y: 404, w: 48, h: 36, rot: 0, color: '#0284c7', interactive: false },
+  {
+    id: 'saw_3', roomId: 'sample_prep', name: 'Большая камнерезная пила №3',
+    x: 904, y: 204, w: 54, h: 92, rot: 0, color: '#10b981', interactive: true,
+    gost: 'Крупногабаритный распил',
+    method: 'Крупная камнерезная пила повышенной мощности для распиловки массивного керна и крупных блоков.',
+    gameType: 'prep', gameTitle: 'Распиловка на большой пиле №3'
+  },
   { id: 'mini_drill', roomId: 'sample_prep', name: 'Мини-буровая установка', x: 932, y: 420, w: 72, h: 72, rot: 0, color: '#0284c7', interactive: false },
 
   { id: 'climate_chamber', roomId: 'sample_prep', name: 'Камера поддержания состояния', x: 932, y: 312, w: 132, h: 80, rot: 0, color: '#0ea5e9', interactive: false },
+  { id: 'roller_shutter', roomId: 'sample_prep', name: 'Роллета (2 м)', x: 1068, y: 312, w: 64, h: 80, rot: 0, color: '#64748b', interactive: false },
   {
     id: 'mix_station', roomId: 'sample_prep', name: 'Стенд замесов (Весы + Мешалка + Миксер)',
     x: 904, y: 568, w: 184, h: 76, rot: 90, color: '#a855f7', interactive: true,
@@ -130,9 +138,9 @@ export const EQUIPMENT = [
   },
 
   { id: 'prep_scales_left', roomId: 'sample_prep', name: 'Стол + Весы', x: 40, y: 588, w: 200, h: 64, rot: 0, color: '#475569', interactive: false },
-  { id: 'rack_c1', roomId: 'sample_prep', name: 'Стеллаж [С]', x: 256, y: 536, w: 72, h: 112, rot: 0, color: '#334155', interactive: false },
-  { id: 'rack_bottom_wall', roomId: 'sample_prep', name: 'Длинный пристенный стеллаж [С]', x: 340, y: 544, w: 72, h: 108, rot: 0, color: '#1e293b', interactive: false },
-  { id: 'rack_c2', roomId: 'sample_prep', name: 'Стеллаж [С]', x: 524, y: 548, w: 76, h: 112, rot: 0, color: '#334155', interactive: false },
-  { id: 'rack_c3', roomId: 'sample_prep', name: 'Стеллаж [С]', x: 764, y: 544, w: 68, h: 104, rot: 0, color: '#334155', interactive: false },
-  { id: 'rack_c4', roomId: 'sample_prep', name: 'Стеллаж [С]', x: 836, y: 544, w: 64, h: 100, rot: 0, color: '#334155', interactive: false }
+  { id: 'rack_c1', roomId: 'sample_prep', name: 'Стеллаж [С]', x: 256, y: 536, w: 24, h: 112, rot: 0, color: '#334155', interactive: false },
+  { id: 'rack_bottom_wall', roomId: 'sample_prep', name: 'Стеллаж [С]', x: 340, y: 536, w: 24, h: 112, rot: 0, color: '#334155', interactive: false },
+  { id: 'rack_c2', roomId: 'sample_prep', name: 'Стеллаж [С]', x: 524, y: 536, w: 24, h: 112, rot: 0, color: '#334155', interactive: false },
+  { id: 'rack_c3', roomId: 'sample_prep', name: 'Стеллаж [С]', x: 764, y: 536, w: 24, h: 112, rot: 0, color: '#334155', interactive: false },
+  { id: 'rack_c4', roomId: 'sample_prep', name: 'Стеллаж [С]', x: 836, y: 536, w: 24, h: 112, rot: 0, color: '#334155', interactive: false }
 ];

@@ -86,15 +86,18 @@ export const ROOMS = {
     floorId: 'basement',
     name: 'Зона пробоподготовки и распила',
     subtitle: 'Распиловка, шлифовка, сушка, криокамера и замес смесей',
-    width: 1100,
+    width: 1160,
     height: 680,
     isoCorner: 'bottom_left',
-    drain: { x: 148, y: 472, w: 632, h: 10 },
+    drain: { x: 148, y: 472, w: 720, h: 10 },
+    doors: [
+      { x: 880, y: 245, w: 8, h: 70 }
+    ],
     zones: [],
     walls: [
       { x1: 28, y1: 315, x2: 880, y2: 315, thickness: 7 },
-      { x1: 880, y1: 36, x2: 880, y2: 315, thickness: 7 },
-      { x1: 880, y1: 150, x2: 1070, y2: 150, thickness: 6 }
+      { x1: 880, y1: 36, x2: 880, y2: 245, thickness: 7 },
+      { x1: 880, y1: 150, x2: 1132, y2: 150, thickness: 6 }
     ],
     exits: [
       {

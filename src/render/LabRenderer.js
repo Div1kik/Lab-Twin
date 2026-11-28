@@ -367,6 +367,9 @@ export class LabRenderer {
     this._drawIsoPrism(ctx, room, x0, y0 - 8, x1 - x0, 8, 0, wallH, '#64748b', '#334155', '#475569');
     this._drawIsoPrism(ctx, room, x0 - 8, y0 - 8, 8, y1 - y0 + 8, 0, wallH, '#64748b', '#475569', '#334155');
 
+    for (const dr of room.doors || []) {
+      this._drawIsoPrism(ctx, room, dr.x, dr.y, dr.w, dr.h, 0, 36, '#cbd5e1', '#78350f', '#451a03', '#f59e0b');
+    }
     for (const w of room.walls || []) {
       const wx = Math.min(w.x1, w.x2);
       const wy = Math.min(w.y1, w.y2);
@@ -457,7 +460,14 @@ export class LabRenderer {
 
     let labelZ = 40;
 
-    if (id === 'press_italy') {
+    if (id === 'roller_shutter') {
+      this._drawIsoPrism(ctx, room, x, y, w, h, 0, 38, '#94a3b8', '#475569', '#334155');
+      labelZ = 48;
+    } else if (id === 'saw_3') {
+      this._drawIsoPrism(ctx, room, x, y, w, h, 0, 22, '#cbd5e1', '#475569', '#334155');
+      this._drawIsoPrism(ctx, room, x + w * 0.5 - 5, y + 6, 10, Math.max(12, h - 12), 22, 30, '#38bdf8', '#16a34a', '#15803d');
+      labelZ = 58;
+    } else if (id === 'press_italy') {
       const mainW = Math.round(w * 0.66);
       this._drawIsoPrism(ctx, room, x, y, mainW, h, 0, 14, '#2563eb', '#1e3a8a', '#172554');
       for (const cx of [x + 6, x + mainW - 12]) {
@@ -684,6 +694,9 @@ export class LabRenderer {
     ctx.lineWidth = 5;
     ctx.strokeRect(padX, padTop, floorW, floorH);
 
+    for (const dr of room.doors || []) {
+      this._drawIsoPrism(ctx, room, dr.x, dr.y, dr.w, dr.h, 0, 36, '#cbd5e1', '#78350f', '#451a03', '#f59e0b');
+    }
     for (const w of room.walls || []) {
       ctx.strokeStyle = 'rgba(15, 23, 42, 0.28)';
       ctx.lineWidth = (w.thickness || 7) + 4;
@@ -836,7 +849,14 @@ export class LabRenderer {
     const ly0 = -lh * 0.5;
     const lcy = -lh * 0.06;
 
-    if (id === 'press_italy') {
+    if (id === 'roller_shutter') {
+      this._drawIsoPrism(ctx, room, x, y, w, h, 0, 38, '#94a3b8', '#475569', '#334155');
+      labelZ = 48;
+    } else if (id === 'saw_3') {
+      this._drawIsoPrism(ctx, room, x, y, w, h, 0, 22, '#cbd5e1', '#475569', '#334155');
+      this._drawIsoPrism(ctx, room, x + w * 0.5 - 5, y + 6, 10, Math.max(12, h - 12), 22, 30, '#38bdf8', '#16a34a', '#15803d');
+      labelZ = 58;
+    } else if (id === 'press_italy') {
       const mainW = Math.round(lw * 0.66);
       this._draw3DBox(ctx, lx0 + 4, ly0 + lh - 28, mainW, 14, 8, '#1d4ed8', '#1e3a8a', '#172554', 3);
       for (const colX of [lx0 + 10, lx0 + mainW - 10]) {
