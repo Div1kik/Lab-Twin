@@ -127,7 +127,6 @@ export const EQUIPMENT = [
   { id: 'sink_2', roomId: 'sample_prep', name: 'Раковина №2', x: 816, y: 404, w: 48, h: 36, rot: 0, color: '#0284c7', interactive: false },
 
   { id: 'climate_chamber', roomId: 'sample_prep', name: 'Камера поддержания состояния', x: 932, y: 312, w: 132, h: 80, rot: 0, color: '#0ea5e9', interactive: false },
-  // Single full-height light-gray roller shutter across right alcove (no duplicate)
   { id: 'roller_shutter', roomId: 'sample_prep', name: 'Роллета (2 м)', x: 1068, y: 40, w: 62, h: 106, rot: 0, color: '#cbd5e1', interactive: false },
   {
     id: 'mix_station', roomId: 'sample_prep', name: 'Стенд замесов (Весы + Мешалка + Миксер)',
@@ -137,7 +136,6 @@ export const EQUIPMENT = [
     gameType: 'prep', gameTitle: 'Приготовление и дозирование смеси'
   },
 
-  // Narrow equal racks flush along bottom wall (along wall, not blocking passage) + square mini drill
   { id: 'prep_scales_left', roomId: 'sample_prep', name: 'Стол + Весы', x: 40, y: 624, w: 180, h: 28, rot: 0, color: '#475569', interactive: false },
   { id: 'rack_c1', roomId: 'sample_prep', name: 'Стеллаж [С]', x: 240, y: 626, w: 76, h: 26, rot: 0, color: '#334155', interactive: false },
   { id: 'rack_bottom_wall', roomId: 'sample_prep', name: 'Стеллаж [С]', x: 332, y: 626, w: 76, h: 26, rot: 0, color: '#334155', interactive: false },
@@ -145,5 +143,4 @@ export const EQUIPMENT = [
   { id: 'rack_c3', roomId: 'sample_prep', name: 'Стеллаж [С]', x: 516, y: 626, w: 76, h: 26, rot: 0, color: '#334155', interactive: false },
   { id: 'rack_c4', roomId: 'sample_prep', name: 'Стеллаж [С]', x: 608, y: 626, w: 76, h: 26, rot: 0, color: '#334155', interactive: false },
   { id: 'mini_drill', roomId: 'sample_prep', name: 'Мини-буровая установка', x: 704, y: 600, w: 52, h: 52, rot: 0, color: '#0284c7', interactive: false }
-];
 ];
