@@ -141,44 +141,63 @@ export class LabRenderer {
     this.cam.zoom = 1.0;
   }
 
-  _shouldSkip(eq) {
-    if (!eq) return true;
-    if (eq.id === 'shear_pc' || (eq.name && eq.name.toLowerCase().includes('пк сдвига'))) return true;
-    if (eq.id === 'tooling_rack' || (eq.name && eq.name.toLowerCase().includes('стеллаж оснастки'))) return true;
-    return false;
+  _ensureChinesePress(equipmentList) {
+    const hasChinese = equipmentList.some(
+      (e) => e && ((e.id && e.id.toLowerCase().includes('chinese')) || (e.name && e.name.toLowerCase().includes('китайск')))
+    );
+    if (!hasChinese) {
+      equipmentList.push({
+        id: 'chinese_press',
+        name: 'Китайский пресс',
+        x: 785,
+        y: 415,
+        w: 78,
+        h: 58,
+        interactive: true
+      });
+    }
   }
 
-  _normalizePositions(equipmentList) {
+  _normalizeSizes(equipmentList) {
     for (const eq of equipmentList) {
-      if (this._shouldSkip(eq)) continue;
-      if (eq.id === 'shear_device') {
-        eq.x = 228;
-        eq.y = 266;
-        eq.w = 62;
-        eq.h = 96;
-      } else if (eq.id === 'vp_vs_stand') {
-        eq.x = 228;
-        eq.y = 198;
-        eq.w = 62;
-        eq.h = 38;
+      if (!eq) continue;
+      const lowId = (eq.id || '').toLowerCase();
+      const lowName = (eq.name || '').toLowerCase();
+      if (lowId.includes('oil') || lowName.includes('маслостанц')) {
+        eq.w = Math.min(eq.w || 58, 54);
+        eq.h = Math.min(eq.h || 46, 42);
       }
     }
   }
 
-  _drawWallMonitor(ctx, wallX, yCenter) {
+  _drawWallMonitor(ctx, x, y) {
     ctx.save();
     ctx.fillStyle = '#475569';
-    ctx.fillRect(wallX - 4, yCenter - 3, 6, 6);
+    ctx.fillRect(x - 3, y - 3, 6, 6);
     ctx.fillStyle = '#0f172a';
-    this.roundRect(ctx, wallX + 1, yCenter - 14, 7, 28, 2, true, false);
+    this.roundRect(ctx, x + 2, y - 13, 7, 26, 2, true, false);
     ctx.fillStyle = '#38bdf8';
-    ctx.fillRect(wallX + 3, yCenter - 11, 3, 22);
+    ctx.fillRect(x + 4, y - 10, 3, 20);
     ctx.restore();
+  }
+
+  _drawRockCylinder(ctx, x, y, w, h) {
+    // Crisp flat-topped cylindrical core specimen (not a bottle!)
+    ctx.fillStyle = '#78716c';
+    ctx.fillRect(x - w * 0.5, y - h * 0.5, w, h);
+    ctx.fillStyle = '#a8a29e';
+    ctx.beginPath();
+    ctx.ellipse(x, y - h * 0.5, w * 0.5, 2.2, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = '#44403c';
+    ctx.lineWidth = 0.8;
+    ctx.strokeRect(x - w * 0.5, y - h * 0.5, w, h);
   }
 
   render(room, equipmentList, staffList, hoveredItem) {
     this.t += 0.04;
-    this._normalizePositions(equipmentList);
+    this._ensureChinesePress(equipmentList);
+    this._normalizeSizes(equipmentList);
 
     const ctx = this.ctx;
     const { width, height } = this.canvas;
@@ -259,7 +278,6 @@ export class LabRenderer {
     }
 
     for (const z of room.zones || []) {
-      if (z.label && z.label.toLowerCase().includes('сверлильные станки / склад')) continue;
       ctx.save();
       ctx.beginPath(); ctx.rect(z.x, z.y, z.w, z.h); ctx.clip();
       ctx.fillStyle = 'rgba(51, 65, 85, 0.22)';
@@ -286,10 +304,9 @@ export class LabRenderer {
       ctx.beginPath(); ctx.moveTo(w.x1, w.y1); ctx.lineTo(w.x2, w.y2); ctx.stroke();
     }
 
-    if (equipmentList.some((e) => e.id === 'shear_device')) {
-      const partWall = (room.walls || []).find((w) => Math.abs(w.x1 - w.x2) < 12 && w.x1 > 150 && w.x1 < 300);
-      const wallX = partWall ? partWall.x1 : 216;
-      this._drawWallMonitor(ctx, wallX, 310);
+    const shearEq = equipmentList.find((e) => e && e.id === 'shear_device');
+    if (shearEq) {
+      this._drawWallMonitor(ctx, shearEq.x - 12, shearEq.y + shearEq.h * 0.5);
     }
 
     if (room.stairs) {
@@ -324,7 +341,7 @@ export class LabRenderer {
 
     const drawables = [];
     for (const eq of equipmentList) {
-      if (this._shouldSkip(eq)) continue;
+      if (!eq) continue;
       drawables.push({ kind: 'eq', ySort: eq.y + eq.h, data: eq });
     }
     for (const npc of staffList) drawables.push({ kind: 'npc', ySort: npc.y + 12, data: npc });
@@ -332,7 +349,7 @@ export class LabRenderer {
 
     for (const item of drawables) {
       const isHovered = hoveredItem && hoveredItem.id === item.data.id;
-      if (item.kind === 'eq') this.drawCleanMachineFigure(ctx, item.data, isHovered);
+      if (item.kind === 'eq') this.draw25DMachine(ctx, item.data, isHovered);
       else this.drawAvatar(ctx, item.data, isHovered);
     }
 
@@ -390,12 +407,13 @@ export class LabRenderer {
     ctx.fillText(hudText, 19, height - 14);
   }
 
-  // Draws machine silhouette directly on the floor without any solid square card behind it
-  drawCleanMachineFigure(ctx, eq, isHovered) {
+  draw25DMachine(ctx, eq, isHovered) {
     ctx.save();
     const { x, y, w, h } = eq;
     const cx = x + w * 0.5;
     const cy = y + h * 0.43;
+    const id = (eq.id || '').toLowerCase();
+    const name = (eq.name || '').toLowerCase();
 
     if (isHovered) {
       ctx.shadowColor = '#38bdf8';
@@ -407,8 +425,91 @@ export class LabRenderer {
     ctx.ellipse(cx + 4, cy + h * 0.34, Math.min(w * 0.44, 42), 8, 0, 0, Math.PI * 2);
     ctx.fill();
 
-    if (eq.id === 'shear_device') {
-      // Vertical ASIS Pro shear stand along partition wall
+    if (id.includes('rack') || name.includes('стеллаж')) {
+      // Multi-tier steel shelving unit with core samples placed on shelves
+      ctx.fillStyle = '#334155';
+      ctx.fillRect(x + 8, y + h - 10, 4, 8);
+      ctx.fillRect(x + w - 12, y + h - 10, 4, 8);
+      ctx.fillStyle = '#475569';
+      ctx.fillRect(x + 8, y + 4, 3, h - 13);
+      ctx.fillRect(x + w - 11, y + 4, 3, h - 13);
+      // 3 shelf levels
+      for (const sy of [y + 6, y + Math.round(h * 0.36), y + Math.round(h * 0.64)]) {
+        ctx.fillStyle = '#cbd5e1';
+        ctx.fillRect(x + 6, sy, w - 12, 3);
+        ctx.strokeStyle = '#334155';
+        ctx.lineWidth = 0.8;
+        ctx.strokeRect(x + 6, sy, w - 12, 3);
+      }
+      // Small core cylinders resting directly on the middle shelf (only for sample storage racks)
+      if (!name.includes('оснаст')) {
+        const shelfY = y + Math.round(h * 0.36) - 4;
+        for (let i = -2; i <= 2; i++) {
+          this._drawRockCylinder(ctx, cx + i * 11, shelfY, 5, 7);
+        }
+      }
+    } else if (id.includes('table') || name.includes('стол')) {
+      // Proper laboratory bench with legs, edge lip & tabletop
+      ctx.fillStyle = '#475569';
+      ctx.fillRect(x + 8, y + h - 11, 4, 9);
+      ctx.fillRect(x + w - 12, y + h - 11, 4, 9);
+      ctx.fillStyle = '#94a3b8';
+      this.roundRect(ctx, x + 4, y + 6, w - 8, h - 16, 4, true, false);
+      ctx.fillStyle = '#e2e8f0';
+      this.roundRect(ctx, x + 4, y + 4, w - 8, h - 18, 4, true, true);
+      // Core samples placed on tabletop only for "Стол с образцами"
+      if (name.includes('образц')) {
+        for (let i = -2; i <= 2; i++) {
+          this._drawRockCylinder(ctx, cx + i * 14, cy - 3, 6, 9);
+        }
+      }
+    } else if (id.includes('italian') || name.includes('итальян')) {
+      const mainW = Math.max(48, w * 0.66);
+      ctx.fillStyle = '#1e3a8a';
+      this.roundRect(ctx, x + 4, y + h - 11, mainW, 8, 3, true, false);
+      ctx.fillRect(x + 8, y + 6, 6, h - 15);
+      ctx.fillRect(x + mainW - 10, y + 6, 6, h - 15);
+      this.roundRect(ctx, x + 4, y + 4, mainW, 8, 3, true, false);
+      ctx.fillStyle = '#64748b';
+      this.roundRect(ctx, x + mainW * 0.5 - 5, cy - 5, 12, 13, 2, true, false);
+
+      const consX = x + mainW + 6;
+      const consW = Math.max(14, w - mainW - 8);
+      ctx.fillStyle = '#e2e8f0';
+      this.roundRect(ctx, consX, y + 6, consW, h - 12, 4, true, true);
+      ctx.fillStyle = '#1e3a8a';
+      ctx.fillRect(consX + 3, y + 9, consW - 6, 8);
+      ctx.fillStyle = '#facc15';
+      ctx.fillRect(consX + 3, y + h - 15, consW - 6, 3);
+    } else if (id.includes('russian') || name.includes('русск') || name.includes('зипа')) {
+      const mainW = Math.max(48, w * 0.66);
+      ctx.fillStyle = '#334155';
+      this.roundRect(ctx, x + 4, y + h - 11, mainW, 8, 3, true, false);
+      ctx.fillStyle = '#64748b';
+      this.roundRect(ctx, x + 6, y + 4, mainW - 4, 8, 3, true, false);
+      ctx.fillStyle = '#cbd5e1';
+      for (const colX of [x + 10, x + 18, x + mainW - 18, x + mainW - 10]) {
+        ctx.fillRect(colX, y + 12, 3, h - 23);
+      }
+      ctx.fillStyle = '#475569';
+      this.roundRect(ctx, x + mainW * 0.5 - 6, cy - 5, 13, 13, 2, true, false);
+
+      const cabX = x + mainW + 6;
+      const cabW = Math.max(14, w - mainW - 8);
+      ctx.fillStyle = '#94a3b8';
+      this.roundRect(ctx, cabX, y + 7, cabW, h - 13, 4, true, true);
+    } else if (id.includes('chinese') || name.includes('китай')) {
+      ctx.fillStyle = '#15803d';
+      this.roundRect(ctx, x + 6, y + h - 11, w - 12, 8, 3, true, false);
+      ctx.fillStyle = '#94a3b8';
+      this.roundRect(ctx, x + 10, y + 5, w - 20, 7, 3, true, false);
+      ctx.fillRect(x + 14, y + 12, 4, h - 23);
+      ctx.fillRect(x + w - 18, y + 12, 4, h - 23);
+      ctx.fillStyle = '#e7decb';
+      this.roundRect(ctx, cx - 11, cy - 6, 22, 13, 3, true, true);
+      ctx.fillStyle = '#ef4444';
+      ctx.beginPath(); ctx.arc(cx, cy, 4, 0, Math.PI * 2); ctx.fill();
+    } else if (id.includes('shear') || name.includes('сдвиг')) {
       ctx.fillStyle = '#1d4ed8';
       this.roundRect(ctx, x + 6, y + h - 11, w - 12, 9, 3, true, false);
       ctx.fillStyle = '#cbd5e1';
@@ -422,55 +523,7 @@ export class LabRenderer {
       this.roundRect(ctx, cx - 13, cy + 2, 26, 15, 3, true, true);
       ctx.fillStyle = '#0284c7';
       ctx.fillRect(cx - 6, cy + 5, 12, 9);
-    } else if (eq.id === 'italian_press') {
-      // Matest blue-frame press + Servo Plus console on right
-      const mainW = Math.max(54, w * 0.66);
-      ctx.fillStyle = '#1e3a8a';
-      this.roundRect(ctx, x + 4, y + h - 11, mainW, 8, 3, true, false);
-      ctx.fillRect(x + 8, y + 6, 6, h - 15);
-      ctx.fillRect(x + mainW - 10, y + 6, 6, h - 15);
-      this.roundRect(ctx, x + 4, y + 4, mainW, 8, 3, true, false);
-      ctx.fillStyle = '#64748b';
-      this.roundRect(ctx, x + mainW * 0.5 - 5, cy - 5, 12, 13, 2, true, false);
-
-      const consX = x + mainW + 6;
-      const consW = Math.max(16, w - mainW - 8);
-      ctx.fillStyle = '#e2e8f0';
-      this.roundRect(ctx, consX, y + 6, consW, h - 12, 4, true, true);
-      ctx.fillStyle = '#1e3a8a';
-      ctx.fillRect(consX + 3, y + 9, consW - 6, 8);
-      ctx.fillStyle = '#facc15';
-      ctx.fillRect(consX + 3, y + h - 15, consW - 6, 3);
-    } else if (eq.id === 'russian_press') {
-      // 4-column Zippa steel press + side hydraulic cabinet
-      const mainW = Math.max(54, w * 0.66);
-      ctx.fillStyle = '#334155';
-      this.roundRect(ctx, x + 4, y + h - 11, mainW, 8, 3, true, false);
-      ctx.fillStyle = '#64748b';
-      this.roundRect(ctx, x + 6, y + 4, mainW - 4, 8, 3, true, false);
-      ctx.fillStyle = '#cbd5e1';
-      ctx.fillRect(x + 10, y + 12, 4, h - 23);
-      ctx.fillRect(x + mainW - 10, y + 12, 4, h - 23);
-      ctx.fillStyle = '#475569';
-      this.roundRect(ctx, x + mainW * 0.5 - 6, cy - 5, 13, 13, 2, true, false);
-
-      const cabX = x + mainW + 6;
-      const cabW = Math.max(16, w - mainW - 8);
-      ctx.fillStyle = '#94a3b8';
-      this.roundRect(ctx, cabX, y + 7, cabW, h - 13, 4, true, true);
-    } else if (eq.id === 'chinese_press') {
-      // Tension press near exit
-      ctx.fillStyle = '#15803d';
-      this.roundRect(ctx, x + 8, y + h - 11, w - 16, 8, 3, true, false);
-      ctx.fillStyle = '#cbd5e1';
-      ctx.fillRect(x + 14, y + 6, w - 28, 6);
-      ctx.fillStyle = '#64748b';
-      ctx.fillRect(cx - 3, y + 12, 6, h - 23);
-      ctx.fillStyle = '#e7decb';
-      this.roundRect(ctx, cx - 12, cy - 6, 24, 13, 3, true, true);
-      ctx.fillStyle = '#ef4444';
-      ctx.beginPath(); ctx.arc(cx, cy, 4, 0, Math.PI * 2); ctx.fill();
-    } else if (eq.id === 'txt_stand' || eq.id === 'deform_press') {
+    } else if (id.includes('txt') || id.includes('deform') || name.includes('тхт') || name.includes('деформац')) {
       ctx.fillStyle = '#15803d';
       ctx.fillRect(x + 12, y + h - 12, 5, 9);
       ctx.fillRect(x + w - 17, y + h - 12, 5, 9);
@@ -478,8 +531,7 @@ export class LabRenderer {
       this.roundRect(ctx, x + 10, y + 5, w - 20, h - 16, 4, true, true);
       ctx.fillStyle = '#16a34a';
       this.roundRect(ctx, cx - 7, cy - 6, 14, 13, 2, true, false);
-    } else if (eq.id === 'vp_vs_stand') {
-      // Compact bench + ultrasonic instrument + two probes + specimen
+    } else if (id.includes('vp_vs') || name.includes('vp') || name.includes('vs')) {
       ctx.fillStyle = '#64748b';
       ctx.fillRect(x + 5, y + h - 7, 4, 5);
       ctx.fillRect(x + w - 9, y + h - 7, 4, 5);
@@ -490,7 +542,7 @@ export class LabRenderer {
       ctx.fillRect(x + w - 13, cy - 3, 6, 7);
       ctx.fillStyle = '#334155';
       ctx.fillRect(cx - 4, cy - 2, 8, 5);
-    } else if (eq.id.includes('drill')) {
+    } else if (id.includes('drill') || name.includes('сверлил')) {
       ctx.fillStyle = '#334155';
       this.roundRect(ctx, cx - 18, cy + 7, 36, 7, 3, true, false);
       ctx.fillStyle = '#0284c7';
@@ -498,12 +550,6 @@ export class LabRenderer {
       this.roundRect(ctx, cx - 16, cy - 16, 30, 8, 3, true, false);
       ctx.fillStyle = '#38bdf8';
       ctx.beginPath(); ctx.ellipse(cx + 5, cy + 2, 12, 5.5, 0, 0, Math.PI * 2); ctx.fill();
-    } else if (eq.id.includes('table') || eq.id.includes('rack')) {
-      ctx.fillStyle = '#475569';
-      for (let i = -2; i <= 2; i++) {
-        ctx.beginPath(); ctx.ellipse(cx + i * 15, cy - 3, 4.5, 7, 0, 0, Math.PI * 2); ctx.fill();
-        ctx.beginPath(); ctx.ellipse(cx + i * 15, cy + 7, 4.5, 7, 0, 0, Math.PI * 2); ctx.fill();
-      }
     } else {
       ctx.fillStyle = '#475569';
       ctx.fillRect(x + 12, y + h - 10, 4, 7);
