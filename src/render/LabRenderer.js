@@ -12,19 +12,12 @@ export class LabRenderer {
 
     ctx.clearRect(0, 0, width, height);
 
-    // Perspective floor gradient (subtle depth from top to bottom)
     const grad = ctx.createLinearGradient(0, 20, 0, height - 20);
-    if (room.id === 'core_opening') {
-      grad.addColorStop(0, '#182438');
-      grad.addColorStop(1, '#22324d');
-    } else {
-      grad.addColorStop(0, '#101827');
-      grad.addColorStop(1, '#182438');
-    }
+    grad.addColorStop(0, room.id === 'core_opening' ? '#182438' : '#101827');
+    grad.addColorStop(1, room.id === 'core_opening' ? '#22324d' : '#182438');
     ctx.fillStyle = grad;
     ctx.fillRect(0, 0, width, height);
 
-    // Subtle perspective grid lines converging slightly toward depth
     ctx.strokeStyle = 'rgba(148, 163, 184, 0.055)';
     ctx.lineWidth = 1;
     const vanishX = width / 2;
@@ -42,7 +35,6 @@ export class LabRenderer {
       ctx.stroke();
     }
 
-    // Room floor & 2.5D wall lip
     ctx.strokeStyle = '#475569';
     ctx.lineWidth = 10;
     ctx.strokeRect(20, 20, width - 40, height - 40);
@@ -50,7 +42,6 @@ export class LabRenderer {
     ctx.lineWidth = 2;
     ctx.strokeRect(16, 16, width - 32, height - 32);
 
-    // Restricted / workshop zone
     for (const z of room.zones || []) {
       ctx.save();
       ctx.beginPath();
@@ -85,7 +76,6 @@ export class LabRenderer {
       });
     }
 
-    // Hydraulic line TXT <-> Oil station
     if (room.id === 'press_hall') {
       ctx.strokeStyle = '#f87171';
       ctx.lineWidth = 4;
@@ -97,7 +87,6 @@ export class LabRenderer {
       ctx.setLineDash([]);
     }
 
-    // Internal 2.5D walls (shadow + body + top highlight)
     for (const w of room.walls || []) {
       const thick = w.thickness || 7;
       ctx.save();
@@ -118,7 +107,6 @@ export class LabRenderer {
       ctx.restore();
     }
 
-    // Stairs with step depth
     if (room.stairs) {
       const s = room.stairs;
       ctx.fillStyle = 'rgba(2, 6, 23, 0.5)';
@@ -147,48 +135,34 @@ export class LabRenderer {
       ctx.fillText('← Проход в мехмастерскую', 115, 476);
     }
 
-    // Sort drawables by Y for natural front-to-back overlap
     const drawables = [];
-    for (const eq of equipmentList) {
-      drawables.push({ kind: 'eq', ySort: eq.y + eq.h, data: eq });
-    }
-    for (const npc of staffList) {
-      drawables.push({ kind: 'npc', ySort: npc.y + 12, data: npc });
-    }
+    for (const eq of equipmentList) drawables.push({ kind: 'eq', ySort: eq.y + eq.h, data: eq });
+    for (const npc of staffList) drawables.push({ kind: 'npc', ySort: npc.y + 12, data: npc });
     drawables.sort((a, b) => a.ySort - b.ySort);
 
     for (const item of drawables) {
       const isHovered = hoveredItem && hoveredItem.id === item.data.id;
-      if (item.kind === 'eq') {
-        this.drawStand(ctx, item.data, isHovered);
-      } else {
-        this.drawHumanAvatar(ctx, item.data, isHovered);
-      }
+      if (item.kind === 'eq') this.drawStand(ctx, item.data, isHovered);
+      else this.drawHumanAvatar(ctx, item.data, isHovered);
     }
   }
 
   drawStand(ctx, eq, isHovered) {
     ctx.save();
-
-    // Depth shadow offset down-right
     ctx.fillStyle = 'rgba(2, 6, 23, 0.52)';
     this.roundRect(ctx, eq.x + 4, eq.y + 6, eq.w, eq.h, 8, true, false);
 
-    // Lower volume lip
     ctx.fillStyle = 'rgba(15, 23, 42, 0.45)';
     this.roundRect(ctx, eq.x, eq.y + 4, eq.w, eq.h - 4, 8, true, false);
 
-    // Main stand body
     ctx.fillStyle = eq.interactive ? eq.color : '#293548';
     ctx.globalAlpha = eq.interactive ? (isHovered ? 0.98 : 0.88) : 0.82;
     this.roundRect(ctx, eq.x, eq.y, eq.w, eq.h - 3, 8, true, false);
     ctx.globalAlpha = 1;
 
-    // Top highlight strip
     ctx.fillStyle = 'rgba(255, 255, 255, 0.12)';
     this.roundRect(ctx, eq.x + 2, eq.y + 2, eq.w - 4, 9, 6, true, false);
 
-    // Mechanical details
     ctx.strokeStyle = 'rgba(248, 250, 252, 0.3)';
     ctx.lineWidth = 1.6;
 
@@ -276,13 +250,11 @@ export class LabRenderer {
       ctx.shadowBlur = 12;
     }
 
-    // Ground shadow
     ctx.fillStyle = 'rgba(2, 6, 23, 0.55)';
     ctx.beginPath();
     ctx.ellipse(x, npc.y + 16, 13, 5, 0, 0, Math.PI * 2);
     ctx.fill();
 
-    // Legs / stride
     ctx.strokeStyle = av.pants;
     ctx.lineWidth = 4;
     ctx.lineCap = 'round';
@@ -293,14 +265,12 @@ export class LabRenderer {
     ctx.lineTo(x + 3 + stride * 4, y + 15);
     ctx.stroke();
 
-    // Torso / shoulders
     ctx.fillStyle = av.shirt;
     this.roundRect(ctx, x - 9, y - 3, 18, 11, 5, true, false);
     ctx.strokeStyle = isHovered ? '#ffffff' : 'rgba(255,255,255,0.55)';
     ctx.lineWidth = isHovered ? 2.2 : 1.2;
     this.roundRect(ctx, x - 9, y - 3, 18, 11, 5, false, true);
 
-    // Arms swing
     ctx.strokeStyle = av.shirt;
     ctx.lineWidth = 3.2;
     ctx.beginPath();
@@ -310,19 +280,16 @@ export class LabRenderer {
     ctx.lineTo(x + 11 - stride * 3.5, y + 7);
     ctx.stroke();
 
-    // Head
     ctx.fillStyle = av.skin;
     ctx.beginPath();
     ctx.arc(x, y - 10, 6.5, 0, Math.PI * 2);
     ctx.fill();
 
-    // Hair cap
     ctx.fillStyle = av.hair;
     ctx.beginPath();
     ctx.arc(x, y - 11.5, 6.7, Math.PI * 0.95, Math.PI * 2.05);
     ctx.fill();
 
-    // Name tag above head
     ctx.shadowBlur = 0;
     ctx.font = 'bold 10px sans-serif';
     const pad = 7;
