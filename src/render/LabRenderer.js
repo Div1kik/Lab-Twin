@@ -362,16 +362,6 @@ export class LabRenderer {
     const wallH = 52;
     this._drawIsoPrism(ctx, room, x0, y0 - 8, x1 - x0, 8, 0, wallH, '#64748b', '#334155', '#475569');
     this._drawIsoPrism(ctx, room, x0 - 8, y0 - 8, 8, y1 - y0 + 8, 0, wallH, '#64748b', '#475569', '#334155');
-
-    // Full-height light-gray roller shutter from ceiling to floor
-    for (const rd of room.rollerDoors || []) {
-      this._drawIsoPrism(ctx, room, rd.x, rd.y, rd.w, rd.h, 0, wallH, '#e2e8f0', '#cbd5e1', '#94a3b8', '#64748b');
-      for (let ry = rd.y + 8; ry < rd.y + rd.h - 4; ry += 8) {
-        const pA = this.worldToScreen(rd.x + 2, ry, room, wallH - 2);
-        const pB = this.worldToScreen(rd.x + rd.w - 2, ry, room, wallH - 2);
-        ctx.strokeStyle = '#64748b'; ctx.lineWidth = 1;
-        ctx.beginPath(); ctx.moveTo(pA.x, pA.y); ctx.lineTo(pB.x, pB.y); ctx.stroke();
-      }
     }
     for (const dr of room.doors || []) {
       this._drawIsoPrism(ctx, room, dr.x, dr.y, dr.w, dr.h, 0, 36, '#cbd5e1', '#78350f', '#451a03', '#f59e0b');
@@ -468,14 +458,14 @@ export class LabRenderer {
     let labelZ = 40;
 
     if (id === 'roller_shutter') {
-      this._drawIsoPrism(ctx, room, x, y, w, h, 0, 8, '#cbd5e1', '#64748b', '#475569');
-      for (let ry = y + 6; ry < y + h - 4; ry += 7) {
-        const pA = this.worldToScreen(x + 2, ry, room, 8);
-        const pB = this.worldToScreen(x + w - 2, ry, room, 8);
-        ctx.strokeStyle = '#334155'; ctx.lineWidth = 1.2;
+      this._drawIsoPrism(ctx, room, x, y, w, h, 0, 52, '#e2e8f0', '#cbd5e1', '#94a3b8', '#64748b');
+      for (let ry = y + 8; ry < y + h - 4; ry += 8) {
+        const pA = this.worldToScreen(x + 2, ry, room, 50);
+        const pB = this.worldToScreen(x + w - 2, ry, room, 50);
+        ctx.strokeStyle = '#64748b'; ctx.lineWidth = 1;
         ctx.beginPath(); ctx.moveTo(pA.x, pA.y); ctx.lineTo(pB.x, pB.y); ctx.stroke();
       }
-      labelZ = 20;
+      labelZ = 62;
     } else if (id === 'saw_3') {
       this._drawIsoPrism(ctx, room, x, y, w, h, 0, 22, '#cbd5e1', '#475569', '#334155');
       this._drawIsoPrism(ctx, room, x + w * 0.5 - 5, y + 6, 10, Math.max(12, h - 12), 22, 30, '#38bdf8', '#16a34a', '#15803d');
@@ -732,16 +722,6 @@ export class LabRenderer {
     ctx.strokeStyle = '#334155';
     ctx.lineWidth = 5;
     ctx.strokeRect(padX, padTop, floorW, floorH);
-
-    // Full-height light-gray roller shutter from ceiling to floor
-    for (const rd of room.rollerDoors || []) {
-      this._drawIsoPrism(ctx, room, rd.x, rd.y, rd.w, rd.h, 0, wallH, '#e2e8f0', '#cbd5e1', '#94a3b8', '#64748b');
-      for (let ry = rd.y + 8; ry < rd.y + rd.h - 4; ry += 8) {
-        const pA = this.worldToScreen(rd.x + 2, ry, room, wallH - 2);
-        const pB = this.worldToScreen(rd.x + rd.w - 2, ry, room, wallH - 2);
-        ctx.strokeStyle = '#64748b'; ctx.lineWidth = 1;
-        ctx.beginPath(); ctx.moveTo(pA.x, pA.y); ctx.lineTo(pB.x, pB.y); ctx.stroke();
-      }
     }
     for (const dr of room.doors || []) {
       ctx.fillStyle = '#78350f';

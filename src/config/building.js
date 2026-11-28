@@ -91,18 +91,14 @@ export const ROOMS = {
     isoCorner: 'bottom_left',
     drain: { x: 148, y: 472, w: 720, h: 10 },
     doors: [
-      { x: 245, y: 656, w: 62, h: 8 }
-    ],
-    rollerDoors: [
-      { x: 1068, y: 42, w: 62, h: 104 }
+      { x: 26, y: 585, w: 8, h: 68 }
     ],
     zones: [],
     walls: [
       { x1: 28, y1: 356, x2: 880, y2: 356, thickness: 7 },
       { x1: 880, y1: 36, x2: 880, y2: 356, thickness: 7 },
       { x1: 880, y1: 150, x2: 1132, y2: 150, thickness: 6 },
-      { x1: 28, y1: 656, x2: 245, y2: 656, thickness: 7 },
-      { x1: 307, y1: 656, x2: 880, y2: 656, thickness: 7 }
+      { x1: 28, y1: 654, x2: 880, y2: 654, thickness: 7 }
     ],
     exits: [
       {
