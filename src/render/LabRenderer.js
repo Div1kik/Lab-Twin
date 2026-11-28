@@ -145,21 +145,18 @@ export class LabRenderer {
     return eq.id === 'shear_pc' || (eq.name && eq.name.toLowerCase().includes('пк сдвига'));
   }
 
+  // Rotate shear device 90 degrees so it stands vertically parallel to the left wall
   _alignShearStation(equipmentList) {
     const shear = equipmentList.find((e) => e.id === 'shear_device');
     if (shear) {
-      shear.x = 68;
-      shear.y = 318;
-      if (shear.w < shear.h) {
-        const tmp = shear.w;
-        shear.w = Math.max(88, shear.h);
-        shear.h = Math.max(44, tmp);
-      }
+      shear.x = 54;
+      shear.y = 292;
+      shear.w = 56;
+      shear.h = 92;
     }
   }
 
   _drawWallMonitor(ctx, padX, yCenter) {
-    // Wall bracket & screen without any text label
     ctx.save();
     ctx.fillStyle = '#475569';
     ctx.fillRect(padX, yCenter - 3, 7, 6);
@@ -167,6 +164,22 @@ export class LabRenderer {
     this.roundRect(ctx, padX + 6, yCenter - 13, 8, 26, 2, true, false);
     ctx.fillStyle = '#38bdf8';
     ctx.fillRect(padX + 8, yCenter - 10, 4, 20);
+    ctx.restore();
+  }
+
+  _drawMetalGrain(ctx, x, y, w, h, alpha = 0.08) {
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(x, y, w, h);
+    ctx.clip();
+    ctx.strokeStyle = `rgba(15, 23, 42, ${alpha})`;
+    ctx.lineWidth = 1;
+    for (let i = -h; i < w + h; i += 6) {
+      ctx.beginPath();
+      ctx.moveTo(x + i, y);
+      ctx.lineTo(x + i - h, y + h);
+      ctx.stroke();
+    }
     ctx.restore();
   }
 
@@ -268,9 +281,9 @@ export class LabRenderer {
     ctx.lineWidth = 5;
     ctx.strokeRect(padX, padTop, floorW, floorH);
 
-    // Wall-mounted monitor for shear unit without label
+    // Wall-mounted monitor near shear unit without label
     if (equipmentList.some((e) => e.id === 'shear_device')) {
-      this._drawWallMonitor(ctx, padX, 342);
+      this._drawWallMonitor(ctx, padX, 338);
     }
 
     for (const w of room.walls || []) {
@@ -324,7 +337,7 @@ export class LabRenderer {
 
     for (const item of drawables) {
       const isHovered = hoveredItem && hoveredItem.id === item.data.id;
-      if (item.kind === 'eq') this.drawSubstantial25DMachine(ctx, item.data, isHovered);
+      if (item.kind === 'eq') this.drawTextured25DMachine(ctx, item.data, isHovered);
       else this.drawAvatar(ctx, item.data, isHovered);
     }
 
@@ -382,7 +395,7 @@ export class LabRenderer {
     ctx.fillText(hudText, 19, height - 14);
   }
 
-  drawSubstantial25DMachine(ctx, eq, isHovered) {
+  drawTextured25DMachine(ctx, eq, isHovered) {
     ctx.save();
     const { x, y, w, h } = eq;
     const cx = x + w * 0.5;
@@ -398,27 +411,31 @@ export class LabRenderer {
     this.roundRect(ctx, x + 4, y + 5, w, h, 7, true, false);
 
     if (eq.id === 'shear_device') {
-      ctx.fillStyle = '#0369a1';
-      this.roundRect(ctx, x + 2, y + h - lip, w - 4, lip, 4, true, false);
+      // Rotated 90 deg along wall: vertical frame, twin columns, actuator & shear carriage
+      ctx.fillStyle = '#1d4ed8';
+      this.roundRect(ctx, x + 4, y + h - lip, w - 8, lip, 4, true, false);
       ctx.fillStyle = '#e2e8f0';
-      this.roundRect(ctx, x + 2, y + 4, w - 4, h - lip - 2, 6, true, true);
+      this.roundRect(ctx, x + 4, y + 3, w - 8, h - lip - 2, 6, true, true);
+      this._drawMetalGrain(ctx, x + 4, y + 3, w - 8, h - lip - 2, 0.06);
 
-      ctx.strokeStyle = '#0284c7'; ctx.lineWidth = 3.5;
-      ctx.beginPath();
-      ctx.moveTo(x + 12, cy - 5); ctx.lineTo(x + w - 12, cy - 5);
-      ctx.moveTo(x + 12, cy + 5); ctx.lineTo(x + w - 12, cy + 5);
-      ctx.stroke();
-
+      // Twin chrome guide rods & upper/lower crossheads
+      ctx.fillStyle = '#cbd5e1';
+      ctx.fillRect(x + 12, y + 12, 4, h - 28);
+      ctx.fillRect(x + w - 16, y + 12, 4, h - 28);
+      ctx.fillStyle = '#1d4ed8';
+      ctx.fillRect(x + 8, y + 10, w - 16, 6);
+      // Shear box & specimen
+      ctx.fillStyle = '#f8fafc';
+      this.roundRect(ctx, cx - 10, cy - 4, 20, 14, 3, true, true);
       ctx.fillStyle = '#0284c7';
-      this.roundRect(ctx, cx - 14, cy - 9, 24, 18, 3, true, false);
-      ctx.fillStyle = '#38bdf8';
-      ctx.fillRect(cx + 12, cy - 5, 14, 10);
+      ctx.fillRect(cx - 5, cy - 1, 10, 8);
     } else if (eq.id === 'italian_press') {
       const mainW = Math.max(54, w * 0.68);
       ctx.fillStyle = '#1e3a8a';
       this.roundRect(ctx, x + 2, y + h - lip, mainW, lip, 4, true, false);
       ctx.fillStyle = '#cbd5e1';
       this.roundRect(ctx, x + 2, y + 2, mainW, h - lip, 5, true, true);
+      this._drawMetalGrain(ctx, x + 2, y + 2, mainW, h - lip, 0.08);
       ctx.fillStyle = '#1e3a8a';
       ctx.fillRect(x + 2, y + 2, mainW, 7);
       ctx.fillRect(x + 6, y + 9, 5, h - lip - 12);
@@ -440,6 +457,7 @@ export class LabRenderer {
       this.roundRect(ctx, x + 2, y + h - lip, mainW, lip, 4, true, false);
       ctx.fillStyle = '#94a3b8';
       this.roundRect(ctx, x + 2, y + 2, mainW, h - lip, 5, true, true);
+      this._drawMetalGrain(ctx, x + 2, y + 2, mainW, h - lip, 0.11);
       ctx.fillStyle = '#475569';
       ctx.fillRect(x + 2, y + 2, mainW, 7);
       ctx.fillStyle = '#cbd5e1';
@@ -452,11 +470,13 @@ export class LabRenderer {
       const cabW = Math.max(16, w - mainW - 8);
       ctx.fillStyle = '#64748b';
       this.roundRect(ctx, cabX, y + 6, cabW, h - 11, 4, true, true);
+      this._drawMetalGrain(ctx, cabX, y + 6, cabW, h - 11, 0.1);
     } else if (eq.id === 'chinese_press') {
       ctx.fillStyle = '#15803d';
       this.roundRect(ctx, x + 2, y + h - lip, w - 4, lip, 4, true, false);
       ctx.fillStyle = '#e7decb';
       this.roundRect(ctx, x + 2, y + 2, w - 4, h - lip, 5, true, true);
+      this._drawMetalGrain(ctx, x + 2, y + 2, w - 4, h - lip, 0.06);
       ctx.fillStyle = '#16a34a';
       ctx.fillRect(x + 8, y + 6, w - 16, 5);
       ctx.fillStyle = '#64748b';
@@ -470,6 +490,7 @@ export class LabRenderer {
       this.roundRect(ctx, x + 2, y + h - lip, w - 4, lip, 4, true, false);
       ctx.fillStyle = '#e7decb';
       this.roundRect(ctx, x + 2, y + 2, w - 4, h - lip, 5, true, true);
+      this._drawMetalGrain(ctx, x + 2, y + 2, w - 4, h - lip, 0.06);
       ctx.strokeStyle = '#16a34a'; ctx.lineWidth = 3;
       ctx.beginPath();
       ctx.moveTo(x + 14, y + 8); ctx.lineTo(x + 14, y + h - lip - 4);
@@ -482,6 +503,7 @@ export class LabRenderer {
       this.roundRect(ctx, x + 2, y + h - lip, w - 4, lip, 4, true, false);
       ctx.fillStyle = '#e2e8f0';
       this.roundRect(ctx, x + 2, y + 2, w - 4, h - lip, 5, true, true);
+      this._drawMetalGrain(ctx, x + 2, y + 2, w - 4, h - lip, 0.07);
       ctx.fillStyle = '#0284c7';
       ctx.fillRect(x + 10, cy - 7, 9, 14);
       ctx.fillRect(x + w - 19, cy - 7, 9, 14);
@@ -492,15 +514,27 @@ export class LabRenderer {
       this.roundRect(ctx, x + 4, y + h - lip, w - 8, lip, 4, true, false);
       ctx.fillStyle = '#cbd5e1';
       this.roundRect(ctx, x + 4, y + 2, w - 8, h - lip, 5, true, true);
+      this._drawMetalGrain(ctx, x + 4, y + 2, w - 8, h - lip, 0.09);
       ctx.strokeStyle = '#0284c7'; ctx.lineWidth = 3.5;
       ctx.beginPath(); ctx.moveTo(x + 18, y + 8); ctx.lineTo(x + 18, y + h - lip - 4); ctx.stroke();
       ctx.fillStyle = '#38bdf8';
       ctx.beginPath(); ctx.ellipse(cx + 5, cy + 2, 12, 5.5, 0, 0, Math.PI * 2); ctx.fill();
+    } else if (eq.id.includes('saw') || eq.id.includes('grinder')) {
+      ctx.fillStyle = '#334155';
+      this.roundRect(ctx, x + 3, y + h - lip, w - 6, lip, 4, true, false);
+      ctx.fillStyle = '#cbd5e1';
+      this.roundRect(ctx, x + 3, y + 2, w - 6, h - lip, 5, true, true);
+      this._drawMetalGrain(ctx, x + 3, y + 2, w - 6, h - lip, 0.1);
+      ctx.strokeStyle = '#475569'; ctx.lineWidth = 2.4;
+      ctx.beginPath(); ctx.arc(cx, cy + 1, 9, 0, Math.PI * 2); ctx.stroke();
+      ctx.fillStyle = '#ef4444';
+      ctx.beginPath(); ctx.arc(cx, cy + 1, 3, 0, Math.PI * 2); ctx.fill();
     } else if (eq.id.includes('table') || eq.id.includes('rack')) {
       ctx.fillStyle = '#64748b';
       this.roundRect(ctx, x + 2, y + h - lip, w - 4, lip, 4, true, false);
       ctx.fillStyle = '#d1d5db';
       this.roundRect(ctx, x + 2, y + 2, w - 4, h - lip, 5, true, true);
+      this._drawMetalGrain(ctx, x + 2, y + 2, w - 4, h - lip, 0.05);
       ctx.fillStyle = '#334155';
       for (let rx = x + 16; rx < x + w - 14; rx += 22) {
         ctx.beginPath(); ctx.arc(rx, cy - 3, 4.2, 0, Math.PI * 2); ctx.fill();
@@ -511,6 +545,7 @@ export class LabRenderer {
       this.roundRect(ctx, x + 2, y + h - lip, w - 4, lip, 4, true, false);
       ctx.fillStyle = '#cbd5e1';
       this.roundRect(ctx, x + 2, y + 2, w - 4, h - lip, 5, true, true);
+      this._drawMetalGrain(ctx, x + 2, y + 2, w - 4, h - lip, 0.08);
       ctx.fillStyle = '#1e293b';
       this.roundRect(ctx, x + 8, y + 7, w - 16, Math.max(8, h - lip - 14), 3, true, false);
     }
