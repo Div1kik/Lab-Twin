@@ -126,10 +126,10 @@ export const EQUIPMENT = [
   { id: 'crusher_2', roomId: 'sample_prep', name: 'Дробилка №2', x: 752, y: 396, w: 28, h: 72, rot: 0, color: '#64748b', interactive: false },
   { id: 'sink_2', roomId: 'sample_prep', name: 'Раковина №2', x: 816, y: 404, w: 48, h: 36, rot: 0, color: '#0284c7', interactive: false },
 
-  { id: 'climate_chamber', roomId: 'sample_prep', name: 'Камера поддержания состояния', x: 892, y: 216, w: 208, h: 56, rot: 0, color: '#0ea5e9', interactive: false },
+  { id: 'climate_chamber', roomId: 'sample_prep', name: 'Камера поддержания состояния', x: 928, y: 212, w: 208, h: 56, rot: 0, color: '#0ea5e9', interactive: false },
   {
     id: 'mix_station', roomId: 'sample_prep', name: 'Стенд замесов (Весы + Мешалка + Миксер)',
-    x: 904, y: 556, w: 184, h: 96, rot: 90, color: '#a855f7', interactive: true,
+    x: 932, y: 580, w: 180, h: 68, rot: 90, color: '#a855f7', interactive: true,
     gost: 'Закладочные смеси',
     method: 'Единый узел приготовления смесей: точное дозирование на весах, перемешивание в мешалке и миксере.',
     gameType: 'prep', gameTitle: 'Приготовление и дозирование смеси'
@@ -137,9 +137,9 @@ export const EQUIPMENT = [
 
   { id: 'prep_scales_left', roomId: 'sample_prep', name: 'Стол + Весы', x: 40, y: 624, w: 180, h: 28, rot: 0, color: '#475569', interactive: false },
   { id: 'rack_c1', roomId: 'sample_prep', name: 'Стеллаж [С]', x: 240, y: 626, w: 76, h: 26, rot: 0, color: '#334155', interactive: false },
-  { id: 'rack_bottom_wall', roomId: 'sample_prep', name: 'Стеллаж [С]', x: 332, y: 626, w: 76, h: 26, rot: 0, color: '#334155', interactive: false },
-  { id: 'rack_c2', roomId: 'sample_prep', name: 'Стеллаж [С]', x: 424, y: 626, w: 76, h: 26, rot: 0, color: '#334155', interactive: false },
-  { id: 'rack_c3', roomId: 'sample_prep', name: 'Стеллаж [С]', x: 516, y: 626, w: 76, h: 26, rot: 0, color: '#334155', interactive: false },
-  { id: 'rack_c4', roomId: 'sample_prep', name: 'Стеллаж [С]', x: 608, y: 626, w: 76, h: 26, rot: 0, color: '#334155', interactive: false },
-  { id: 'mini_drill', roomId: 'sample_prep', name: 'Мини-буровая установка', x: 704, y: 600, w: 52, h: 52, rot: 0, color: '#0284c7', interactive: false }
+  { id: 'rack_bottom_wall', roomId: 'sample_prep', name: 'Стеллаж [С]', x: 316, y: 628, w: 76, h: 26, rot: 0, color: '#334155', interactive: false },
+  { id: 'rack_c2', roomId: 'sample_prep', name: 'Стеллаж [С]', x: 500, y: 624, w: 76, h: 26, rot: 0, color: '#334155', interactive: false },
+  { id: 'rack_c3', roomId: 'sample_prep', name: 'Стеллаж [С]', x: 748, y: 628, w: 76, h: 26, rot: 0, color: '#334155', interactive: false },
+  { id: 'rack_c4', roomId: 'sample_prep', name: 'Стеллаж [С]', x: 828, y: 628, w: 76, h: 26, rot: 0, color: '#334155', interactive: false },
+  { id: 'mini_drill', roomId: 'sample_prep', name: 'Мини-буровая установка', x: 580, y: 604, w: 52, h: 52, rot: 0, color: '#0284c7', interactive: false }
 ];

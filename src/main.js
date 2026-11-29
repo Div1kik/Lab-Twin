@@ -33,7 +33,7 @@ editorBar.innerHTML = `
   <button id="edAddWall" style="display:none;background:#0369a1;color:#fff;border:none;border-radius:6px;padding:5px 8px;cursor:pointer;">+ Стена</button>
   <button id="edAddDoor" style="display:none;background:#0369a1;color:#fff;border:none;border-radius:6px;padding:5px 8px;cursor:pointer;">+ Дверь</button>
   <button id="edAddRoller" style="display:none;background:#0369a1;color:#fff;border:none;border-radius:6px;padding:5px 8px;cursor:pointer;">+ Роллета</button>
-  <button id="edDelete" style="display:none;background:#991b1b;color:#fff;border:none;border-radius:6px;padding:5px 8px;cursor:pointer;">🗑 Удалить</button>
+  <button id="edRotateDoor" style="display:none;background:#334155;color:#fff;border:1px solid #475569;border-radius:6px;padding:5px 8px;cursor:pointer;">↻ Развернуть дверь/рол.</button>`r`n  <button id="edDelete" style="display:none;background:#991b1b;color:#fff;border:none;border-radius:6px;padding:5px 8px;cursor:pointer;">🗑 Удалить</button>
   <span id="edInfo" style="color:#94a3b8;display:none;max-width:340px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">Кликни объект · Тяни · Угол = размер</span>
   <button id="edRotate" style="display:none;background:#334155;color:#fff;border:1px solid #475569;border-radius:6px;padding:6px 10px;cursor:pointer;">↻ Повернуть (90°)</button>
   <button id="edExport" style="display:none;background:#16a34a;color:#fff;border:none;border-radius:6px;padding:6px 10px;font-weight:700;cursor:pointer;">📋 Скопировать координаты</button>
@@ -47,6 +47,7 @@ const edModeDoor = editorBar.querySelector('#edModeDoor');
 const edAddWall = editorBar.querySelector('#edAddWall');
 const edAddDoor = editorBar.querySelector('#edAddDoor');
 const edAddRoller = editorBar.querySelector('#edAddRoller');
+const edRotateDoor = editorBar.querySelector('#edRotateDoor');
 const edDelete = editorBar.querySelector('#edDelete');
 const edInfo = editorBar.querySelector('#edInfo');
 const edRotate = editorBar.querySelector('#edRotate');
@@ -69,7 +70,8 @@ function setEditorTool(tool) {
   edAddWall.style.display = editMode && tool === 'wall' ? 'inline-block' : 'none';
   edAddDoor.style.display = editMode && tool === 'door' ? 'inline-block' : 'none';
   edAddRoller.style.display = editMode && tool === 'door' ? 'inline-block' : 'none';
-  edDelete.style.display = editMode && (tool === 'wall' || tool === 'door') ? 'inline-block' : 'none';
+  edRotateDoor.style.display = editMode && tool === 'door' ? 'inline-block' : 'none';
+edDelete.style.display = editMode && (tool === 'wall' || tool === 'door') ? 'inline-block' : 'none';
   edRotate.style.display = editMode && tool === 'eq' ? 'inline-block' : 'none';
 
   syncRendererEditorState();
@@ -128,6 +130,17 @@ edAddRoller.onclick = () => {
   updateEdInfo();
 };
 
+edRotateDoor.onclick = () => {
+  const room = ROOMS[currentRoomId];
+  if (!room || !selectedDoor) return;
+  const arr = room[selectedDoor.list];
+  const d = arr && arr[selectedDoor.index];
+  if (!d) return;
+  const oldW = d.w;
+  d.w = d.h;
+  d.h = oldW;
+  updateEdInfo();
+};
 edDelete.onclick = () => {
   const room = ROOMS[currentRoomId];
   if (!room) return;

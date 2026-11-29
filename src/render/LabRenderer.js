@@ -382,13 +382,7 @@ export class LabRenderer {
       }
     }
 
-    for (const w of room.walls || []) {
-      const wx = Math.min(w.x1, w.x2);
-      const wy = Math.min(w.y1, w.y2);
-      const ww = Math.max(7, Math.abs(w.x2 - w.x1));
-      const wh = Math.max(7, Math.abs(w.y2 - w.y1));
-      this._drawIsoPrism(ctx, room, wx, wy, ww, wh, 0, 40, '#94a3b8', '#475569', '#334155');
-    }
+
 
     if (room.id === 'press_hall' && equipmentList.some((e) => e.id === 'shear_device')) {
       this._drawIsoPrism(ctx, room, 188, 246, 5, 26, 18, 22, '#38bdf8', '#0284c7', '#0f172a', '#0f172a');
@@ -426,6 +420,12 @@ export class LabRenderer {
 
     const isLeftCorner = room.isoCorner === 'bottom_left';
     const drawables = [];
+    (room.walls || []).forEach((w, idx) => {
+      const mx = (w.x1 + w.x2) * 0.5;
+      const my = (w.y1 + w.y2) * 0.5;
+      const depthKey = isLeftCorner ? (my - mx) : (mx + my);
+      drawables.push({ kind: 'wall', depthKey, data: { ...w, _idx: idx } });
+    });
     for (const eq of equipmentList) {
       const mx = eq.x + eq.w * 0.5;
       const my = eq.y + eq.h * 0.5;
@@ -440,7 +440,14 @@ export class LabRenderer {
 
     for (const item of drawables) {
       const isHovered = hoveredItem && hoveredItem.id === item.data.id;
-      if (item.kind === 'eq') this._drawIsoEquipment3D(ctx, room, item.data, isHovered);
+      if (item.kind === 'wall') {
+        const w = item.data;
+        const wx = Math.min(w.x1, w.x2);
+        const wy = Math.min(w.y1, w.y2);
+        const ww = Math.max(w.thickness || 7, Math.abs(w.x2 - w.x1));
+        const wh = Math.max(w.thickness || 7, Math.abs(w.y2 - w.y1));
+        this._drawIsoPrism(ctx, room, wx, wy, ww, wh, 0, 50, '#cbd5e1', '#64748b', '#475569', '#334155');
+      } else if (item.kind === 'eq') this._drawIsoEquipment3D(ctx, room, item.data, isHovered);
       else this._drawIsoAvatar3D(ctx, room, item.data, isHovered);
     }
 
