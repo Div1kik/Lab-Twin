@@ -1288,6 +1288,21 @@ export class LabRenderer {
 
   drawAvatar(ctx, npc, isHovered) {
     const av = npc.avatar || { hair: '#1e293b', shirt: '#0284c7', skin: '#f1c29b', pants: '#0f172a', skinId: 'classic' };
+    const zoomVal = this.cam && this.cam.zoom ? this.cam.zoom : 1;
+    const compScale = zoomVal < 1 ? Math.min(1.45, 1 / Math.sqrt(zoomVal)) : 1;
+    if (compScale !== 1) {
+      ctx.save();
+      ctx.translate(npc.x, npc.y);
+      ctx.scale(compScale, compScale);
+      ctx.translate(-npc.x, -npc.y);
+      this._drawAvatarBody(ctx, npc, av, isHovered);
+      ctx.restore();
+      return;
+    }
+    this._drawAvatarBody(ctx, npc, av, isHovered);
+  }
+
+  _drawAvatarBody(ctx, npc, av, isHovered) {
     const phase = npc._phase || 0;
     const stride = Math.sin(phase);
     const working = Boolean(npc._working);

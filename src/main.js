@@ -750,6 +750,29 @@ document.getElementById('btnFloors').addEventListener('click', () => {
   });
 });
 
+function bindReliableTap(el, handler) {
+  if (!el) return;
+  let sx = 0, sy = 0, moved = false;
+  el.addEventListener('touchstart', (e) => {
+    if (!e.touches || !e.touches[0]) return;
+    sx = e.touches[0].clientX;
+    sy = e.touches[0].clientY;
+    moved = false;
+  }, { passive: true });
+  el.addEventListener('touchmove', (e) => {
+    if (!e.touches || !e.touches[0]) return;
+    if (Math.hypot(e.touches[0].clientX - sx, e.touches[0].clientY - sy) > 10) moved = true;
+  }, { passive: true });
+  el.addEventListener('touchend', (e) => {
+    if (moved) return;
+    e.preventDefault();
+    e.stopPropagation();
+    handler(e);
+  }, { passive: false });
+}
+
+bindReliableTap(document.getElementById('btnExit'), () => document.getElementById('btnExit')?.click());
+bindReliableTap(document.getElementById('btnFloors'), () => document.getElementById('btnFloors')?.click());
 function getCanvasPos(e) {
   const rect = canvas.getBoundingClientRect();
   const sx = ((e.clientX - rect.left) / rect.width) * canvas.width;
@@ -840,9 +863,14 @@ function hitTest(x, y) {
 
   const sh = hitTestStaff(x, y);
   if (sh) return sh;
+  const room = ROOMS[currentRoomId];
   const visibleEq = EQUIPMENT.filter((eq) => eq.roomId === currentRoomId && eq.interactive);
   for (const eq of visibleEq) {
-    if (x >= eq.x - 14 && x <= eq.x + eq.w + 14 && y >= eq.y - 14 && y <= eq.y + eq.h + 14) {
+    if (x >= eq.x - 20 && x <= eq.x + eq.w + 20 && y >= eq.y - 20 && y <= eq.y + eq.h + 20) {
+      return { kind: 'eq', data: eq };
+    }
+    const centerDist = Math.hypot(x - (eq.x + eq.w * 0.5), y - (eq.y + eq.h * 0.5));
+    if (centerDist <= Math.max(36, Math.min(eq.w, eq.h) * 0.65) && room) {
       return { kind: 'eq', data: eq };
     }
   }
