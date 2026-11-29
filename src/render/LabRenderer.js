@@ -362,7 +362,7 @@ export class LabRenderer {
     const wallH = 52;
     this._drawIsoPrism(ctx, room, x0, y0 - 8, x1 - x0, 8, 0, wallH, '#64748b', '#334155', '#475569');
     this._drawIsoPrism(ctx, room, x0 - 8, y0 - 8, 8, y1 - y0 + 8, 0, wallH, '#64748b', '#475569', '#334155');
-    }
+
     for (const dr of room.doors || []) {
       this._drawIsoPrism(ctx, room, dr.x, dr.y, dr.w, dr.h, 0, 36, '#cbd5e1', '#78350f', '#451a03', '#f59e0b');
     }
@@ -722,7 +722,7 @@ export class LabRenderer {
     ctx.strokeStyle = '#334155';
     ctx.lineWidth = 5;
     ctx.strokeRect(padX, padTop, floorW, floorH);
-    }
+
     for (const dr of room.doors || []) {
       ctx.fillStyle = '#78350f';
       ctx.fillRect(dr.x, dr.y, dr.w, dr.h);
