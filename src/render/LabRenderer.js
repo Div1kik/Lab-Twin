@@ -163,7 +163,7 @@ export class LabRenderer {
   }
 
   _getIsoPivot(room) {
-    if (room && room.id === 'sample_prep') return { x: 540, y: 460 };
+    if (room && room.id === 'sample_prep') return { x: 560, y: 640 };
     return { x: 385, y: 340 };
   }
 
@@ -363,6 +363,9 @@ export class LabRenderer {
     this._drawIsoPrism(ctx, room, x0, y0 - 8, x1 - x0, 8, 0, wallH, '#64748b', '#334155', '#475569');
     this._drawIsoPrism(ctx, room, x0 - 8, y0 - 8, 8, y1 - y0 + 8, 0, wallH, '#64748b', '#475569', '#334155');
 
+    for (const rd of room.rollerDoors || []) {
+      this._drawIsoPrism(ctx, room, rd.x, rd.y, rd.w, rd.h, 0, 52, '#e2e8f0', '#cbd5e1', '#94a3b8', '#64748b');
+    }
     for (const dr of room.doors || []) {
       this._drawIsoPrism(ctx, room, dr.x, dr.y, dr.w, dr.h, 0, 36, '#cbd5e1', '#78350f', '#451a03', '#f59e0b');
     }
@@ -723,6 +726,9 @@ export class LabRenderer {
     ctx.lineWidth = 5;
     ctx.strokeRect(padX, padTop, floorW, floorH);
 
+    for (const rd of room.rollerDoors || []) {
+      this._drawIsoPrism(ctx, room, rd.x, rd.y, rd.w, rd.h, 0, 52, '#e2e8f0', '#cbd5e1', '#94a3b8', '#64748b');
+    }
     for (const dr of room.doors || []) {
       ctx.fillStyle = '#78350f';
       ctx.fillRect(dr.x, dr.y, dr.w, dr.h);

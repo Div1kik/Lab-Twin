@@ -127,7 +127,6 @@ export const EQUIPMENT = [
   { id: 'sink_2', roomId: 'sample_prep', name: 'Раковина №2', x: 816, y: 404, w: 48, h: 36, rot: 0, color: '#0284c7', interactive: false },
 
   { id: 'climate_chamber', roomId: 'sample_prep', name: 'Камера поддержания состояния', x: 932, y: 312, w: 132, h: 80, rot: 0, color: '#0ea5e9', interactive: false },
-  { id: 'roller_shutter', roomId: 'sample_prep', name: 'Роллета (2 м)', x: 1068, y: 40, w: 62, h: 106, rot: 0, color: '#cbd5e1', interactive: false },
   {
     id: 'mix_station', roomId: 'sample_prep', name: 'Стенд замесов (Весы + Мешалка + Миксер)',
     x: 904, y: 556, w: 184, h: 96, rot: 90, color: '#a855f7', interactive: true,
