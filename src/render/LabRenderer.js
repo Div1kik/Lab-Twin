@@ -631,19 +631,10 @@ export class LabRenderer {
       this._drawIsoPrism(ctx, room, x + w * 0.44, y + 10, Math.max(20, w * 0.44), Math.max(16, h - 20), 22, 16, '#e9d5ff', '#a855f7', '#7e22ce');
       labelZ = 48;
     } else if (id === 'radio_microscope') {
-      this._draw3DBox(ctx, lx0 + 8, ly0 + 8, lw - 16, lh - 16, 10, '#cbd5e1', '#64748b', '#475569', 8);
-      ctx.fillStyle = '#0f172a';
-      ctx.beginPath();
-      ctx.arc(0, lcy, Math.min(lw, lh) * 0.28, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.strokeStyle = '#38bdf8';
-      ctx.lineWidth = 3;
-      ctx.stroke();
-      ctx.fillStyle = '#e0f2fe';
-      ctx.beginPath();
-      ctx.arc(0, lcy, Math.min(lw, lh) * 0.13, 0, Math.PI * 2);
-      ctx.fill();
-      this._draw3DBox(ctx, lx0 + 14, ly0 + lh - 42, 42, 24, 6, '#0284c7', '#0f172a', '#1e293b', 3);
+      this._drawIsoPrism(ctx, room, x + 8, y + 8, w - 16, h - 16, 0, 14, '#cbd5e1', '#64748b', '#475569');
+      this._drawIsoPrism(ctx, room, x + w * 0.5 - 24, y + h * 0.5 - 24, 48, 48, 14, 58, '#f8fafc', '#94a3b8', '#475569');
+      this._drawIsoPrism(ctx, room, x + w * 0.5 - 32, y + h * 0.5 - 32, 64, 64, 72, 14, '#38bdf8', '#0284c7', '#0369a1');
+      labelZ = 102;
     } else if (id === 'press_italy') {
       const mainW = Math.round(w * 0.66);
       this._drawIsoPrism(ctx, room, x, y, mainW, h, 0, 14, '#2563eb', '#1e3a8a', '#172554');
