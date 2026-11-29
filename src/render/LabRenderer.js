@@ -218,7 +218,7 @@ export class LabRenderer {
     return { x: px, y: py };
   }
 
-  _drawIsoPrism(ctx, room, x, y, w, h, zBase, height3D, topCol, leftCol, rightCol, strokeCol = 'rgba(255,255,255,0.22)') {
+  _drawIsoPrism(ctx, room, x, y, w, h, zBase, height3D, topCol, leftCol, rightCol, strokeCol = 'rgba(255,255,255,0.22)', alpha = 1) {
     const b0 = this.worldToScreen(x, y, room, zBase);
     const b1 = this.worldToScreen(x + w, y, room, zBase);
     const b2 = this.worldToScreen(x + w, y + h, room, zBase);
@@ -229,7 +229,10 @@ export class LabRenderer {
     const t2 = this.worldToScreen(x + w, y + h, room, zBase + height3D);
     const t3 = this.worldToScreen(x, y + h, room, zBase + height3D);
 
-    if (zBase === 0) {
+    ctx.save();
+    ctx.globalAlpha = alpha;
+
+    if (zBase === 0 && alpha > 0.35) {
       ctx.fillStyle = 'rgba(15, 23, 42, 0.28)';
       ctx.beginPath();
       ctx.moveTo(b0.x + 5, b0.y + 4);
@@ -269,6 +272,8 @@ export class LabRenderer {
     ctx.closePath();
     ctx.fill();
     if (strokeCol) { ctx.strokeStyle = strokeCol; ctx.lineWidth = 1; ctx.stroke(); }
+
+    ctx.restore();
   }
 
   _draw3DBox(ctx, x, y, w, h, depth, topColor, frontColor, sideColor, radius = 4) {
@@ -313,6 +318,20 @@ export class LabRenderer {
     ctx.beginPath();
     ctx.ellipse(x, y - h * 0.5, w * 0.5, 2.2, 0, 0, Math.PI * 2);
     ctx.fill();
+  }
+
+  _drawHoverLabel(ctx, room, x, y, w, h, labelZ, eq, isHovered) {
+    const isSelected = this.editMode && this.selectedId === eq.id;
+    if (!isHovered && !isSelected) return;
+    const lp = this.worldToScreen(x + w * 0.5, y + h * 0.5, room, labelZ);
+    ctx.font = eq.interactive ? 'bold 9.5px sans-serif' : '8.5px sans-serif';
+    const labelTxt = eq.interactive ? `▶ ${eq.name}` : eq.name;
+    const tw = ctx.measureText(labelTxt).width + 10;
+    ctx.fillStyle = 'rgba(15, 23, 42, 0.92)';
+    this.roundRect(ctx, lp.x - tw * 0.5, lp.y - 7, tw, 13.5, 4, true, false);
+    ctx.fillStyle = isHovered || isSelected ? '#38bdf8' : '#e2e8f0';
+    ctx.textAlign = 'center';
+    ctx.fillText(labelTxt, lp.x, lp.y + 2.8);
   }
 
   render(room, equipmentList, staffList, hoveredItem) {
@@ -382,8 +401,6 @@ export class LabRenderer {
       }
     }
 
-
-
     if (room.id === 'press_hall' && equipmentList.some((e) => e.id === 'shear_device')) {
       this._drawIsoPrism(ctx, room, 188, 246, 5, 26, 18, 22, '#38bdf8', '#0284c7', '#0f172a', '#0f172a');
     }
@@ -446,7 +463,12 @@ export class LabRenderer {
         const wy = Math.min(w.y1, w.y2);
         const ww = Math.max(w.thickness || 7, Math.abs(w.x2 - w.x1));
         const wh = Math.max(w.thickness || 7, Math.abs(w.y2 - w.y1));
-        this._drawIsoPrism(ctx, room, wx, wy, ww, wh, 0, 50, '#cbd5e1', '#64748b', '#475569', '#334155');
+        const isBehindRacks = Boolean(w.behindRacks) || (room.id === 'sample_prep' && wy >= 640);
+        if (isBehindRacks) {
+          this._drawIsoPrism(ctx, room, wx, wy, ww, wh, 0, 26, 'rgba(226, 232, 240, 0.25)', 'rgba(148, 163, 184, 0.2)', 'rgba(100, 116, 139, 0.2)', 'rgba(203, 213, 225, 0.35)', 0.22);
+        } else {
+          this._drawIsoPrism(ctx, room, wx, wy, ww, wh, 0, 50, '#cbd5e1', '#64748b', '#475569', '#334155', 1);
+        }
       } else if (item.kind === 'eq') this._drawIsoEquipment3D(ctx, room, item.data, isHovered);
       else this._drawIsoAvatar3D(ctx, room, item.data, isHovered);
     }
@@ -461,6 +483,25 @@ export class LabRenderer {
       ctx.beginPath();
       ctx.moveTo(p0.x, p0.y); ctx.lineTo(p1.x, p1.y); ctx.lineTo(p2.x, p2.y); ctx.lineTo(p3.x, p3.y);
       ctx.closePath(); ctx.fill();
+    }
+
+    if (this.editMode) {
+      (room.walls || []).forEach((w, idx) => {
+        const isSel = idx === this.selectedWallIndex;
+        const a = this.worldToScreen(w.x1, w.y1, room, 24);
+        const b = this.worldToScreen(w.x2, w.y2, room, 24);
+        ctx.save();
+        ctx.strokeStyle = isSel ? '#facc15' : 'rgba(56, 189, 248, 0.75)';
+        ctx.lineWidth = isSel ? 3 : 2;
+        ctx.setLineDash([5, 4]);
+        ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
+        ctx.setLineDash([]);
+        for (const pt of [a, b]) {
+          ctx.fillStyle = isSel ? '#facc15' : '#38bdf8';
+          ctx.beginPath(); ctx.arc(pt.x, pt.y, isSel ? 5.5 : 4, 0, Math.PI * 2); ctx.fill();
+        }
+        ctx.restore();
+      });
     }
 
     ctx.restore();
@@ -481,8 +522,57 @@ export class LabRenderer {
 
     if (id === 'saw_3') {
       this._drawIsoPrism(ctx, room, x, y, w, h, 0, 22, '#cbd5e1', '#475569', '#334155');
-      this._drawIsoPrism(ctx, room, x + w * 0.5 - 5, y + 6, 10, Math.max(12, h - 12), 22, 30, '#38bdf8', '#16a34a', '#15803d');
+      this._drawIsoPrism(ctx, room, x + 4, y + 6, w - 8, 8, 22, 16, '#94a3b8', '#475569', '#334155');
+      this._drawIsoPrism(ctx, room, x + w * 0.5 - 4, y + 10, 8, Math.max(14, h - 20), 24, 34, '#e2e8f0', '#22c55e', '#15803d');
+      this._drawIsoPrism(ctx, room, x + w * 0.5 - 8, y + h * 0.5 - 6, 16, 12, 34, 10, '#38bdf8', '#0284c7', '#0369a1');
+      labelZ = 62;
+    } else if (id === 'saw_1' || id === 'saw_2') {
+      const isBig = id === 'saw_2';
+      this._drawIsoPrism(ctx, room, x, y, w, h, 0, 18, '#e2e8f0', '#64748b', '#475569');
+      this._drawIsoPrism(ctx, room, x + 3, y + 4, w - 6, Math.max(10, h - 8), 18, 8, '#cbd5e1', '#475569', '#334155');
+      this._drawIsoPrism(ctx, room, x + w * 0.5 - 3, y + 8, 6, Math.max(12, h - 16), 26, isBig ? 24 : 20, '#f8fafc', '#16a34a', '#15803d');
+      this._drawIsoPrism(ctx, room, x + 5, y + h * 0.5 - 5, Math.max(8, w - 10), 10, 26, 8, '#38bdf8', '#0284c7', '#0369a1');
+      labelZ = 52;
+    } else if (id === 'auto_grinder') {
+      this._drawIsoPrism(ctx, room, x, y, w, h, 0, 22, '#e2e8f0', '#64748b', '#475569');
+      this._drawIsoPrism(ctx, room, x + 6, y + 6, w - 12, h - 12, 22, 16, 'rgba(186,230,253,0.65)', '#0f766e', '#115e59');
+      this._drawIsoPrism(ctx, room, x + w * 0.5 - 7, y + h * 0.5 - 7, 14, 14, 24, 12, '#f1f5f9', '#94a3b8', '#475569');
+      this._drawIsoPrism(ctx, room, x + 4, y + 4, w - 8, h - 8, 38, 6, '#14b8a6', '#0f766e', '#115e59');
+      labelZ = 52;
+    } else if (id === 'grinder_2') {
+      this._drawIsoPrism(ctx, room, x, y, w, h, 0, 20, '#cbd5e1', '#475569', '#334155');
+      this._drawIsoPrism(ctx, room, x + 6, y + 5, 10, Math.max(10, h - 10), 20, 14, '#38bdf8', '#0f766e', '#115e59');
+      this._drawIsoPrism(ctx, room, x + w - 16, y + 5, 10, Math.max(10, h - 10), 20, 14, '#38bdf8', '#0f766e', '#115e59');
+      labelZ = 42;
+    } else if (id === 'crusher_1' || id === 'crusher_2') {
+      this._drawIsoPrism(ctx, room, x, y, w, h, 0, 22, '#94a3b8', '#475569', '#334155');
+      this._drawIsoPrism(ctx, room, x + 4, y + 4, Math.max(10, w - 8), Math.max(10, h - 8), 22, 14, '#cbd5e1', '#64748b', '#475569');
+      this._drawIsoPrism(ctx, room, x + 8, y + 8, Math.max(6, w - 16), Math.max(6, h - 16), 36, 6, '#0f172a', '#334155', '#1e293b');
+      labelZ = 50;
+    } else if (id === 'vibro_table') {
+      this._drawIsoPrism(ctx, room, x + 3, y + 3, Math.max(12, w - 6), Math.max(12, h - 6), 0, 14, '#cbd5e1', '#475569', '#334155');
+      this._drawIsoPrism(ctx, room, x, y, w, h, 14, 6, '#f8fafc', '#94a3b8', '#64748b');
+      labelZ = 30;
+    } else if (id === 'cryo_chamber') {
+      this._drawIsoPrism(ctx, room, x, y, w, h, 0, 44, '#e0f2fe', '#0284c7', '#0369a1');
+      this._drawIsoPrism(ctx, room, x + 5, y + 6, Math.max(10, w - 10), Math.max(10, h - 12), 10, 28, '#bae6fd', '#38bdf8', '#0284c7');
+      this._drawIsoPrism(ctx, room, x + w - 10, y + h * 0.5 - 5, 5, 10, 44, 6, '#38bdf8', '#0ea5e9', '#0369a1');
+      labelZ = 56;
+    } else if (id === 'drying_oven_1' || id === 'drying_oven_2') {
+      this._drawIsoPrism(ctx, room, x, y, w, h, 0, 34, '#ffedd5', '#ea580c', '#c2410c');
+      this._drawIsoPrism(ctx, room, x + 5, y + 6, Math.max(10, w - 10), Math.max(10, h - 12), 8, 20, '#fed7aa', '#f97316', '#ea580c');
+      this._drawIsoPrism(ctx, room, x + 6, y + 4, 8, 5, 34, 4, '#ef4444', '#dc2626', '#991b1b');
+      labelZ = 46;
+    } else if (id === 'climate_chamber') {
+      this._drawIsoPrism(ctx, room, x, y, w, h, 0, 46, '#f0f9ff', '#0284c7', '#0369a1');
+      this._drawIsoPrism(ctx, room, x + 10, y + 8, Math.max(20, w * 0.42), Math.max(14, h - 16), 12, 26, 'rgba(186,230,253,0.72)', '#38bdf8', '#0284c7');
+      this._drawIsoPrism(ctx, room, x + w * 0.54, y + 8, Math.max(20, w * 0.38), Math.max(14, h - 16), 12, 26, '#e0f2fe', '#0ea5e9', '#0369a1');
       labelZ = 58;
+    } else if (id === 'mix_station') {
+      this._drawIsoPrism(ctx, room, x, y, w, h, 0, 22, '#f3e8ff', '#7e22ce', '#6b21a8');
+      this._drawIsoPrism(ctx, room, x + 10, y + 10, Math.max(18, w * 0.28), Math.max(16, h - 20), 22, 10, '#f8fafc', '#cbd5e1', '#94a3b8');
+      this._drawIsoPrism(ctx, room, x + w * 0.44, y + 10, Math.max(20, w * 0.44), Math.max(16, h - 20), 22, 16, '#e9d5ff', '#a855f7', '#7e22ce');
+      labelZ = 48;
     } else if (id === 'press_italy') {
       const mainW = Math.round(w * 0.66);
       this._drawIsoPrism(ctx, room, x, y, mainW, h, 0, 14, '#2563eb', '#1e3a8a', '#172554');
@@ -560,18 +650,15 @@ export class LabRenderer {
       this._drawIsoPrism(ctx, room, x + 6, y + 6, sq - 12, sq - 12, 42, 10, '#38bdf8', '#0284c7', '#0369a1');
       labelZ = 56;
     } else if (id.startsWith('sink')) {
-      this._drawIsoPrism(ctx, room, x, y, w, h, 0, 20, '#bae6fd', '#0284c7', '#0369a1');
-      this._drawIsoPrism(ctx, room, x + 8, y + 8, Math.max(8, w - 16), Math.max(8, h - 16), 18, 4, '#0f172a', '#1e293b', '#334155');
-      labelZ = 32;
-    } else if (id.startsWith('saw_')) {
-      this._drawIsoPrism(ctx, room, x, y, w, h, 0, 18, '#cbd5e1', '#64748b', '#475569');
-      this._drawIsoPrism(ctx, room, x + w * 0.5 - 3, y + 6, 6, Math.max(10, h - 12), 18, 22, '#38bdf8', '#22c55e', '#15803d');
-      labelZ = 46;
+      this._drawIsoPrism(ctx, room, x, y, w, h, 0, 20, '#e0f2fe', '#0284c7', '#0369a1');
+      this._drawIsoPrism(ctx, room, x + 6, y + 6, Math.max(8, w - 12), Math.max(8, h - 12), 18, 4, '#0369a1', '#0284c7', '#075985');
+      this._drawIsoPrism(ctx, room, x + w * 0.5 - 3, y + 4, 6, 6, 22, 8, '#f8fafc', '#cbd5e1', '#94a3b8');
+      labelZ = 34;
     } else if (id === 'rack_press' || id.startsWith('rack_')) {
       for (const zShelf of [4, 22, 40]) {
         this._drawIsoPrism(ctx, room, x, y, w, h, zShelf, 4, '#cbd5e1', '#64748b', '#475569');
         if (zShelf < 40) {
-          this._drawIsoPrism(ctx, room, x + 6, y + 10, Math.max(8, w - 12), Math.max(8, h - 20), zShelf + 4, 10, '#d6d3d1', '#78716c', '#57534e');
+          this._drawIsoPrism(ctx, room, x + 6, y + 6, Math.max(8, w - 12), Math.max(8, h - 12), zShelf + 4, 10, '#d6d3d1', '#78716c', '#57534e');
         }
       }
       labelZ = 52;
@@ -583,6 +670,8 @@ export class LabRenderer {
         }
       } else if (id === 'pc_deform') {
         this._drawIsoPrism(ctx, room, x + w * 0.5 - 14, y + h * 0.5 - 8, 28, 16, 20, 16, '#38bdf8', '#1e293b', '#0f172a');
+      } else if (id === 'prep_scales_left') {
+        this._drawIsoPrism(ctx, room, x + w * 0.5 - 14, y + 4, 28, Math.max(10, h - 8), 20, 6, '#e2e8f0', '#64748b', '#475569');
       }
       labelZ = 36;
     } else if (id.startsWith('drill_')) {
@@ -599,15 +688,7 @@ export class LabRenderer {
     ctx.shadowBlur = 0;
 
     if (eq.name && eq.name !== 'Стол') {
-      const lp = this.worldToScreen(x + w * 0.5, y + h * 0.5, room, labelZ);
-      ctx.font = eq.interactive ? 'bold 9.5px sans-serif' : '8.5px sans-serif';
-      const labelTxt = eq.interactive ? `▶ ${eq.name}` : eq.name;
-      const tw = ctx.measureText(labelTxt).width + 10;
-      ctx.fillStyle = 'rgba(15, 23, 42, 0.9)';
-      this.roundRect(ctx, lp.x - tw * 0.5, lp.y - 7, tw, 13.5, 4, true, false);
-      ctx.fillStyle = isHovered ? '#38bdf8' : eq.interactive ? '#e0f2fe' : '#cbd5e1';
-      ctx.textAlign = 'center';
-      ctx.fillText(labelTxt, lp.x, lp.y + 2.8);
+      this._drawHoverLabel(ctx, room, x, y, w, h, labelZ, eq, isHovered);
     }
 
     ctx.restore();
@@ -745,14 +826,24 @@ export class LabRenderer {
     }
 
     for (const w of room.walls || []) {
-      ctx.strokeStyle = 'rgba(15, 23, 42, 0.28)';
-      ctx.lineWidth = (w.thickness || 7) + 4;
-      ctx.lineCap = 'round';
-      ctx.beginPath(); ctx.moveTo(w.x1 + 3, w.y1 + 5); ctx.lineTo(w.x2 + 3, w.y2 + 5); ctx.stroke();
+      const isBehindRacks = Boolean(w.behindRacks) || (room.id === 'sample_prep' && Math.min(w.y1, w.y2) >= 640);
+      ctx.save();
+      if (isBehindRacks) {
+        ctx.globalAlpha = 0.24;
+        ctx.strokeStyle = '#cbd5e1';
+        ctx.lineWidth = w.thickness || 7;
+        ctx.beginPath(); ctx.moveTo(w.x1, w.y1); ctx.lineTo(w.x2, w.y2); ctx.stroke();
+      } else {
+        ctx.strokeStyle = 'rgba(15, 23, 42, 0.28)';
+        ctx.lineWidth = (w.thickness || 7) + 4;
+        ctx.lineCap = 'round';
+        ctx.beginPath(); ctx.moveTo(w.x1 + 3, w.y1 + 5); ctx.lineTo(w.x2 + 3, w.y2 + 5); ctx.stroke();
 
-      ctx.strokeStyle = '#475569';
-      ctx.lineWidth = w.thickness || 7;
-      ctx.beginPath(); ctx.moveTo(w.x1, w.y1); ctx.lineTo(w.x2, w.y2); ctx.stroke();
+        ctx.strokeStyle = '#475569';
+        ctx.lineWidth = w.thickness || 7;
+        ctx.beginPath(); ctx.moveTo(w.x1, w.y1); ctx.lineTo(w.x2, w.y2); ctx.stroke();
+      }
+      ctx.restore();
     }
 
     if (room.id === 'press_hall' && equipmentList.some((e) => e.id === 'shear_device')) {
@@ -986,14 +1077,14 @@ export class LabRenderer {
       }
     }
 
-    if (eq.name && eq.name !== 'Стол') {
+    if ((isHovered || (this.editMode && this.selectedId === eq.id)) && eq.name && eq.name !== 'Стол') {
       ctx.font = eq.interactive ? 'bold 9.5px sans-serif' : '8.5px sans-serif';
       const tw = ctx.measureText(eq.name).width + 9;
       const lx = cx;
       const ly = y + h - 4;
       ctx.fillStyle = 'rgba(15, 23, 42, 0.9)';
       this.roundRect(ctx, lx - tw * 0.5, ly - 6.5, tw, 12.5, 4, true, false);
-      ctx.fillStyle = isHovered ? '#38bdf8' : '#f8fafc';
+      ctx.fillStyle = '#38bdf8';
       ctx.textAlign = 'center';
       ctx.fillText(eq.name, lx, ly + 2.6);
     }

@@ -111,7 +111,8 @@ export const ROOMS = {
         "y1": 654,
         "x2": 1160,
         "y2": 656,
-        "thickness": 7
+        "thickness": 7,
+        "behindRacks": true
       },
       {
         "x1": 168,
