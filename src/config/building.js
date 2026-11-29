@@ -100,8 +100,8 @@ export const ROOMS = {
         "thickness": 7
       },
       {
-        "x1": 872,
-        "y1": 192,
+        "x1": 868,
+        "y1": 184,
         "x2": 872,
         "y2": 352,
         "thickness": 7
