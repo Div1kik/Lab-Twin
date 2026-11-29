@@ -720,21 +720,18 @@ export class LabRenderer {
     ctx.fillStyle = 'rgba(15, 23, 42, 0.38)';
     ctx.beginPath(); ctx.ellipse(p.x + 3, footY + 1, 15, 5.5, 0, 0, Math.PI * 2); ctx.fill();
 
-    // Legs
     ctx.strokeStyle = av.pants; ctx.lineWidth = 5; ctx.lineCap = 'round';
     ctx.beginPath();
     ctx.moveTo(p.x - 4, hipY); ctx.lineTo(p.x - 4 - stride * 5.2, footY);
     ctx.moveTo(p.x + 4, hipY); ctx.lineTo(p.x + 4 + stride * 5.2, footY);
     ctx.stroke();
 
-    // Torso (workwear jacket / shirt)
     ctx.fillStyle = av.shirt;
     this.roundRect(ctx, p.x - 10.5, shY - 2, 21, 14, 5.5, true, false);
     ctx.strokeStyle = isHovered ? '#ffffff' : 'rgba(255,255,255,0.85)';
     ctx.lineWidth = isHovered ? 2.2 : 1.4;
     this.roundRect(ctx, p.x - 10.5, shY - 2, 21, 14, 5.5, false, true);
 
-    // Reflective workwear stripe
     ctx.strokeStyle = 'rgba(250, 204, 21, 0.72)';
     ctx.lineWidth = 1.6;
     ctx.beginPath();
@@ -742,7 +739,6 @@ export class LabRenderer {
     ctx.lineTo(p.x + 8, shY + 6);
     ctx.stroke();
 
-    // Arms (walking swing or active work motion)
     const lArmX = working ? p.x - 12 + workSwing * 4.5 : p.x - 12 + stride * 4.5;
     const lArmY = working ? shY + 5 - Math.abs(workSwing) * 4.5 : shY + 8 - stride * 2;
     const rArmX = working ? p.x + 12 - workSwing * 4.5 : p.x + 12 - stride * 4.5;
@@ -754,14 +750,12 @@ export class LabRenderer {
     ctx.moveTo(p.x + 10, shY + 2); ctx.lineTo(rArmX, rArmY);
     ctx.stroke();
 
-    // Hands
     ctx.fillStyle = av.skin;
     ctx.beginPath();
     ctx.arc(lArmX, lArmY, 2.8, 0, Math.PI * 2);
     ctx.arc(rArmX, rArmY, 2.8, 0, Math.PI * 2);
     ctx.fill();
 
-    // Head & hair
     ctx.fillStyle = av.skin; ctx.beginPath(); ctx.arc(p.x, headY, 7.2, 0, Math.PI * 2); ctx.fill();
     ctx.fillStyle = av.hair; ctx.beginPath(); ctx.arc(p.x, headY - 1.6, 7.4, Math.PI * 0.95, Math.PI * 2.05); ctx.fill();
 
