@@ -15,48 +15,144 @@ let hoveredItem = null;
 
 // ==================== VISUAL LAYOUT EDITOR STATE ====================
 let editMode = false;
+let edTool = 'eq'; // 'eq' | 'wall' | 'door'
 let selectedEq = null;
-let dragAction = null;
+let selectedWallIdx = -1;
+let selectedDoor = null; // { list: 'doors' | 'rollerDoors', index: number }
+let dragAction = null; // 'move' | 'resize' | 'wall_p1' | 'wall_p2' | 'wall_move' | 'door_move'
 let dragOffset = { x: 0, y: 0 };
 const SNAP = 4;
 
 const editorBar = document.createElement('div');
-editorBar.style.cssText = 'position:fixed;bottom:52px;left:50%;transform:translateX(-50%);z-index:900;background:rgba(15,23,42,0.95);border:1px solid #38bdf8;border-radius:10px;padding:8px 14px;display:flex;gap:8px;align-items:center;font-family:sans-serif;font-size:12px;color:#f8fafc;box-shadow:0 8px 24px rgba(0,0,0,0.45);';
+editorBar.style.cssText = 'position:fixed;bottom:52px;left:50%;transform:translateX(-50%);z-index:900;background:rgba(15,23,42,0.96);border:1px solid #38bdf8;border-radius:10px;padding:8px 12px;display:flex;gap:6px;flex-wrap:wrap;align-items:center;max-width:96vw;font-family:sans-serif;font-size:12px;color:#f8fafc;box-shadow:0 8px 24px rgba(0,0,0,0.45);';
 editorBar.innerHTML = `
   <button id="edToggle" style="background:#0284c7;color:#fff;border:none;border-radius:6px;padding:6px 10px;font-weight:700;cursor:pointer;">🛠 Редактор: ВЫКЛ</button>
-  <span id="edInfo" style="color:#94a3b8;display:none;">Кликни прибор · Тяни · Угол = размер</span>
+  <button id="edModeEq" style="display:none;background:#1e293b;color:#e2e8f0;border:1px solid #475569;border-radius:6px;padding:5px 8px;cursor:pointer;">Приборы</button>
+  <button id="edModeWall" style="display:none;background:#1e293b;color:#e2e8f0;border:1px solid #475569;border-radius:6px;padding:5px 8px;cursor:pointer;">Стены</button>
+  <button id="edModeDoor" style="display:none;background:#1e293b;color:#e2e8f0;border:1px solid #475569;border-radius:6px;padding:5px 8px;cursor:pointer;">Двери/Роллеты</button>
+  <button id="edAddWall" style="display:none;background:#0369a1;color:#fff;border:none;border-radius:6px;padding:5px 8px;cursor:pointer;">+ Стена</button>
+  <button id="edAddDoor" style="display:none;background:#0369a1;color:#fff;border:none;border-radius:6px;padding:5px 8px;cursor:pointer;">+ Дверь</button>
+  <button id="edAddRoller" style="display:none;background:#0369a1;color:#fff;border:none;border-radius:6px;padding:5px 8px;cursor:pointer;">+ Роллета</button>
+  <button id="edDelete" style="display:none;background:#991b1b;color:#fff;border:none;border-radius:6px;padding:5px 8px;cursor:pointer;">🗑 Удалить</button>
+  <span id="edInfo" style="color:#94a3b8;display:none;max-width:340px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">Кликни объект · Тяни · Угол = размер</span>
   <button id="edRotate" style="display:none;background:#334155;color:#fff;border:1px solid #475569;border-radius:6px;padding:6px 10px;cursor:pointer;">↻ Повернуть (90°)</button>
   <button id="edExport" style="display:none;background:#16a34a;color:#fff;border:none;border-radius:6px;padding:6px 10px;font-weight:700;cursor:pointer;">📋 Скопировать координаты</button>
 `;
 document.body.appendChild(editorBar);
 
 const edToggle = editorBar.querySelector('#edToggle');
+const edModeEq = editorBar.querySelector('#edModeEq');
+const edModeWall = editorBar.querySelector('#edModeWall');
+const edModeDoor = editorBar.querySelector('#edModeDoor');
+const edAddWall = editorBar.querySelector('#edAddWall');
+const edAddDoor = editorBar.querySelector('#edAddDoor');
+const edAddRoller = editorBar.querySelector('#edAddRoller');
+const edDelete = editorBar.querySelector('#edDelete');
 const edInfo = editorBar.querySelector('#edInfo');
 const edRotate = editorBar.querySelector('#edRotate');
 const edExport = editorBar.querySelector('#edExport');
+
+function syncRendererEditorState() {
+  renderer.selectedId = edTool === 'eq' && selectedEq ? selectedEq.id : null;
+  renderer.selectedWallIndex = edTool === 'wall' ? selectedWallIdx : -1;
+  renderer.selectedDoor = edTool === 'door' ? selectedDoor : null;
+}
+
+function setEditorTool(tool) {
+  edTool = tool;
+  const activeStyle = 'background:#38bdf8;color:#0f172a;border:1px solid #7dd3fc;border-radius:6px;padding:5px 8px;font-weight:700;cursor:pointer;';
+  const idleStyle = 'background:#1e293b;color:#e2e8f0;border:1px solid #475569;border-radius:6px;padding:5px 8px;cursor:pointer;';
+  edModeEq.style.cssText = (tool === 'eq' ? activeStyle : idleStyle) + (editMode ? ';display:inline-block;' : ';display:none;');
+  edModeWall.style.cssText = (tool === 'wall' ? activeStyle : idleStyle) + (editMode ? ';display:inline-block;' : ';display:none;');
+  edModeDoor.style.cssText = (tool === 'door' ? activeStyle : idleStyle) + (editMode ? ';display:inline-block;' : ';display:none;');
+
+  edAddWall.style.display = editMode && tool === 'wall' ? 'inline-block' : 'none';
+  edAddDoor.style.display = editMode && tool === 'door' ? 'inline-block' : 'none';
+  edAddRoller.style.display = editMode && tool === 'door' ? 'inline-block' : 'none';
+  edDelete.style.display = editMode && (tool === 'wall' || tool === 'door') ? 'inline-block' : 'none';
+  edRotate.style.display = editMode && tool === 'eq' ? 'inline-block' : 'none';
+
+  syncRendererEditorState();
+  updateEdInfo();
+}
 
 function toggleEditMode(force) {
   editMode = typeof force === 'boolean' ? force : !editMode;
   renderer.editMode = editMode;
   if (!editMode) {
     selectedEq = null;
-    renderer.selectedId = null;
+    selectedWallIdx = -1;
+    selectedDoor = null;
+    dragAction = null;
   }
   edToggle.textContent = editMode ? '🛠 Редактор: ВКЛ' : '🛠 Редактор: ВЫКЛ';
   edToggle.style.background = editMode ? '#f59e0b' : '#0284c7';
   edToggle.style.color = editMode ? '#0f172a' : '#fff';
   edInfo.style.display = editMode ? 'inline' : 'none';
-  edRotate.style.display = editMode ? 'inline-block' : 'none';
   edExport.style.display = editMode ? 'inline-block' : 'none';
+  setEditorTool(edTool);
 }
 
 edToggle.onclick = () => toggleEditMode();
+edModeEq.onclick = () => setEditorTool('eq');
+edModeWall.onclick = () => setEditorTool('wall');
+edModeDoor.onclick = () => setEditorTool('door');
+
+edAddWall.onclick = () => {
+  const room = ROOMS[currentRoomId];
+  if (!room) return;
+  room.walls = room.walls || [];
+  room.walls.push({ x1: 320, y1: 360, x2: 520, y2: 360, thickness: 7 });
+  selectedWallIdx = room.walls.length - 1;
+  syncRendererEditorState();
+  updateEdInfo();
+};
+
+edAddDoor.onclick = () => {
+  const room = ROOMS[currentRoomId];
+  if (!room) return;
+  room.doors = room.doors || [];
+  room.doors.push({ x: 300, y: 356, w: 48, h: 8, color: '#94a3b8' });
+  selectedDoor = { list: 'doors', index: room.doors.length - 1 };
+  syncRendererEditorState();
+  updateEdInfo();
+};
+
+edAddRoller.onclick = () => {
+  const room = ROOMS[currentRoomId];
+  if (!room) return;
+  room.rollerDoors = room.rollerDoors || [];
+  room.rollerDoors.push({ x: 1154, y: 64, w: 8, h: 112 });
+  selectedDoor = { list: 'rollerDoors', index: room.rollerDoors.length - 1 };
+  syncRendererEditorState();
+  updateEdInfo();
+};
+
+edDelete.onclick = () => {
+  const room = ROOMS[currentRoomId];
+  if (!room) return;
+  if (edTool === 'wall' && selectedWallIdx >= 0 && room.walls && room.walls[selectedWallIdx]) {
+    room.walls.splice(selectedWallIdx, 1);
+    selectedWallIdx = -1;
+  } else if (edTool === 'door' && selectedDoor) {
+    const arr = room[selectedDoor.list];
+    if (arr && arr[selectedDoor.index]) {
+      arr.splice(selectedDoor.index, 1);
+    }
+    selectedDoor = null;
+  }
+  syncRendererEditorState();
+  updateEdInfo();
+};
 
 window.addEventListener('keydown', (e) => {
   if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')) return;
   if (e.key === 'e' || e.key === 'E' || e.key === 'у' || e.key === 'У') toggleEditMode();
-  if ((e.key === 'q' || e.key === 'Q' || e.key === 'й' || e.key === 'Й') && editMode && selectedEq) {
+  if ((e.key === 'q' || e.key === 'Q' || e.key === 'й' || e.key === 'Й') && editMode && edTool === 'eq' && selectedEq) {
     rotateSelected();
+  }
+  if ((e.key === 'Delete' || e.key === 'Backspace') && editMode && (edTool === 'wall' || edTool === 'door')) {
+    edDelete.click();
   }
 });
 
@@ -70,6 +166,22 @@ function rotateSelected() {
 }
 
 function updateEdInfo() {
+  if (edTool === 'wall') {
+    const room = ROOMS[currentRoomId];
+    const w = room && room.walls && room.walls[selectedWallIdx];
+    edInfo.textContent = w
+      ? `Стена #${selectedWallIdx}: (${w.x1},${w.y1}) → (${w.x2},${w.y2}) · Тяни концы или центр`
+      : 'Стены: кликни стену, тяни начало/конец или центр, либо нажми + Стена';
+    return;
+  }
+  if (edTool === 'door') {
+    const room = ROOMS[currentRoomId];
+    const d = room && selectedDoor && room[selectedDoor.list] && room[selectedDoor.list][selectedDoor.index];
+    edInfo.textContent = d
+      ? `${selectedDoor.list === 'rollerDoors' ? 'Роллета' : 'Дверь'}: x=${d.x}, y=${d.y}, w=${d.w}, h=${d.h}`
+      : 'Двери/Роллеты: кликни элемент и тяни или добавь новый';
+    return;
+  }
   if (!selectedEq) {
     edInfo.textContent = 'Кликни прибор · Тяни · Угол = размер';
     return;
@@ -80,20 +192,34 @@ function updateEdInfo() {
 edRotate.onclick = rotateSelected;
 
 edExport.onclick = () => {
-  const lines = EQUIPMENT.filter((e) => e.roomId === currentRoomId).map(
+  const room = ROOMS[currentRoomId] || {};
+  const eqLines = EQUIPMENT.filter((e) => e.roomId === currentRoomId).map(
     (e) => `  { id: '${e.id}', name: '${e.name}', x: ${e.x}, y: ${e.y}, w: ${e.w}, h: ${e.h}, rot: ${e.rot || 0} },`
   );
-  const dump = `// Координаты для ${currentRoomId}:\n` + lines.join('\n');
+  const wallsJson = JSON.stringify(room.walls || [], null, 2);
+  const doorsJson = JSON.stringify(room.doors || [], null, 2);
+  const rollersJson = JSON.stringify(room.rollerDoors || [], null, 2);
+
+  const dump = [
+    `// Координаты оборудования для ${currentRoomId}:`,
+    ...eqLines,
+    ``,
+    `// walls для ${currentRoomId} (src/config/building.js):`,
+    `walls: ${wallsJson},`,
+    `doors: ${doorsJson},`,
+    `rollerDoors: ${rollersJson},`
+  ].join('\n');
+
   navigator.clipboard?.writeText(dump);
   openModal(`
     <div class="modal-header">
       <div>
-        <div class="modal-title">Экспорт координат (${currentRoomId})</div>
+        <div class="modal-title">Экспорт координат и стен (${currentRoomId})</div>
         <div class="modal-tag">Скопировано в буфер обмена</div>
       </div>
       <button id="mClose">✕</button>
     </div>
-    <textarea readonly style="width:100%;height:240px;background:#0f172a;color:#38bdf8;border:1px solid #334155;border-radius:8px;padding:10px;font-family:monospace;font-size:12px;">${dump}</textarea>
+    <textarea readonly style="width:100%;height:260px;background:#0f172a;color:#38bdf8;border:1px solid #334155;border-radius:8px;padding:10px;font-family:monospace;font-size:12px;">${dump}</textarea>
   `);
   modalContent.querySelector('#mClose').onclick = closeModal;
 };
@@ -114,6 +240,9 @@ function setRoom(roomId) {
   document.getElementById('roomTitle').textContent = room.name;
   document.getElementById('roomSubtitle').textContent = room.subtitle;
   document.getElementById('floorName').textContent = floor ? floor.name : '';
+  selectedWallIdx = -1;
+  selectedDoor = null;
+  syncRendererEditorState();
   closeModal();
 }
 
@@ -206,8 +335,54 @@ function getCanvasPos(e) {
   return renderer.screenToWorld(sx, sy, ROOMS[currentRoomId]);
 }
 
+function distToSegment(px, py, x1, y1, x2, y2) {
+  const dx = x2 - x1;
+  const dy = y2 - y1;
+  const len2 = dx * dx + dy * dy;
+  if (len2 === 0) return Math.hypot(px - x1, py - y1);
+  let t = ((px - x1) * dx + (py - y1) * dy) / len2;
+  t = Math.max(0, Math.min(1, t));
+  return Math.hypot(px - (x1 + t * dx), py - (y1 + t * dy));
+}
+
+function hitTestWall(x, y) {
+  const room = ROOMS[currentRoomId];
+  const walls = (room && room.walls) || [];
+  for (let i = walls.length - 1; i >= 0; i--) {
+    const w = walls[i];
+    if (Math.hypot(x - w.x1, y - w.y1) <= 14) return { index: i, part: 'p1', wall: w };
+    if (Math.hypot(x - w.x2, y - w.y2) <= 14) return { index: i, part: 'p2', wall: w };
+    if (distToSegment(x, y, w.x1, w.y1, w.x2, w.y2) <= 12) return { index: i, part: 'move', wall: w };
+  }
+  return null;
+}
+
+function hitTestDoor(x, y) {
+  const room = ROOMS[currentRoomId];
+  if (!room) return null;
+  for (const listName of ['rollerDoors', 'doors']) {
+    const arr = room[listName] || [];
+    for (let i = arr.length - 1; i >= 0; i--) {
+      const d = arr[i];
+      const pad = 10;
+      if (x >= d.x - pad && x <= d.x + d.w + pad && y >= d.y - pad && y <= d.y + d.h + pad) {
+        return { list: listName, index: i, item: d };
+      }
+    }
+  }
+  return null;
+}
+
 function hitTest(x, y) {
   if (editMode) {
+    if (edTool === 'wall') {
+      const wh = hitTestWall(x, y);
+      return wh ? { kind: 'wall', data: wh } : null;
+    }
+    if (edTool === 'door') {
+      const dh = hitTestDoor(x, y);
+      return dh ? { kind: 'door', data: dh } : null;
+    }
     const allEq = EQUIPMENT.filter((eq) => eq.roomId === currentRoomId);
     for (let i = allEq.length - 1; i >= 0; i--) {
       const eq = allEq[i];
@@ -235,37 +410,99 @@ canvas.addEventListener('mousedown', (e) => {
   if (!editMode || e.button !== 0) return;
   const { x, y } = getCanvasPos(e);
   const hit = hitTest(x, y);
+
+  if (edTool === 'wall') {
+    if (hit && hit.kind === 'wall') {
+      selectedWallIdx = hit.data.index;
+      syncRendererEditorState();
+      updateEdInfo();
+      const w = hit.data.wall;
+      if (hit.data.part === 'p1') dragAction = 'wall_p1';
+      else if (hit.data.part === 'p2') dragAction = 'wall_p2';
+      else {
+        dragAction = 'wall_move';
+        dragOffset = { x: x - w.x1, y: y - w.y1, dx: w.x2 - w.x1, dy: w.y2 - w.y1 };
+      }
+    } else {
+      selectedWallIdx = -1;
+      syncRendererEditorState();
+      updateEdInfo();
+    }
+    return;
+  }
+
+  if (edTool === 'door') {
+    if (hit && hit.kind === 'door') {
+      selectedDoor = { list: hit.data.list, index: hit.data.index };
+      syncRendererEditorState();
+      updateEdInfo();
+      dragAction = 'door_move';
+      dragOffset = { x: x - hit.data.item.x, y: y - hit.data.item.y };
+    } else {
+      selectedDoor = null;
+      syncRendererEditorState();
+      updateEdInfo();
+    }
+    return;
+  }
+
   if (hit && hit.kind === 'eq') {
     selectedEq = hit.data;
-    renderer.selectedId = selectedEq.id;
+    syncRendererEditorState();
     updateEdInfo();
     const nearCorner = x >= selectedEq.x + selectedEq.w - 14 && y >= selectedEq.y + selectedEq.h - 14;
     dragAction = nearCorner ? 'resize' : 'move';
     dragOffset = { x: x - selectedEq.x, y: y - selectedEq.y };
   } else {
     selectedEq = null;
-    renderer.selectedId = null;
+    syncRendererEditorState();
     updateEdInfo();
   }
 });
 
 canvas.addEventListener('mousemove', (e) => {
   const { x, y } = getCanvasPos(e);
+  const room = ROOMS[currentRoomId];
 
-  if (editMode && dragAction && selectedEq) {
-    if (dragAction === 'move') {
+  if (editMode && dragAction) {
+    if (dragAction === 'move' && selectedEq) {
       selectedEq.x = Math.round((x - dragOffset.x) / SNAP) * SNAP;
       selectedEq.y = Math.round((y - dragOffset.y) / SNAP) * SNAP;
-    } else if (dragAction === 'resize') {
+    } else if (dragAction === 'resize' && selectedEq) {
       selectedEq.w = Math.max(24, Math.round((x - selectedEq.x) / SNAP) * SNAP);
       selectedEq.h = Math.max(24, Math.round((y - selectedEq.y) / SNAP) * SNAP);
+    } else if (room && room.walls && room.walls[selectedWallIdx]) {
+      const w = room.walls[selectedWallIdx];
+      const sx = Math.round(x / SNAP) * SNAP;
+      const sy = Math.round(y / SNAP) * SNAP;
+      if (dragAction === 'wall_p1') {
+        w.x1 = sx;
+        w.y1 = sy;
+      } else if (dragAction === 'wall_p2') {
+        w.x2 = sx;
+        w.y2 = sy;
+      } else if (dragAction === 'wall_move') {
+        const nx1 = Math.round((x - dragOffset.x) / SNAP) * SNAP;
+        const ny1 = Math.round((y - dragOffset.y) / SNAP) * SNAP;
+        w.x1 = nx1;
+        w.y1 = ny1;
+        w.x2 = nx1 + dragOffset.dx;
+        w.y2 = ny1 + dragOffset.dy;
+      }
+    } else if (dragAction === 'door_move' && room && selectedDoor) {
+      const arr = room[selectedDoor.list];
+      const d = arr && arr[selectedDoor.index];
+      if (d) {
+        d.x = Math.round((x - dragOffset.x) / SNAP) * SNAP;
+        d.y = Math.round((y - dragOffset.y) / SNAP) * SNAP;
+      }
     }
     updateEdInfo();
     return;
   }
 
   const hit = hitTest(x, y);
-  hoveredItem = hit ? hit.data : null;
+  hoveredItem = hit && hit.kind !== 'wall' && hit.kind !== 'door' ? hit.data : null;
   canvas.style.cursor = editMode ? (hit ? 'move' : 'crosshair') : hit ? 'pointer' : 'default';
 });
 

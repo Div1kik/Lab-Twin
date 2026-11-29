@@ -7,6 +7,8 @@ export class LabRenderer {
     this.walkPhase = new Map();
     this.editMode = false;
     this.selectedId = null;
+    this.selectedWallIndex = -1;
+    this.selectedDoor = null;
 
     this.viewMode = 'iso';
 
