@@ -93,9 +93,6 @@ export const ROOMS = {
     doors: [
       { x: 876, y: 245, w: 8, h: 68 }
     ],
-    rollerDoors: [
-      { x: 1066, y: 152, w: 66, h: 116 }
-    ],
     zones: [],
     walls: [
       { x1: 28, y1: 356, x2: 880, y2: 356, thickness: 7 },
