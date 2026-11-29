@@ -39,7 +39,9 @@ export function renderMiniGame(container, eq, onClose) {
     </div>
   `;
 
-  container.querySelector('#mgClose').onclick = closeAll;
+  const mgCloseBtn = container.querySelector('#mgClose');
+  mgCloseBtn.onclick = (e) => { e.stopPropagation(); closeAll(); };
+  mgCloseBtn.addEventListener('touchend', (e) => { e.preventDefault(); e.stopPropagation(); closeAll(); }, { passive: false });
 
   const canvas = container.querySelector('#mgCanvas');
   const ctx = canvas.getContext('2d');

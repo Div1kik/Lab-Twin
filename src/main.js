@@ -28,7 +28,72 @@ let dragWpIndex = -1;
 let dragOffset = { x: 0, y: 0 };
 const SNAP = 4;
 
+// ==================== MOBILE & TOUCH ADAPTATION STYLES ====================
+const mobileStyle = document.createElement('style');
+mobileStyle.id = 'labtwin-mobile-style';
+mobileStyle.textContent = `
+  html, body {
+    overscroll-behavior: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+  #labCanvas, #mgCanvas {
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  #modalBackdrop {
+    padding: 12px;
+    box-sizing: border-box;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+  #modalContent {
+    max-height: calc(100dvh - 24px);
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    box-sizing: border-box;
+  }
+  #modalContent button,
+  .editor-bar button {
+    min-height: 36px;
+    touch-action: manipulation;
+  }
+  @media (max-width: 768px) {
+    .editor-bar {
+      bottom: calc(8px + env(safe-area-inset-bottom)) !important;
+      padding: 6px 8px !important;
+      gap: 4px !important;
+      max-width: 98vw !important;
+      font-size: 11px !important;
+    }
+    .editor-bar button {
+      padding: 6px 8px !important;
+      font-size: 11px !important;
+    }
+    #edInfo {
+      max-width: 100% !important;
+      width: 100%;
+      font-size: 11px !important;
+    }
+    #modalContent {
+      width: 100% !important;
+      max-width: 96vw !important;
+      padding: 12px !important;
+      font-size: 13px;
+    }
+    .modal-actions {
+      flex-wrap: wrap !important;
+    }
+    .modal-actions button {
+      flex: 1 1 120px;
+    }
+  }
+`;
+if (!document.getElementById('labtwin-mobile-style')) {
+  document.head.appendChild(mobileStyle);
+}
 const editorBar = document.createElement('div');
+editorBar.className = 'editor-bar';
 editorBar.style.cssText = 'position:fixed;bottom:52px;left:50%;transform:translateX(-50%);z-index:900;background:rgba(15,23,42,0.96);border:1px solid #38bdf8;border-radius:10px;padding:8px 12px;display:flex;gap:6px;flex-wrap:wrap;align-items:center;max-width:96vw;font-family:sans-serif;font-size:12px;color:#f8fafc;box-shadow:0 8px 24px rgba(0,0,0,0.45);';
 editorBar.innerHTML = `
   <button id="edToggle" style="background:#0284c7;color:#fff;border:none;border-radius:6px;padding:6px 10px;font-weight:700;cursor:pointer;">🛠 Редактор: ВЫКЛ</button>
@@ -598,9 +663,23 @@ function closeModal() {
   backdrop.classList.remove('open');
 }
 
+let _lastBackdropCloseAt = 0;
+function safeCloseModal() {
+  const now = Date.now();
+  if (now - _lastBackdropCloseAt < 180) return;
+  _lastBackdropCloseAt = now;
+  closeModal();
+}
+
 backdrop.addEventListener('click', (e) => {
-  if (e.target === backdrop) closeModal();
+  if (e.target === backdrop) safeCloseModal();
 });
+backdrop.addEventListener('touchend', (e) => {
+  if (e.target === backdrop) {
+    e.preventDefault();
+    safeCloseModal();
+  }
+}, { passive: false });
 
 document.getElementById('btnExit').addEventListener('click', () => {
   const room = ROOMS[currentRoomId];
@@ -719,7 +798,7 @@ function hitTestDoor(x, y) {
 function hitTestStaff(x, y) {
   const visibleStaff = npcState.filter((n) => n.roomId === currentRoomId);
   for (const npc of visibleStaff) {
-    if (Math.hypot(x - npc.x, y - npc.y) <= 26) return { kind: 'npc', data: npc };
+    if (Math.hypot(x - npc.x, y - npc.y) <= 34) return { kind: 'npc', data: npc };
   }
   return null;
 }
@@ -763,7 +842,7 @@ function hitTest(x, y) {
   if (sh) return sh;
   const visibleEq = EQUIPMENT.filter((eq) => eq.roomId === currentRoomId && eq.interactive);
   for (const eq of visibleEq) {
-    if (x >= eq.x - 6 && x <= eq.x + eq.w + 6 && y >= eq.y - 6 && y <= eq.y + eq.h + 6) {
+    if (x >= eq.x - 14 && x <= eq.x + eq.w + 14 && y >= eq.y - 14 && y <= eq.y + eq.h + 14) {
       return { kind: 'eq', data: eq };
     }
   }
@@ -987,6 +1066,41 @@ canvas.addEventListener('click', (e) => {
   }
 });
 
+let _touchTapStart = null;
+canvas.addEventListener('touchstart', (e) => {
+  if (e.touches.length !== 1) return;
+  const t = e.touches[0];
+  _touchTapStart = { x: t.clientX, y: t.clientY, time: Date.now() };
+  const fakeMouse = { clientX: t.clientX, clientY: t.clientY, button: 0 };
+  if (editMode) {
+    canvas.dispatchEvent(new MouseEvent('mousedown', fakeMouse));
+  }
+}, { passive: true });
+
+canvas.addEventListener('touchmove', (e) => {
+  if (e.touches.length !== 1 || !editMode || !dragAction) return;
+  const t = e.touches[0];
+  canvas.dispatchEvent(new MouseEvent('mousemove', { clientX: t.clientX, clientY: t.clientY }));
+}, { passive: true });
+
+canvas.addEventListener('touchend', (e) => {
+  const start = _touchTapStart;
+  _touchTapStart = null;
+  const changed = e.changedTouches && e.changedTouches[0];
+  if (editMode && dragAction) {
+    if (changed) {
+      canvas.dispatchEvent(new MouseEvent('mousemove', { clientX: changed.clientX, clientY: changed.clientY }));
+    }
+    window.dispatchEvent(new MouseEvent('mouseup'));
+  }
+  if (!editMode && start && changed) {
+    const moved = Math.hypot(changed.clientX - start.x, changed.clientY - start.y);
+    const elapsed = Date.now() - start.time;
+    if (moved < 12 && elapsed < 500) {
+      canvas.dispatchEvent(new MouseEvent('click', { clientX: changed.clientX, clientY: changed.clientY, bubbles: true }));
+    }
+  }
+}, { passive: true });
 function segmentsIntersect(ax, ay, bx, by, cx, cy, dx, dy) {
   const ccw = (p1x, p1y, p2x, p2y, p3x, p3y) =>
     (p3y - p1y) * (p2x - p1x) > (p2y - p1y) * (p3x - p1x);
