@@ -33,7 +33,8 @@ editorBar.innerHTML = `
   <button id="edAddWall" style="display:none;background:#0369a1;color:#fff;border:none;border-radius:6px;padding:5px 8px;cursor:pointer;">+ Стена</button>
   <button id="edAddDoor" style="display:none;background:#0369a1;color:#fff;border:none;border-radius:6px;padding:5px 8px;cursor:pointer;">+ Дверь</button>
   <button id="edAddRoller" style="display:none;background:#0369a1;color:#fff;border:none;border-radius:6px;padding:5px 8px;cursor:pointer;">+ Роллета</button>
-  <button id="edRotateDoor" style="display:none;background:#334155;color:#fff;border:1px solid #475569;border-radius:6px;padding:5px 8px;cursor:pointer;">↻ Развернуть дверь/рол.</button>`r`n  <button id="edDelete" style="display:none;background:#991b1b;color:#fff;border:none;border-radius:6px;padding:5px 8px;cursor:pointer;">🗑 Удалить</button>
+  <button id="edRotateDoor" style="display:none;background:#334155;color:#fff;border:1px solid #475569;border-radius:6px;padding:5px 8px;cursor:pointer;">↻ Развернуть дверь/рол.</button>
+  <button id="edDelete" style="display:none;background:#991b1b;color:#fff;border:none;border-radius:6px;padding:5px 8px;cursor:pointer;">🗑 Удалить</button>
   <span id="edInfo" style="color:#94a3b8;display:none;max-width:340px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">Кликни объект · Тяни · Угол = размер</span>
   <button id="edRotate" style="display:none;background:#334155;color:#fff;border:1px solid #475569;border-radius:6px;padding:6px 10px;cursor:pointer;">↻ Повернуть (90°)</button>
   <button id="edExport" style="display:none;background:#16a34a;color:#fff;border:none;border-radius:6px;padding:6px 10px;font-weight:700;cursor:pointer;">📋 Скопировать координаты</button>
@@ -71,7 +72,7 @@ function setEditorTool(tool) {
   edAddDoor.style.display = editMode && tool === 'door' ? 'inline-block' : 'none';
   edAddRoller.style.display = editMode && tool === 'door' ? 'inline-block' : 'none';
   edRotateDoor.style.display = editMode && tool === 'door' ? 'inline-block' : 'none';
-edDelete.style.display = editMode && (tool === 'wall' || tool === 'door') ? 'inline-block' : 'none';
+  edDelete.style.display = editMode && (tool === 'wall' || tool === 'door') ? 'inline-block' : 'none';
   edRotate.style.display = editMode && tool === 'eq' ? 'inline-block' : 'none';
 
   syncRendererEditorState();
@@ -124,7 +125,7 @@ edAddRoller.onclick = () => {
   const room = ROOMS[currentRoomId];
   if (!room) return;
   room.rollerDoors = room.rollerDoors || [];
-  room.rollerDoors.push({ x: 1154, y: 64, w: 8, h: 112 });
+  room.rollerDoors.push({ x: 1152, y: 196, w: 8, h: 116 });
   selectedDoor = { list: 'rollerDoors', index: room.rollerDoors.length - 1 };
   syncRendererEditorState();
   updateEdInfo();
@@ -141,6 +142,7 @@ edRotateDoor.onclick = () => {
   d.h = oldW;
   updateEdInfo();
 };
+
 edDelete.onclick = () => {
   const room = ROOMS[currentRoomId];
   if (!room) return;
