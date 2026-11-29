@@ -367,7 +367,20 @@ export class LabRenderer {
       this._drawIsoPrism(ctx, room, rd.x, rd.y, rd.w, rd.h, 0, 52, '#e2e8f0', '#cbd5e1', '#94a3b8', '#64748b');
     }
     for (const dr of room.doors || []) {
-      this._drawIsoPrism(ctx, room, dr.x, dr.y, dr.w, dr.h, 0, 36, '#cbd5e1', '#78350f', '#451a03', '#f59e0b');
+      this._drawIsoPrism(ctx, room, dr.x, dr.y, dr.w, dr.h, 0, 42, '#cbd5e1', '#94a3b8', '#64748b', '#475569');
+      const handle = this.worldToScreen(dr.x + dr.w + 1, dr.y + dr.h * 0.72, room, 20);
+      ctx.fillStyle = '#1e293b';
+      ctx.beginPath(); ctx.arc(handle.x, handle.y, 2.2, 0, Math.PI * 2); ctx.fill();
+    }
+
+    for (const rd of room.rollerDoors || []) {
+      this._drawIsoPrism(ctx, room, rd.x, rd.y, rd.w, rd.h, 0, wallH, '#f1f5f9', '#cbd5e1', '#94a3b8', '#64748b');
+      for (let zSlat = 6; zSlat < wallH - 2; zSlat += 6) {
+        const pA = this.worldToScreen(rd.x, rd.y + 2, room, zSlat);
+        const pB = this.worldToScreen(rd.x, rd.y + rd.h - 2, room, zSlat);
+        ctx.strokeStyle = '#64748b'; ctx.lineWidth = 1;
+        ctx.beginPath(); ctx.moveTo(pA.x, pA.y); ctx.lineTo(pB.x, pB.y); ctx.stroke();
+      }
     }
 
     for (const w of room.walls || []) {
