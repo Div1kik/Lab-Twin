@@ -1267,7 +1267,96 @@ function updateBasketballMatch(room, staffList) {
     }
   }
 }
+function ensureLabAndCourtPeople() {
+  if (typeof npcState === 'undefined' || !Array.isArray(npcState)) return;
+
+  const juliaId = 'emp_julia';
+  let julia = npcState.find((n) => n.id === juliaId);
+  if (!julia) {
+    julia = {
+      id: juliaId,
+      name: 'Юлия',
+      role: 'Специалист радиомикроскопии',
+      status: 'Анализирует микротекстуры шлифов на радиомикроскопе',
+      color: '#f8fafc',
+      isLabCoat: true,
+      avatar: { hair: '#92400e', shirt: '#f8fafc', skin: '#f5cba7', pants: '#e2e8f0', skinId: 'lab_coat' },
+      roomId: 'xray_lab',
+      x: 565,
+      y: 310,
+      waypoints: [
+        { roomId: 'xray_lab', x: 565, y: 310 },
+        { roomId: 'xray_lab', x: 635, y: 310 },
+        { roomId: 'xray_lab', x: 485, y: 385 }
+      ],
+      wpIndex: 0,
+      waitTimer: 20
+    };
+    npcState.push(julia);
+  } else {
+    julia.roomId = 'xray_lab';
+    julia.isLabCoat = true;
+    julia.avatar = { ...(julia.avatar || {}), shirt: '#f8fafc', pants: '#e2e8f0' };
+  }
+
+  const blueCoords = [
+    [320, 345], [430, 210], [450, 480], [610, 255], [650, 420]
+  ];
+  const orangeCoords = [
+    [790, 345], [690, 205], [670, 485], [500, 255], [470, 420]
+  ];
+
+  for (let i = 1; i <= 5; i++) {
+    const bId = 'bball_blue_' + i;
+    let bNpc = npcState.find((n) => n.id === bId);
+    if (!bNpc) {
+      bNpc = {
+        id: bId,
+        name: 'Игрок ' + i + ' (Синие)',
+        role: 'Баскетбол 5×5 • Синие',
+        status: 'Играет в баскетбол 5×5',
+        color: '#0284c7',
+        avatar: { hair: '#1e293b', shirt: '#0284c7', skin: '#f1c29b', pants: '#1e3a8a', skinId: 'sport' },
+        waypoints: [],
+        wpIndex: 0,
+        waitTimer: 0
+      };
+      npcState.push(bNpc);
+    }
+    bNpc.roomId = 'sports_hall';
+    bNpc.team = 'blue';
+    bNpc.homeX = blueCoords[i - 1][0];
+    bNpc.homeY = blueCoords[i - 1][1];
+    if (typeof bNpc.x !== 'number') bNpc.x = bNpc.homeX;
+    if (typeof bNpc.y !== 'number') bNpc.y = bNpc.homeY;
+
+    const oId = 'bball_orange_' + i;
+    let oNpc = npcState.find((n) => n.id === oId);
+    if (!oNpc) {
+      oNpc = {
+        id: oId,
+        name: 'Игрок ' + i + ' (Оранж.)',
+        role: 'Баскетбол 5×5 • Оранжевые',
+        status: 'Играет в баскетбол 5×5',
+        color: '#ea580c',
+        avatar: { hair: '#0f172a', shirt: '#ea580c', skin: '#e6b891', pants: '#7c2d12', skinId: 'sport' },
+        waypoints: [],
+        wpIndex: 0,
+        waitTimer: 0
+      };
+      npcState.push(oNpc);
+    }
+    oNpc.roomId = 'sports_hall';
+    oNpc.team = 'orange';
+    oNpc.homeX = orangeCoords[i - 1][0];
+    oNpc.homeY = orangeCoords[i - 1][1];
+    if (typeof oNpc.x !== 'number') oNpc.x = oNpc.homeX;
+    if (typeof oNpc.y !== 'number') oNpc.y = oNpc.homeY;
+  }
+}
+
 function loop() {
+  ensureLabAndCourtPeople();
   updateBasketballMatch(ROOMS[currentRoomId], npcState);
   for (const npc of npcState) {
     if (npc.roomId === 'sports_hall') continue;
@@ -1333,6 +1422,7 @@ function loop() {
 }
 
 setRoom('press_hall');
+ensureLabAndCourtPeople();
 loop();
 // === LABTWIN MOBILE & STAFF TAP PATCH START ===
 function openStaffProfileModal(npc) {
