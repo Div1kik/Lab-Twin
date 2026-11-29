@@ -705,43 +705,82 @@ export class LabRenderer {
     const p = this.worldToScreen(npc.x, npc.y, room, 0);
     const phase = npc._phase || 0;
     const stride = Math.sin(phase);
-    const bob = npc._walking ? Math.abs(Math.cos(phase)) * 2 : 0;
+    const working = Boolean(npc._working);
+    const workSwing = working ? Math.sin(this.t * 5.2) : 0;
+    const bob = npc._walking ? Math.abs(Math.cos(phase)) * 2.3 : (working ? Math.abs(workSwing) * 1.2 : 0);
 
     const footY = p.y;
-    const hipY = p.y - 12 - bob;
-    const shY = p.y - 24 - bob;
-    const headY = p.y - 34 - bob;
+    const hipY = p.y - 14 - bob;
+    const shY = p.y - 28 - bob;
+    const headY = p.y - 39 - bob;
 
     ctx.save();
-    if (isHovered) { ctx.shadowColor = '#38bdf8'; ctx.shadowBlur = 12; }
+    if (isHovered) { ctx.shadowColor = '#38bdf8'; ctx.shadowBlur = 14; }
 
-    ctx.fillStyle = 'rgba(15, 23, 42, 0.36)';
-    ctx.beginPath(); ctx.ellipse(p.x + 3, footY + 1, 13, 5, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = 'rgba(15, 23, 42, 0.38)';
+    ctx.beginPath(); ctx.ellipse(p.x + 3, footY + 1, 15, 5.5, 0, 0, Math.PI * 2); ctx.fill();
 
-    ctx.strokeStyle = av.pants; ctx.lineWidth = 4.4; ctx.lineCap = 'round';
+    // Legs
+    ctx.strokeStyle = av.pants; ctx.lineWidth = 5; ctx.lineCap = 'round';
     ctx.beginPath();
-    ctx.moveTo(p.x - 3.5, hipY); ctx.lineTo(p.x - 3.5 - stride * 4.5, footY);
-    ctx.moveTo(p.x + 3.5, hipY); ctx.lineTo(p.x + 3.5 + stride * 4.5, footY);
+    ctx.moveTo(p.x - 4, hipY); ctx.lineTo(p.x - 4 - stride * 5.2, footY);
+    ctx.moveTo(p.x + 4, hipY); ctx.lineTo(p.x + 4 + stride * 5.2, footY);
     ctx.stroke();
 
+    // Torso (workwear jacket / shirt)
     ctx.fillStyle = av.shirt;
-    this.roundRect(ctx, p.x - 9, shY - 2, 18, 12, 5, true, false);
-    ctx.strokeStyle = isHovered ? '#ffffff' : 'rgba(255,255,255,0.8)';
-    ctx.lineWidth = isHovered ? 2.2 : 1.3;
-    this.roundRect(ctx, p.x - 9, shY - 2, 18, 12, 5, false, true);
+    this.roundRect(ctx, p.x - 10.5, shY - 2, 21, 14, 5.5, true, false);
+    ctx.strokeStyle = isHovered ? '#ffffff' : 'rgba(255,255,255,0.85)';
+    ctx.lineWidth = isHovered ? 2.2 : 1.4;
+    this.roundRect(ctx, p.x - 10.5, shY - 2, 21, 14, 5.5, false, true);
 
-    ctx.fillStyle = av.skin; ctx.beginPath(); ctx.arc(p.x, headY, 6.4, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = av.hair; ctx.beginPath(); ctx.arc(p.x, headY - 1.5, 6.6, Math.PI * 0.95, Math.PI * 2.05); ctx.fill();
+    // Reflective workwear stripe
+    ctx.strokeStyle = 'rgba(250, 204, 21, 0.72)';
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.moveTo(p.x - 8, shY + 6);
+    ctx.lineTo(p.x + 8, shY + 6);
+    ctx.stroke();
+
+    // Arms (walking swing or active work motion)
+    const lArmX = working ? p.x - 12 + workSwing * 4.5 : p.x - 12 + stride * 4.5;
+    const lArmY = working ? shY + 5 - Math.abs(workSwing) * 4.5 : shY + 8 - stride * 2;
+    const rArmX = working ? p.x + 12 - workSwing * 4.5 : p.x + 12 - stride * 4.5;
+    const rArmY = working ? shY + 5 - Math.abs(workSwing) * 4.5 : shY + 8 + stride * 2;
+
+    ctx.strokeStyle = av.shirt; ctx.lineWidth = 4.2; ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(p.x - 10, shY + 2); ctx.lineTo(lArmX, lArmY);
+    ctx.moveTo(p.x + 10, shY + 2); ctx.lineTo(rArmX, rArmY);
+    ctx.stroke();
+
+    // Hands
+    ctx.fillStyle = av.skin;
+    ctx.beginPath();
+    ctx.arc(lArmX, lArmY, 2.8, 0, Math.PI * 2);
+    ctx.arc(rArmX, rArmY, 2.8, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Head & hair
+    ctx.fillStyle = av.skin; ctx.beginPath(); ctx.arc(p.x, headY, 7.2, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = av.hair; ctx.beginPath(); ctx.arc(p.x, headY - 1.6, 7.4, Math.PI * 0.95, Math.PI * 2.05); ctx.fill();
+
+    if (working) {
+      ctx.fillStyle = '#38bdf8';
+      ctx.beginPath();
+      ctx.arc(p.x + 11, headY - 4, 2.5 + Math.abs(workSwing) * 1.4, 0, Math.PI * 2);
+      ctx.fill();
+    }
 
     ctx.shadowBlur = 0;
-    ctx.font = 'bold 10px sans-serif';
+    ctx.font = 'bold 10.5px sans-serif';
     const tw = ctx.measureText(npc.name).width + 12;
-    const tagY = headY - 16;
+    const tagY = headY - 18;
     ctx.fillStyle = 'rgba(15, 23, 42, 0.92)';
-    this.roundRect(ctx, p.x - tw * 0.5, tagY - 7, tw, 14.5, 4, true, false);
+    this.roundRect(ctx, p.x - tw * 0.5, tagY - 7, tw, 15, 4, true, false);
     ctx.fillStyle = '#f8fafc';
     ctx.textAlign = 'center';
-    ctx.fillText(npc.name, p.x, tagY + 3);
+    ctx.fillText(npc.name, p.x, tagY + 3.5);
     ctx.restore();
   }
 
@@ -1104,38 +1143,57 @@ export class LabRenderer {
     const av = npc.avatar || { hair: '#1e293b', shirt: '#0284c7', skin: '#f1c29b', pants: '#0f172a', skinId: 'classic' };
     const phase = npc._phase || 0;
     const stride = Math.sin(phase);
-    const bob = npc._walking ? Math.abs(Math.cos(phase)) * 1.8 : 0;
+    const working = Boolean(npc._working);
+    const workSwing = working ? Math.sin(this.t * 5.2) : 0;
+    const bob = npc._walking ? Math.abs(Math.cos(phase)) * 2.1 : (working ? Math.abs(workSwing) * 1.1 : 0);
 
-    const footY = npc.y + 15;
-    const hipY = npc.y + 5 - bob;
-    const shY = npc.y - 5 - bob;
-    const headY = npc.y - 14 - bob;
+    const footY = npc.y + 17;
+    const hipY = npc.y + 6 - bob;
+    const shY = npc.y - 6 - bob;
+    const headY = npc.y - 16 - bob;
 
     ctx.save();
     if (isHovered) { ctx.shadowColor = '#38bdf8'; ctx.shadowBlur = 12; }
 
     ctx.fillStyle = 'rgba(15, 23, 42, 0.34)';
-    ctx.beginPath(); ctx.ellipse(npc.x + 3, footY + 2, 13, 4.5, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(npc.x + 3, footY + 2, 15, 5, 0, 0, Math.PI * 2); ctx.fill();
 
-    ctx.strokeStyle = av.pants; ctx.lineWidth = 4.2; ctx.lineCap = 'round';
+    ctx.strokeStyle = av.pants; ctx.lineWidth = 4.8; ctx.lineCap = 'round';
     ctx.beginPath();
-    ctx.moveTo(npc.x - 3.5, hipY); ctx.lineTo(npc.x - 3.5 - stride * 4.5, footY);
-    ctx.moveTo(npc.x + 3.5, hipY); ctx.lineTo(npc.x + 3.5 + stride * 4.5, footY);
+    ctx.moveTo(npc.x - 4, hipY); ctx.lineTo(npc.x - 4 - stride * 5, footY);
+    ctx.moveTo(npc.x + 4, hipY); ctx.lineTo(npc.x + 4 + stride * 5, footY);
     ctx.stroke();
 
     ctx.fillStyle = av.shirt;
-    this.roundRect(ctx, npc.x - 9, shY - 2, 18, 11, 5, true, false);
-    ctx.strokeStyle = isHovered ? '#ffffff' : 'rgba(255,255,255,0.8)';
+    this.roundRect(ctx, npc.x - 10.5, shY - 2, 21, 13, 5.5, true, false);
+    ctx.strokeStyle = isHovered ? '#ffffff' : 'rgba(255,255,255,0.85)';
     ctx.lineWidth = isHovered ? 2.2 : 1.3;
-    this.roundRect(ctx, npc.x - 9, shY - 2, 18, 11, 5, false, true);
+    this.roundRect(ctx, npc.x - 10.5, shY - 2, 21, 13, 5.5, false, true);
 
-    ctx.fillStyle = av.skin; ctx.beginPath(); ctx.arc(npc.x, headY, 6.2, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = av.hair; ctx.beginPath(); ctx.arc(npc.x, headY - 1.4, 6.5, Math.PI * 0.95, Math.PI * 2.05); ctx.fill();
+    const lArmX = working ? npc.x - 12 + workSwing * 4.2 : npc.x - 12 + stride * 4.2;
+    const lArmY = working ? shY + 5 - Math.abs(workSwing) * 4 : shY + 7 - stride * 2;
+    const rArmX = working ? npc.x + 12 - workSwing * 4.2 : npc.x + 12 - stride * 4.2;
+    const rArmY = working ? shY + 5 - Math.abs(workSwing) * 4 : shY + 7 + stride * 2;
+
+    ctx.strokeStyle = av.shirt; ctx.lineWidth = 4; ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(npc.x - 10, shY + 2); ctx.lineTo(lArmX, lArmY);
+    ctx.moveTo(npc.x + 10, shY + 2); ctx.lineTo(rArmX, rArmY);
+    ctx.stroke();
+
+    ctx.fillStyle = av.skin;
+    ctx.beginPath();
+    ctx.arc(lArmX, lArmY, 2.6, 0, Math.PI * 2);
+    ctx.arc(rArmX, rArmY, 2.6, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = av.skin; ctx.beginPath(); ctx.arc(npc.x, headY, 7, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = av.hair; ctx.beginPath(); ctx.arc(npc.x, headY - 1.5, 7.2, Math.PI * 0.95, Math.PI * 2.05); ctx.fill();
 
     ctx.shadowBlur = 0;
     ctx.font = 'bold 10.5px sans-serif';
     const tw = ctx.measureText(npc.name).width + 12;
-    const tagY = headY - 17;
+    const tagY = headY - 18;
     ctx.fillStyle = 'rgba(15, 23, 42, 0.9)';
     this.roundRect(ctx, npc.x - tw * 0.5, tagY - 7, tw, 15, 4, true, false);
     ctx.fillStyle = '#f8fafc';

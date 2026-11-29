@@ -30,6 +30,7 @@ editorBar.innerHTML = `
   <button id="edModeEq" style="display:none;background:#1e293b;color:#e2e8f0;border:1px solid #475569;border-radius:6px;padding:5px 8px;cursor:pointer;">Приборы</button>
   <button id="edModeWall" style="display:none;background:#1e293b;color:#e2e8f0;border:1px solid #475569;border-radius:6px;padding:5px 8px;cursor:pointer;">Стены</button>
   <button id="edModeDoor" style="display:none;background:#1e293b;color:#e2e8f0;border:1px solid #475569;border-radius:6px;padding:5px 8px;cursor:pointer;">Двери/Роллеты</button>
+  <button id="edAddStaff" style="display:none;background:#0f766e;color:#fff;border:none;border-radius:6px;padding:5px 8px;cursor:pointer;">+ Сотрудник</button>
   <button id="edAddWall" style="display:none;background:#0369a1;color:#fff;border:none;border-radius:6px;padding:5px 8px;cursor:pointer;">+ Стена</button>
   <button id="edAddDoor" style="display:none;background:#0369a1;color:#fff;border:none;border-radius:6px;padding:5px 8px;cursor:pointer;">+ Дверь</button>
   <button id="edAddRoller" style="display:none;background:#0369a1;color:#fff;border:none;border-radius:6px;padding:5px 8px;cursor:pointer;">+ Роллета</button>
@@ -45,6 +46,7 @@ const edToggle = editorBar.querySelector('#edToggle');
 const edModeEq = editorBar.querySelector('#edModeEq');
 const edModeWall = editorBar.querySelector('#edModeWall');
 const edModeDoor = editorBar.querySelector('#edModeDoor');
+const edAddStaff = editorBar.querySelector('#edAddStaff');
 const edAddWall = editorBar.querySelector('#edAddWall');
 const edAddDoor = editorBar.querySelector('#edAddDoor');
 const edAddRoller = editorBar.querySelector('#edAddRoller');
@@ -53,6 +55,122 @@ const edDelete = editorBar.querySelector('#edDelete');
 const edInfo = editorBar.querySelector('#edInfo');
 const edRotate = editorBar.querySelector('#edRotate');
 const edExport = editorBar.querySelector('#edExport');
+
+const npcState = STAFF.map((s) => ({
+  ...s,
+  avatar: { ...(s.avatar || { hair: '#1e293b', shirt: '#0284c7', skin: '#f1c29b', pants: '#0f172a', skinId: 'classic' }) },
+  waypoints: Array.isArray(s.waypoints) && s.waypoints.length ? s.waypoints.map((w) => ({ ...w })) : [{ roomId: s.roomId, x: s.x, y: s.y }],
+  wpIndex: 0,
+  waitTimer: Math.random() * 120
+}));
+
+function openStaffEditorModal(npc) {
+  const av = npc.avatar || { hair: '#1e293b', shirt: '#0284c7', skin: '#f1c29b', pants: '#0f172a', skinId: 'classic' };
+  const presets = [
+    { label: 'Спецовка синяя', shirt: '#0284c7', pants: '#1e293b' },
+    { label: 'Спецовка зелёная', shirt: '#16a34a', pants: '#0f172a' },
+    { label: 'Спецовка оранжевая', shirt: '#ea580c', pants: '#1c1917' },
+    { label: 'Спецовка фиолетовая', shirt: '#9333ea', pants: '#0f172a' }
+  ];
+  const presetHtml = presets
+    .map(
+      (p, idx) =>
+        `<button type="button" data-preset="${idx}" style="background:${p.shirt};color:#fff;border:1px solid rgba(255,255,255,0.3);border-radius:6px;padding:5px 8px;font-size:11px;cursor:pointer;">${p.label}</button>`
+    )
+    .join('');
+
+  openModal(`
+    <div class="modal-header">
+      <div>
+        <div class="modal-title">Редактор сотрудника (аватар и спецодежда)</div>
+        <div class="modal-tag">Режим редактирования • Заготовка под профиль сотрудника</div>
+      </div>
+      <button id="mClose">✕</button>
+    </div>
+    <div class="modal-body" style="display:flex;flex-direction:column;gap:10px;">
+      <label style="display:flex;flex-direction:column;gap:4px;font-size:12px;">
+        <span>Имя сотрудника</span>
+        <input id="stName" type="text" value="${npc.name}" style="background:#0f172a;color:#f8fafc;border:1px solid #475569;border-radius:6px;padding:6px 8px;" />
+      </label>
+      <label style="display:flex;flex-direction:column;gap:4px;font-size:12px;">
+        <span>Должность / специализация</span>
+        <input id="stRole" type="text" value="${npc.role || ''}" style="background:#0f172a;color:#f8fafc;border:1px solid #475569;border-radius:6px;padding:6px 8px;" />
+      </label>
+      <label style="display:flex;flex-direction:column;gap:4px;font-size:12px;">
+        <span>Текущая задача</span>
+        <input id="stStatus" type="text" value="${npc.status || ''}" style="background:#0f172a;color:#f8fafc;border:1px solid #475569;border-radius:6px;padding:6px 8px;" />
+      </label>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;">${presetHtml}</div>
+      <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;font-size:12px;">
+        <label style="display:flex;flex-direction:column;gap:4px;">
+          <span>Спецодежда</span>
+          <input id="stShirt" type="color" value="${av.shirt}" style="width:100%;height:30px;background:none;border:none;cursor:pointer;" />
+        </label>
+        <label style="display:flex;flex-direction:column;gap:4px;">
+          <span>Брюки</span>
+          <input id="stPants" type="color" value="${av.pants}" style="width:100%;height:30px;background:none;border:none;cursor:pointer;" />
+        </label>
+        <label style="display:flex;flex-direction:column;gap:4px;">
+          <span>Волосы</span>
+          <input id="stHair" type="color" value="${av.hair}" style="width:100%;height:30px;background:none;border:none;cursor:pointer;" />
+        </label>
+      </div>
+    </div>
+    <div class="modal-actions">
+      <button id="mCancel">Отмена</button>
+      <button class="primary" id="mSaveStaff">Сохранить</button>
+    </div>
+  `);
+
+  modalContent.querySelector('#mClose').onclick = closeModal;
+  modalContent.querySelector('#mCancel').onclick = closeModal;
+  modalContent.querySelectorAll('[data-preset]').forEach((btn) => {
+    btn.onclick = () => {
+      const p = presets[Number(btn.dataset.preset)];
+      if (!p) return;
+      modalContent.querySelector('#stShirt').value = p.shirt;
+      modalContent.querySelector('#stPants').value = p.pants;
+    };
+  });
+  modalContent.querySelector('#mSaveStaff').onclick = () => {
+    const newName = modalContent.querySelector('#stName').value.trim();
+    if (newName) npc.name = newName;
+    npc.role = modalContent.querySelector('#stRole').value.trim() || npc.role;
+    npc.status = modalContent.querySelector('#stStatus').value.trim() || npc.status;
+    av.shirt = modalContent.querySelector('#stShirt').value;
+    av.pants = modalContent.querySelector('#stPants').value;
+    av.hair = modalContent.querySelector('#stHair').value;
+    npc.color = av.shirt;
+    closeModal();
+  };
+}
+
+edAddStaff.onclick = () => {
+  const room = ROOMS[currentRoomId];
+  if (!room) return;
+  const idx = npcState.length + 1;
+  const startX = Math.min((room.width || 800) - 80, 260 + ((idx * 48) % 420));
+  const startY = 460;
+  const newNpc = {
+    id: `emp_custom_${Date.now()}`,
+    name: `Сотрудник ${idx}`,
+    role: 'Специалист лаборатории геотехники',
+    status: 'Работает в зоне пробоподготовки и испытаний',
+    color: '#0284c7',
+    avatar: { hair: '#1e293b', shirt: '#0284c7', skin: '#f1c29b', pants: '#0f172a', skinId: 'classic' },
+    roomId: currentRoomId,
+    x: startX,
+    y: startY,
+    waypoints: [
+      { roomId: currentRoomId, x: startX, y: startY },
+      { roomId: currentRoomId, x: Math.min((room.width || 800) - 100, startX + 120), y: startY + 35 }
+    ],
+    wpIndex: 0,
+    waitTimer: 20
+  };
+  npcState.push(newNpc);
+  openStaffEditorModal(newNpc);
+};
 
 function syncRendererEditorState() {
   renderer.selectedId = edTool === 'eq' && selectedEq ? selectedEq.id : null;
@@ -68,6 +186,7 @@ function setEditorTool(tool) {
   edModeWall.style.cssText = (tool === 'wall' ? activeStyle : idleStyle) + (editMode ? ';display:inline-block;' : ';display:none;');
   edModeDoor.style.cssText = (tool === 'door' ? activeStyle : idleStyle) + (editMode ? ';display:inline-block;' : ';display:none;');
 
+  edAddStaff.style.display = editMode ? 'inline-block' : 'none';
   edAddWall.style.display = editMode && tool === 'wall' ? 'inline-block' : 'none';
   edAddDoor.style.display = editMode && tool === 'door' ? 'inline-block' : 'none';
   edAddRoller.style.display = editMode && tool === 'door' ? 'inline-block' : 'none';
@@ -102,7 +221,6 @@ edModeWall.onclick = () => setEditorTool('wall');
 edModeDoor.onclick = () => setEditorTool('door');
 
 edAddWall.onclick = () => {
-  for (const r of Object.values(ROOMS)) updateDoorsForStaff(r, npcState);
   const room = ROOMS[currentRoomId];
   if (!room) return;
   room.walls = room.walls || [];
@@ -113,7 +231,6 @@ edAddWall.onclick = () => {
 };
 
 edAddDoor.onclick = () => {
-  for (const r of Object.values(ROOMS)) updateDoorsForStaff(r, npcState);
   const room = ROOMS[currentRoomId];
   if (!room) return;
   room.doors = room.doors || [];
@@ -124,7 +241,6 @@ edAddDoor.onclick = () => {
 };
 
 edAddRoller.onclick = () => {
-  for (const r of Object.values(ROOMS)) updateDoorsForStaff(r, npcState);
   const room = ROOMS[currentRoomId];
   if (!room) return;
   room.rollerDoors = room.rollerDoors || [];
@@ -135,7 +251,6 @@ edAddRoller.onclick = () => {
 };
 
 edRotateDoor.onclick = () => {
-  for (const r of Object.values(ROOMS)) updateDoorsForStaff(r, npcState);
   const room = ROOMS[currentRoomId];
   if (!room || !selectedDoor) return;
   const arr = room[selectedDoor.list];
@@ -148,7 +263,6 @@ edRotateDoor.onclick = () => {
 };
 
 edDelete.onclick = () => {
-  for (const r of Object.values(ROOMS)) updateDoorsForStaff(r, npcState);
   const room = ROOMS[currentRoomId];
   if (!room) return;
   if (edTool === 'wall' && selectedWallIdx >= 0 && room.walls && room.walls[selectedWallIdx]) {
@@ -187,8 +301,7 @@ function rotateSelected() {
 
 function updateEdInfo() {
   if (edTool === 'wall') {
-    for (const r of Object.values(ROOMS)) updateDoorsForStaff(r, npcState);
-  const room = ROOMS[currentRoomId];
+    const room = ROOMS[currentRoomId];
     const w = room && room.walls && room.walls[selectedWallIdx];
     edInfo.textContent = w
       ? `Стена #${selectedWallIdx}: (${w.x1},${w.y1}) → (${w.x2},${w.y2}) · Тяни концы или центр`
@@ -196,8 +309,7 @@ function updateEdInfo() {
     return;
   }
   if (edTool === 'door') {
-    for (const r of Object.values(ROOMS)) updateDoorsForStaff(r, npcState);
-  const room = ROOMS[currentRoomId];
+    const room = ROOMS[currentRoomId];
     const d = room && selectedDoor && room[selectedDoor.list] && room[selectedDoor.list][selectedDoor.index];
     edInfo.textContent = d
       ? `${selectedDoor.list === 'rollerDoors' ? 'Роллета' : 'Дверь'}: x=${d.x}, y=${d.y}, w=${d.w}, h=${d.h}`
@@ -205,7 +317,7 @@ function updateEdInfo() {
     return;
   }
   if (!selectedEq) {
-    edInfo.textContent = 'Кликни прибор · Тяни · Угол = размер';
+    edInfo.textContent = 'Кликни прибор или сотрудника · Тяни · Угол = размер';
     return;
   }
   edInfo.textContent = `${selectedEq.name}: x=${selectedEq.x}, y=${selectedEq.y}, w=${selectedEq.w}, h=${selectedEq.h}, rot=${selectedEq.rot || 0}°`;
@@ -246,12 +358,6 @@ edExport.onclick = () => {
   modalContent.querySelector('#mClose').onclick = closeModal;
 };
 
-const npcState = STAFF.map((s) => ({
-  ...s,
-  wpIndex: 0,
-  waitTimer: Math.random() * 120
-}));
-
 function setRoom(roomId) {
   const room = ROOMS[roomId];
   if (!room) return;
@@ -282,7 +388,6 @@ backdrop.addEventListener('click', (e) => {
 });
 
 document.getElementById('btnExit').addEventListener('click', () => {
-  for (const r of Object.values(ROOMS)) updateDoorsForStaff(r, npcState);
   const room = ROOMS[currentRoomId];
   const routesHtml = room.exits
     .map(
@@ -369,7 +474,6 @@ function distToSegment(px, py, x1, y1, x2, y2) {
 }
 
 function hitTestWall(x, y) {
-  for (const r of Object.values(ROOMS)) updateDoorsForStaff(r, npcState);
   const room = ROOMS[currentRoomId];
   const walls = (room && room.walls) || [];
   for (let i = walls.length - 1; i >= 0; i--) {
@@ -382,7 +486,6 @@ function hitTestWall(x, y) {
 }
 
 function hitTestDoor(x, y) {
-  for (const r of Object.values(ROOMS)) updateDoorsForStaff(r, npcState);
   const room = ROOMS[currentRoomId];
   if (!room) return null;
   for (const listName of ['rollerDoors', 'doors']) {
@@ -398,6 +501,14 @@ function hitTestDoor(x, y) {
   return null;
 }
 
+function hitTestStaff(x, y) {
+  const visibleStaff = npcState.filter((n) => n.roomId === currentRoomId);
+  for (const npc of visibleStaff) {
+    if (Math.hypot(x - npc.x, y - npc.y) <= 24) return { kind: 'npc', data: npc };
+  }
+  return null;
+}
+
 function hitTest(x, y) {
   if (editMode) {
     if (edTool === 'wall') {
@@ -408,6 +519,8 @@ function hitTest(x, y) {
       const dh = hitTestDoor(x, y);
       return dh ? { kind: 'door', data: dh } : null;
     }
+    const sh = hitTestStaff(x, y);
+    if (sh) return sh;
     const allEq = EQUIPMENT.filter((eq) => eq.roomId === currentRoomId);
     for (let i = allEq.length - 1; i >= 0; i--) {
       const eq = allEq[i];
@@ -418,10 +531,8 @@ function hitTest(x, y) {
     return null;
   }
 
-  const visibleStaff = npcState.filter((n) => n.roomId === currentRoomId);
-  for (const npc of visibleStaff) {
-    if (Math.hypot(x - npc.x, y - npc.y) <= 22) return { kind: 'npc', data: npc };
-  }
+  const sh = hitTestStaff(x, y);
+  if (sh) return sh;
   const visibleEq = EQUIPMENT.filter((eq) => eq.roomId === currentRoomId && eq.interactive);
   for (const eq of visibleEq) {
     if (x >= eq.x - 6 && x <= eq.x + eq.w + 6 && y >= eq.y - 6 && y <= eq.y + eq.h + 6) {
@@ -471,6 +582,11 @@ canvas.addEventListener('mousedown', (e) => {
     return;
   }
 
+  if (hit && hit.kind === 'npc') {
+    openStaffEditorModal(hit.data);
+    return;
+  }
+
   if (hit && hit.kind === 'eq') {
     selectedEq = hit.data;
     syncRendererEditorState();
@@ -487,7 +603,6 @@ canvas.addEventListener('mousedown', (e) => {
 
 canvas.addEventListener('mousemove', (e) => {
   const { x, y } = getCanvasPos(e);
-  for (const r of Object.values(ROOMS)) updateDoorsForStaff(r, npcState);
   const room = ROOMS[currentRoomId];
 
   if (editMode && dragAction) {
@@ -529,7 +644,7 @@ canvas.addEventListener('mousemove', (e) => {
 
   const hit = hitTest(x, y);
   hoveredItem = hit && hit.kind !== 'wall' && hit.kind !== 'door' ? hit.data : null;
-  canvas.style.cursor = editMode ? (hit ? 'move' : 'crosshair') : hit ? 'pointer' : 'default';
+  canvas.style.cursor = editMode ? (hit ? 'pointer' : 'crosshair') : hit ? 'pointer' : 'default';
 });
 
 window.addEventListener('mouseup', () => {
@@ -624,18 +739,22 @@ function updateDoorsForStaff(room, staffList) {
     dr._open = near ? Math.min(1, cur + 0.08) : Math.max(0, cur - 0.06);
   }
 }
+
 function loop() {
   for (const npc of npcState) {
     if (npc.waitTimer > 0) {
       npc.waitTimer--;
+      npc._working = npc.waitTimer > 20;
       continue;
     }
+    npc._working = false;
     const target = npc.waypoints[npc.wpIndex];
     if (npc.roomId !== target.roomId) {
       npc.roomId = target.roomId;
       npc.x = target.x;
       npc.y = target.y;
       npc.waitTimer = 180;
+      npc._working = true;
       npc.wpIndex = (npc.wpIndex + 1) % npc.waypoints.length;
       continue;
     }
@@ -645,6 +764,7 @@ function loop() {
     const dist = Math.hypot(dx, dy);
     if (dist < 2) {
       npc.waitTimer = 150 + Math.random() * 180;
+      npc._working = true;
       npc.wpIndex = (npc.wpIndex + 1) % npc.waypoints.length;
     } else {
       const stepX = (dx / dist) * 0.9;
