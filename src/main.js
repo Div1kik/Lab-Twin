@@ -13,6 +13,8 @@ let currentFloorId = 'basement';
 let currentRoomId = 'press_hall';
 let hoveredItem = null;
 
+const STORAGE_KEY = 'labtwin_editor_state_v1';
+
 // ==================== VISUAL LAYOUT EDITOR STATE ====================
 let editMode = false;
 let edTool = 'eq'; // 'eq' | 'wall' | 'door'
@@ -40,9 +42,9 @@ editorBar.innerHTML = `
   <button id="edAddRoller" style="display:none;background:#0369a1;color:#fff;border:none;border-radius:6px;padding:5px 8px;cursor:pointer;">+ Роллета</button>
   <button id="edRotateDoor" style="display:none;background:#334155;color:#fff;border:1px solid #475569;border-radius:6px;padding:5px 8px;cursor:pointer;">↻ Развернуть дверь/рол.</button>
   <button id="edDelete" style="display:none;background:#991b1b;color:#fff;border:none;border-radius:6px;padding:5px 8px;cursor:pointer;">🗑 Удалить</button>
-  <span id="edInfo" style="color:#94a3b8;display:none;max-width:340px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">Кликни объект · Тяни · Угол = размер</span>
+  <span id="edInfo" style="color:#94a3b8;display:none;max-width:340px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">Автосохранение ВКЛ · Кликни объект</span>
   <button id="edRotate" style="display:none;background:#334155;color:#fff;border:1px solid #475569;border-radius:6px;padding:6px 10px;cursor:pointer;">↻ Повернуть (90°)</button>
-  <button id="edExport" style="display:none;background:#16a34a;color:#fff;border:none;border-radius:6px;padding:6px 10px;font-weight:700;cursor:pointer;">📋 Скопировать координаты</button>
+  <button id="edExport" style="display:none;background:#16a34a;color:#fff;border:none;border-radius:6px;padding:6px 10px;font-weight:700;cursor:pointer;">📋 Код для файлов</button>
 `;
 document.body.appendChild(editorBar);
 
@@ -72,6 +74,85 @@ const npcState = STAFF.map((s) => ({
   waitTimer: Math.random() * 120
 }));
 
+function saveEditorState() {
+  try {
+    const roomsSnapshot = {};
+    for (const [rId, r] of Object.entries(ROOMS)) {
+      roomsSnapshot[rId] = {
+        walls: (r.walls || []).map((w) => ({ ...w })),
+        doors: (r.doors || []).map(({ _open, ...rest }) => ({ ...rest })),
+        rollerDoors: (r.rollerDoors || []).map((d) => ({ ...d }))
+      };
+    }
+    const eqSnapshot = EQUIPMENT.map((e) => ({
+      id: e.id,
+      roomId: e.roomId,
+      x: e.x,
+      y: e.y,
+      w: e.w,
+      h: e.h,
+      rot: e.rot || 0,
+      depthBias: e.depthBias || 0
+    }));
+    const staffSnapshot = npcState.map((n) => ({
+      id: n.id,
+      name: n.name,
+      role: n.role,
+      status: n.status,
+      color: n.color,
+      roomId: n.roomId,
+      x: n.x,
+      y: n.y,
+      avatar: { ...n.avatar },
+      waypoints: (n.waypoints || []).map((w) => ({ ...w }))
+    }));
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({ rooms: roomsSnapshot, equipment: eqSnapshot, staff: staffSnapshot }));
+  } catch (_) {}
+}
+
+function loadEditorState() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) return;
+    const saved = JSON.parse(raw);
+    if (saved.rooms) {
+      for (const [rId, rData] of Object.entries(saved.rooms)) {
+        if (!ROOMS[rId]) continue;
+        if (Array.isArray(rData.walls)) ROOMS[rId].walls = rData.walls;
+        if (Array.isArray(rData.doors)) ROOMS[rId].doors = rData.doors;
+        if (Array.isArray(rData.rollerDoors)) ROOMS[rId].rollerDoors = rData.rollerDoors;
+      }
+    }
+    if (Array.isArray(saved.equipment)) {
+      for (const item of saved.equipment) {
+        const target = EQUIPMENT.find((e) => e.id === item.id && e.roomId === item.roomId);
+        if (target) {
+          target.x = item.x;
+          target.y = item.y;
+          target.w = item.w;
+          target.h = item.h;
+          target.rot = item.rot || 0;
+          target.depthBias = item.depthBias || 0;
+        }
+      }
+    }
+    if (Array.isArray(saved.staff) && saved.staff.length) {
+      npcState.length = 0;
+      for (const s of saved.staff) {
+        npcState.push({
+          ...s,
+          avatar: { ...(s.avatar || { hair: '#1e293b', shirt: '#0284c7', skin: '#f1c29b', pants: '#0f172a', skinId: 'classic' }) },
+          waypoints: Array.isArray(s.waypoints) && s.waypoints.length ? s.waypoints.map((w) => ({ ...w })) : [{ roomId: s.roomId, x: s.x, y: s.y }],
+          wpIndex: 0,
+          waitTimer: Math.random() * 120
+        });
+      }
+    }
+  } catch (_) {}
+}
+
+loadEditorState();
+
 function openStaffEditorModal(npc) {
   const av = npc.avatar || { hair: '#1e293b', shirt: '#0284c7', skin: '#f1c29b', pants: '#0f172a', skinId: 'classic' };
   const presets = [
@@ -95,7 +176,7 @@ function openStaffEditorModal(npc) {
     <div class="modal-header">
       <div>
         <div class="modal-title">Редактор сотрудника и маршрута</div>
-        <div class="modal-tag">Режим редактирования • Профиль, спецодежда и точки пути</div>
+        <div class="modal-tag">Режим редактирования • Автосохранение в браузере</div>
       </div>
       <button id="mClose">✕</button>
     </div>
@@ -118,7 +199,7 @@ function openStaffEditorModal(npc) {
       </label>
       <div style="display:flex;gap:6px;flex-wrap:wrap;">
         <button type="button" id="stAddCurWp" style="background:#1e293b;color:#38bdf8;border:1px solid #38bdf8;border-radius:6px;padding:4px 8px;font-size:11px;cursor:pointer;">+ Добавить текущую точку</button>
-        <button type="button" id="stSawRoute" style="background:#1e293b;color:#22c55e;border:1px solid #22c55e;border-radius:6px;padding:4px 8px;font-size:11px;cursor:pointer;">Маршрут к пилам (sample_prep)</button>
+        <button type="button" id="stSawRoute" style="background:#1e293b;color:#22c55e;border:1px solid #22c55e;border-radius:6px;padding:4px 8px;font-size:11px;cursor:pointer;">Маршрут перед пилами (sample_prep)</button>
       </div>
       <div style="display:flex;gap:6px;flex-wrap:wrap;">${presetHtml}</div>
       <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;font-size:12px;">
@@ -153,8 +234,8 @@ function openStaffEditorModal(npc) {
   modalContent.querySelector('#stSawRoute').onclick = () => {
     npc.roomId = 'sample_prep';
     npc.x = 485;
-    npc.y = 485;
-    wpInput.value = 'sample_prep:485,485 | sample_prep:540,485 | sample_prep:675,485';
+    npc.y = 492;
+    wpInput.value = 'sample_prep:485,492 | sample_prep:550,492 | sample_prep:695,492';
   };
 
   modalContent.querySelectorAll('[data-preset]').forEach((btn) => {
@@ -193,11 +274,12 @@ function openStaffEditorModal(npc) {
     if (parsed.length > 0) {
       npc.waypoints = parsed;
       npc.wpIndex = 0;
-      if (pathBlockedByWall(npc.x, npc.y, npc.x, npc.y, ROOMS[npc.roomId])) {
+      if (isPositionBlocked(npc.x, npc.y, ROOMS[npc.roomId])) {
         npc.x = parsed[0].x;
         npc.y = parsed[0].y;
       }
     }
+    saveEditorState();
     closeModal();
   };
 }
@@ -207,7 +289,7 @@ edAddStaff.onclick = () => {
   if (!room) return;
   const idx = npcState.length + 1;
   const startX = Math.min((room.width || 800) - 80, 260 + ((idx * 48) % 420));
-  const startY = 485;
+  const startY = 495;
   const newNpc = {
     id: `emp_custom_${Date.now()}`,
     name: `Сотрудник ${idx}`,
@@ -220,12 +302,13 @@ edAddStaff.onclick = () => {
     y: startY,
     waypoints: [
       { roomId: currentRoomId, x: startX, y: startY },
-      { roomId: currentRoomId, x: Math.min((room.width || 800) - 100, startX + 120), y: startY + 25 }
+      { roomId: currentRoomId, x: Math.min((room.width || 800) - 100, startX + 120), y: startY + 20 }
     ],
     wpIndex: 0,
     waitTimer: 20
   };
   npcState.push(newNpc);
+  saveEditorState();
   openStaffEditorModal(newNpc);
 };
 
@@ -267,6 +350,7 @@ function toggleEditMode(force) {
     selectedWallIdx = -1;
     selectedDoor = null;
     dragAction = null;
+    saveEditorState();
   }
   edToggle.textContent = editMode ? '🛠 Редактор: ВКЛ' : '🛠 Редактор: ВЫКЛ';
   edToggle.style.background = editMode ? '#f59e0b' : '#0284c7';
@@ -289,6 +373,7 @@ edAddWall.onclick = () => {
   selectedWallIdx = room.walls.length - 1;
   syncRendererEditorState();
   updateEdInfo();
+  saveEditorState();
 };
 
 edWallThickMinus.onclick = () => {
@@ -297,6 +382,7 @@ edWallThickMinus.onclick = () => {
   if (!w) return;
   w.thickness = Math.max(3, (w.thickness || 7) - 2);
   updateEdInfo();
+  saveEditorState();
 };
 
 edWallThickPlus.onclick = () => {
@@ -305,6 +391,7 @@ edWallThickPlus.onclick = () => {
   if (!w) return;
   w.thickness = Math.min(36, (w.thickness || 7) + 2);
   updateEdInfo();
+  saveEditorState();
 };
 
 edPlanBack.onclick = () => {
@@ -316,6 +403,7 @@ edPlanBack.onclick = () => {
     selectedEq.depthBias = (selectedEq.depthBias || 0) - 25;
   }
   updateEdInfo();
+  saveEditorState();
 };
 
 edPlanFront.onclick = () => {
@@ -327,6 +415,7 @@ edPlanFront.onclick = () => {
     selectedEq.depthBias = (selectedEq.depthBias || 0) + 25;
   }
   updateEdInfo();
+  saveEditorState();
 };
 
 edAddDoor.onclick = () => {
@@ -337,6 +426,7 @@ edAddDoor.onclick = () => {
   selectedDoor = { list: 'doors', index: room.doors.length - 1 };
   syncRendererEditorState();
   updateEdInfo();
+  saveEditorState();
 };
 
 edAddRoller.onclick = () => {
@@ -347,6 +437,7 @@ edAddRoller.onclick = () => {
   selectedDoor = { list: 'rollerDoors', index: room.rollerDoors.length - 1 };
   syncRendererEditorState();
   updateEdInfo();
+  saveEditorState();
 };
 
 edRotateDoor.onclick = () => {
@@ -359,6 +450,7 @@ edRotateDoor.onclick = () => {
   d.w = d.h;
   d.h = oldW;
   updateEdInfo();
+  saveEditorState();
 };
 
 edDelete.onclick = () => {
@@ -376,6 +468,7 @@ edDelete.onclick = () => {
   }
   syncRendererEditorState();
   updateEdInfo();
+  saveEditorState();
 };
 
 window.addEventListener('keydown', (e) => {
@@ -396,6 +489,7 @@ function rotateSelected() {
   selectedEq.w = selectedEq.h;
   selectedEq.h = oldW;
   updateEdInfo();
+  saveEditorState();
 }
 
 function updateEdInfo() {
@@ -403,8 +497,8 @@ function updateEdInfo() {
     const room = ROOMS[currentRoomId];
     const w = room && room.walls && room.walls[selectedWallIdx];
     edInfo.textContent = w
-      ? `Стена #${selectedWallIdx}: толщ=${w.thickness || 7}, план=${w.depthBias || 0} (${w.x1},${w.y1})→(${w.x2},${w.y2})`
-      : 'Стены: кликни стену · правь ширину/план или тяни точки';
+      ? `Стена #${selectedWallIdx}: толщ=${w.thickness || 7}, план=${w.depthBias || 0}`
+      : 'Стены: кликни стену · автосохранение ВКЛ';
     return;
   }
   if (edTool === 'door') {
@@ -412,14 +506,14 @@ function updateEdInfo() {
     const d = room && selectedDoor && room[selectedDoor.list] && room[selectedDoor.list][selectedDoor.index];
     edInfo.textContent = d
       ? `${selectedDoor.list === 'rollerDoors' ? 'Роллета' : 'Дверь'}: x=${d.x}, y=${d.y}, w=${d.w}, h=${d.h}`
-      : 'Двери/Роллеты: кликни элемент и тяни или добавь новый';
+      : 'Двери/Роллеты: кликни элемент · автосохранение ВКЛ';
     return;
   }
   if (!selectedEq) {
-    edInfo.textContent = 'Кликни прибор или сотрудника · Тяни · Угол = размер';
+    edInfo.textContent = 'Автосохранение ВКЛ · Кликни объект';
     return;
   }
-  edInfo.textContent = `${selectedEq.name}: x=${selectedEq.x}, y=${selectedEq.y}, w=${selectedEq.w}, h=${selectedEq.h}, план=${selectedEq.depthBias || 0}`;
+  edInfo.textContent = `${selectedEq.name}: x=${selectedEq.x}, y=${selectedEq.y}, план=${selectedEq.depthBias || 0}`;
 }
 
 edRotate.onclick = rotateSelected;
@@ -447,8 +541,8 @@ edExport.onclick = () => {
   openModal(`
     <div class="modal-header">
       <div>
-        <div class="modal-title">Экспорт координат и стен (${currentRoomId})</div>
-        <div class="modal-tag">Скопировано в буфер обмена</div>
+        <div class="modal-title">Код для постоянного сохранения (${currentRoomId})</div>
+        <div class="modal-tag">Локально уже сохранено автоматически • Скопировано в буфер</div>
       </div>
       <button id="mClose">✕</button>
     </div>
@@ -747,6 +841,7 @@ canvas.addEventListener('mousemove', (e) => {
 });
 
 window.addEventListener('mouseup', () => {
+  if (dragAction) saveEditorState();
   dragAction = null;
 });
 
@@ -817,8 +912,38 @@ function segmentsIntersect(ax, ay, bx, by, cx, cy, dx, dy) {
   );
 }
 
+// Zone behind equipment in front of a wall is impassable so staff stay in front of machines
+function isBehindEquipmentWallZone(x, y, roomId) {
+  const roomEq = EQUIPMENT.filter((eq) => eq.roomId === roomId);
+  for (const eq of roomEq) {
+    const pad = 8;
+    if (x >= eq.x - pad && x <= eq.x + eq.w + pad && y >= eq.y - pad && y <= eq.y + eq.h + pad) {
+      return true;
+    }
+    if (roomId === 'sample_prep' && eq.y >= 370 && eq.y <= 430) {
+      if (x >= eq.x - 4 && x <= eq.x + eq.w + 4 && y >= 354 && y < eq.y) {
+        return true;
+      }
+    }
+  }
+  return false;
+}
+
+function isPositionBlocked(x, y, room) {
+  if (!room) return false;
+  if (isBehindEquipmentWallZone(x, y, room.id)) return true;
+  const walls = room.walls || [];
+  for (const w of walls) {
+    if (w.behindRacks) continue;
+    if (distToSegment(x, y, w.x1, w.y1, w.x2, w.y2) < 12) return true;
+  }
+  return false;
+}
+
 function pathBlockedByWall(x1, y1, x2, y2, room) {
-  const walls = (room && room.walls) || [];
+  if (!room) return null;
+  if (isPositionBlocked(x2, y2, room)) return true;
+  const walls = room.walls || [];
   for (const w of walls) {
     if (w.behindRacks) continue;
     if (segmentsIntersect(x1, y1, x2, y2, w.x1, w.y1, w.x2, w.y2)) {
