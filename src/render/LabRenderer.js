@@ -156,7 +156,7 @@ export class LabRenderer {
   }
 
   isIsoActive(room) {
-    return !this.editMode && this.viewMode === 'iso' && room && (room.id === 'press_hall' || room.id === 'sample_prep');
+    return !this.editMode && this.viewMode === 'iso' && room && (room.id === 'press_hall' || room.id === 'sample_prep' || room.id === 'xray_lab');
   }
 
   _getIsoAngle(room) {
@@ -481,6 +481,22 @@ export class LabRenderer {
       else this._drawIsoAvatar3D(ctx, room, item.data, isHovered);
     }
 
+    if (room.isBasketballCourt && room._ball) {
+      const b = room._ball;
+      ctx.save();
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.35)';
+      ctx.beginPath();
+      ctx.ellipse(b.x + 2, b.y + 8, 7, 3, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#f97316';
+      ctx.beginPath();
+      ctx.arc(b.x, b.y - (b.z || 0), 6.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = '#1e293b';
+      ctx.lineWidth = 1.2;
+      ctx.stroke();
+      ctx.restore();
+    }
     for (const z of room.zones || []) {
       if (z.type !== 'restricted') continue;
       const p0 = this.worldToScreen(z.x, z.y, room, 1);
@@ -767,7 +783,7 @@ export class LabRenderer {
     ctx.lineWidth = isHovered ? 2.2 : 1.4;
     this.roundRect(ctx, p.x - 10.5, shY - 2, 21, 14, 5.5, false, true);
 
-    ctx.strokeStyle = 'rgba(250, 204, 21, 0.72)';
+    ctx.strokeStyle = npc.isLabCoat ? 'rgba(56, 189, 248, 0.85)' : 'rgba(250, 204, 21, 0.72)';
     ctx.lineWidth = 1.6;
     ctx.beginPath();
     ctx.moveTo(p.x - 8, shY + 6);
@@ -847,6 +863,45 @@ export class LabRenderer {
     ctx.beginPath(); ctx.moveTo(padX, padTop - 20); ctx.lineTo(padX + floorW, padTop - 20); ctx.stroke();
 
     const floorGrad = ctx.createLinearGradient(0, padTop, 0, padTop + floorH);
+    if (room.isBasketballCourt) {
+      const cxCourt = padX + floorW * 0.5;
+      const cyCourt = padTop + floorH * 0.5;
+      ctx.fillStyle = '#c2854c';
+      ctx.fillRect(padX, padTop, floorW, floorH);
+
+      ctx.strokeStyle = '#f8fafc';
+      ctx.lineWidth = 2.5;
+      ctx.strokeRect(padX + 24, padTop + 20, floorW - 48, floorH - 40);
+      ctx.beginPath();
+      ctx.moveTo(cxCourt, padTop + 20);
+      ctx.lineTo(cxCourt, padTop + floorH - 20);
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.arc(cxCourt, cyCourt, 58, 0, Math.PI * 2);
+      ctx.stroke();
+
+      // Key zones & 3pt arcs
+      ctx.strokeRect(padX + 24, cyCourt - 64, 130, 128);
+      ctx.strokeRect(padX + floorW - 154, cyCourt - 64, 130, 128);
+      ctx.beginPath();
+      ctx.arc(padX + 74, cyCourt, 155, -Math.PI * 0.45, Math.PI * 0.45);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(padX + floorW - 74, cyCourt, 155, Math.PI * 0.55, Math.PI * 1.45);
+      ctx.stroke();
+
+      if (room._score) {
+        const sb = `СЧЁТ МАТЧА 5×5:  СИНИЕ ${room._score.blue}  :  ${room._score.orange} ОРАНЖЕВЫЕ`;
+        ctx.font = 'bold 12px sans-serif';
+        const sbW = ctx.measureText(sb).width + 24;
+        ctx.fillStyle = 'rgba(15, 23, 42, 0.9)';
+        this.roundRect(ctx, cxCourt - sbW * 0.5, padTop + 6, sbW, 24, 6, true, false);
+        ctx.fillStyle = '#facc15';
+        ctx.textAlign = 'center';
+        ctx.fillText(sb, cxCourt, padTop + 22);
+      }
+    }
     if (room.id === 'core_opening') {
       floorGrad.addColorStop(0, '#8d95a0');
       floorGrad.addColorStop(1, '#b4bac2');
@@ -866,6 +921,45 @@ export class LabRenderer {
       ctx.beginPath(); ctx.moveTo(padX, y); ctx.lineTo(padX + floorW, y); ctx.stroke();
     }
 
+    if (room.isBasketballCourt) {
+      const cxCourt = padX + floorW * 0.5;
+      const cyCourt = padTop + floorH * 0.5;
+      ctx.fillStyle = '#c2854c';
+      ctx.fillRect(padX, padTop, floorW, floorH);
+
+      ctx.strokeStyle = '#f8fafc';
+      ctx.lineWidth = 2.5;
+      ctx.strokeRect(padX + 24, padTop + 20, floorW - 48, floorH - 40);
+      ctx.beginPath();
+      ctx.moveTo(cxCourt, padTop + 20);
+      ctx.lineTo(cxCourt, padTop + floorH - 20);
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.arc(cxCourt, cyCourt, 58, 0, Math.PI * 2);
+      ctx.stroke();
+
+      // Key zones & 3pt arcs
+      ctx.strokeRect(padX + 24, cyCourt - 64, 130, 128);
+      ctx.strokeRect(padX + floorW - 154, cyCourt - 64, 130, 128);
+      ctx.beginPath();
+      ctx.arc(padX + 74, cyCourt, 155, -Math.PI * 0.45, Math.PI * 0.45);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(padX + floorW - 74, cyCourt, 155, Math.PI * 0.55, Math.PI * 1.45);
+      ctx.stroke();
+
+      if (room._score) {
+        const sb = `СЧЁТ МАТЧА 5×5:  СИНИЕ ${room._score.blue}  :  ${room._score.orange} ОРАНЖЕВЫЕ`;
+        ctx.font = 'bold 12px sans-serif';
+        const sbW = ctx.measureText(sb).width + 24;
+        ctx.fillStyle = 'rgba(15, 23, 42, 0.9)';
+        this.roundRect(ctx, cxCourt - sbW * 0.5, padTop + 6, sbW, 24, 6, true, false);
+        ctx.fillStyle = '#facc15';
+        ctx.textAlign = 'center';
+        ctx.fillText(sb, cxCourt, padTop + 22);
+      }
+    }
     if (room.id === 'core_opening') {
       for (let r = 0; r < 2; r++) {
         for (let c = 0; c < 3; c++) {
@@ -965,6 +1059,22 @@ export class LabRenderer {
       else this.drawAvatar(ctx, item.data, isHovered);
     }
 
+    if (room.isBasketballCourt && room._ball) {
+      const b = room._ball;
+      ctx.save();
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.35)';
+      ctx.beginPath();
+      ctx.ellipse(b.x + 2, b.y + 8, 7, 3, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#f97316';
+      ctx.beginPath();
+      ctx.arc(b.x, b.y - (b.z || 0), 6.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = '#1e293b';
+      ctx.lineWidth = 1.2;
+      ctx.stroke();
+      ctx.restore();
+    }
     for (const z of room.zones || []) {
       if (z.type !== 'restricted') continue;
       ctx.save();
@@ -982,7 +1092,7 @@ export class LabRenderer {
     const btnSize = 28;
     const gap = 5;
     const isIso = this.isIsoActive(room);
-    const has3D = room && (room.id === 'press_hall' || room.id === 'sample_prep');
+    const has3D = room && (room.id === 'press_hall' || room.id === 'sample_prep' || room.id === 'xray_lab');
     const viewBtnW = has3D ? 88 : 0;
     const baseX = width - (btnSize * 3 + gap * 2 + 12 + (viewBtnW ? viewBtnW + gap : 0));
     const baseY = height - btnSize - 10;

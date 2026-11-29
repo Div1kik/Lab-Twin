@@ -68,11 +68,11 @@ export const STAFF = [
     color: '#0d9488',
     avatar: { hair: '#0f172a', shirt: '#0d9488', skin: '#f1c29b', pants: '#1e293b', skinId: 'classic' },
     roomId: 'sample_prep',
-    x: 660, y: 290,
+    x: 492, y: 496,
     waypoints: [
-      { roomId: 'sample_prep', x: 660, y: 290 },
-      { roomId: 'sample_prep', x: 570, y: 290 },
-      { roomId: 'sample_prep', x: 485, y: 475 }
+      { roomId: 'sample_prep', x: 492, y: 496 },
+      { roomId: 'sample_prep', x: 552, y: 496 },
+      { roomId: 'sample_prep', x: 696, y: 496 }
     ]
   },
   {
@@ -83,11 +83,11 @@ export const STAFF = [
     color: '#9333ea',
     avatar: { hair: '#475569', shirt: '#9333ea', skin: '#e6b891', pants: '#0f172a', skinId: 'classic' },
     roomId: 'sample_prep',
-    x: 820, y: 380,
+    x: 840, y: 500,
     waypoints: [
-      { roomId: 'sample_prep', x: 820, y: 380 },
-      { roomId: 'sample_prep', x: 780, y: 290 },
-      { roomId: 'sample_prep', x: 880, y: 540 }
+      { roomId: 'sample_prep', x: 840, y: 500 },
+      { roomId: 'sample_prep', x: 884, y: 560 },
+      { roomId: 'sample_prep', x: 760, y: 510 }
     ]
   },
   {
@@ -119,5 +119,87 @@ export const STAFF = [
       { roomId: 'sample_prep', x: 610, y: 540 },
       { roomId: 'sample_prep', x: 150, y: 540 }
     ]
+  },
+
+  // ==================== 1 ЭТАЖ: ЮЛИЯ В БЕЛОМ ХАЛАТЕ ====================
+  {
+    id: 'emp_julia',
+    name: 'Юлия',
+    role: 'Ведущий специалист радиомикроскопии',
+    status: 'Проводит текстурный анализ шлифов на радиомикроскопе',
+    color: '#f8fafc',
+    isLabCoat: true,
+    avatar: { hair: '#92400e', shirt: '#f8fafc', skin: '#f5cba7', pants: '#e2e8f0', skinId: 'lab_coat' },
+    roomId: 'xray_lab',
+    x: 610, y: 310,
+    waypoints: [
+      { roomId: 'xray_lab', x: 610, y: 310 },
+      { roomId: 'xray_lab', x: 520, y: 375 },
+      { roomId: 'xray_lab', x: 675, y: 315 },
+      { roomId: 'xray_lab', x: 460, y: 375 }
+    ]
+  },
+
+  // ==================== 2 ЭТАЖ: БАСКЕТБОЛ 5 НА 5 (10 ИГРОКОВ) ====================
+  {
+    id: 'bball_blue_1', name: 'Игрок 1 (Синие)', role: 'Разыгрывающий • Команда «Геотехника»', status: 'Ведёт мяч в атаке',
+    color: '#0284c7', team: 'blue', homeX: 320, homeY: 345,
+    avatar: { hair: '#1e293b', shirt: '#0284c7', skin: '#f1c29b', pants: '#1e3a8a', skinId: 'sport' },
+    roomId: 'sports_hall', x: 320, y: 345, waypoints: [{ roomId: 'sports_hall', x: 320, y: 345 }]
+  },
+  {
+    id: 'bball_blue_2', name: 'Игрок 2 (Синие)', role: 'Атакующий защитник • «Геотехника»', status: 'Открывается на дуге',
+    color: '#0284c7', team: 'blue', homeX: 430, homeY: 210,
+    avatar: { hair: '#451a03', shirt: '#0284c7', skin: '#e6b891', pants: '#1e3a8a', skinId: 'sport' },
+    roomId: 'sports_hall', x: 430, y: 210, waypoints: [{ roomId: 'sports_hall', x: 430, y: 210 }]
+  },
+  {
+    id: 'bball_blue_3', name: 'Игрок 3 (Синие)', role: 'Лёгкий форвард • «Геотехника»', status: 'Врывается в трёхсекундную зону',
+    color: '#0284c7', team: 'blue', homeX: 450, homeY: 480,
+    avatar: { hair: '#0f172a', shirt: '#0284c7', skin: '#f1c29b', pants: '#1e3a8a', skinId: 'sport' },
+    roomId: 'sports_hall', x: 450, y: 480, waypoints: [{ roomId: 'sports_hall', x: 450, y: 480 }]
+  },
+  {
+    id: 'bball_blue_4', name: 'Игрок 4 (Синие)', role: 'Тяжёлый форвард • «Геотехника»', status: 'Ставит заслон под щитом',
+    color: '#0284c7', team: 'blue', homeX: 610, homeY: 255,
+    avatar: { hair: '#334155', shirt: '#0284c7', skin: '#f5cba7', pants: '#1e3a8a', skinId: 'sport' },
+    roomId: 'sports_hall', x: 610, y: 255, waypoints: [{ roomId: 'sports_hall', x: 610, y: 255 }]
+  },
+  {
+    id: 'bball_blue_5', name: 'Игрок 5 (Синие)', role: 'Центровой • «Геотехника»', status: 'Борется за подбор у кольца',
+    color: '#0284c7', team: 'blue', homeX: 650, homeY: 420,
+    avatar: { hair: '#1c1917', shirt: '#0284c7', skin: '#f1c29b', pants: '#1e3a8a', skinId: 'sport' },
+    roomId: 'sports_hall', x: 650, y: 420, waypoints: [{ roomId: 'sports_hall', x: 650, y: 420 }]
+  },
+
+  {
+    id: 'bball_orange_1', name: 'Игрок 1 (Оранж.)', role: 'Разыгрывающий • Команда «Аналитика»', status: 'Прессингует с мячом',
+    color: '#ea580c', team: 'orange', homeX: 790, homeY: 345,
+    avatar: { hair: '#1e293b', shirt: '#ea580c', skin: '#f1c29b', pants: '#7c2d12', skinId: 'sport' },
+    roomId: 'sports_hall', x: 790, y: 345, waypoints: [{ roomId: 'sports_hall', x: 790, y: 345 }]
+  },
+  {
+    id: 'bball_orange_2', name: 'Игрок 2 (Оранж.)', role: 'Атакующий защитник • «Аналитика»', status: 'Готовит трёхочковый бросок',
+    color: '#ea580c', team: 'orange', homeX: 690, homeY: 205,
+    avatar: { hair: '#78350f', shirt: '#ea580c', skin: '#e6b891', pants: '#7c2d12', skinId: 'sport' },
+    roomId: 'sports_hall', x: 690, y: 205, waypoints: [{ roomId: 'sports_hall', x: 690, y: 205 }]
+  },
+  {
+    id: 'bball_orange_3', name: 'Игрок 3 (Оранж.)', role: 'Лёгкий форвард • «Аналитика»', status: 'Проходит по флангу',
+    color: '#ea580c', team: 'orange', homeX: 670, homeY: 485,
+    avatar: { hair: '#0f172a', shirt: '#ea580c', skin: '#f1c29b', pants: '#7c2d12', skinId: 'sport' },
+    roomId: 'sports_hall', x: 670, y: 485, waypoints: [{ roomId: 'sports_hall', x: 670, y: 485 }]
+  },
+  {
+    id: 'bball_orange_4', name: 'Игрок 4 (Оранж.)', role: 'Тяжёлый форвард • «Аналитика»', status: 'Плотно опекает соперника',
+    color: '#ea580c', team: 'orange', homeX: 500, homeY: 255,
+    avatar: { hair: '#475569', shirt: '#ea580c', skin: '#f5cba7', pants: '#7c2d12', skinId: 'sport' },
+    roomId: 'sports_hall', x: 500, y: 255, waypoints: [{ roomId: 'sports_hall', x: 500, y: 255 }]
+  },
+  {
+    id: 'bball_orange_5', name: 'Игрок 5 (Оранж.)', role: 'Центровой • «Аналитика»', status: 'Защищает трёхсекундную зону',
+    color: '#ea580c', team: 'orange', homeX: 470, homeY: 420,
+    avatar: { hair: '#292524', shirt: '#ea580c', skin: '#e6b891', pants: '#7c2d12', skinId: 'sport' },
+    roomId: 'sports_hall', x: 470, y: 420, waypoints: [{ roomId: 'sports_hall', x: 470, y: 420 }]
   }
 ];

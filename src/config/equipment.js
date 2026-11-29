@@ -141,5 +141,23 @@ export const EQUIPMENT = [
   { id: 'rack_c2', roomId: 'sample_prep', name: 'Стеллаж [С]', x: 492, y: 628, w: 76, h: 26, rot: 0, color: '#334155', interactive: false },
   { id: 'rack_c3', roomId: 'sample_prep', name: 'Стеллаж [С]', x: 748, y: 628, w: 76, h: 26, rot: 0, color: '#334155', interactive: false },
   { id: 'rack_c4', roomId: 'sample_prep', name: 'Стеллаж [С]', x: 828, y: 628, w: 76, h: 26, rot: 0, color: '#334155', interactive: false },
-  { id: 'mini_drill', roomId: 'sample_prep', name: 'Мини-буровая установка', x: 580, y: 604, w: 52, h: 52, rot: 0, color: '#0284c7', interactive: false }
+  { id: 'mini_drill', roomId: 'sample_prep', name: 'Мини-буровая установка', x: 580, y: 604, w: 52, h: 52, rot: 0, color: '#0284c7', interactive: false },
+
+  // ==================== 1 ЭТАЖ: РАДИОМИКРОСКОПИЯ (xray_lab) ====================
+  {
+    id: 'radio_microscope', roomId: 'xray_lab', name: 'Радиомикроскоп (2.0 м)',
+    x: 410, y: 170, w: 164, h: 164, rot: 0, color: '#38bdf8', interactive: true,
+    gost: 'Микроструктурный и текстурный анализ',
+    method: 'Высокоразрешающий двухметровый радиомикроскоп для сканирования текстуры породы, микротрещин, зернистости и фазовых включений.',
+    gameType: 'texture_match', gameTitle: 'Радиомикроскоп: Определение соответствия текстур'
+  },
+  { id: 'xray_console', roomId: 'xray_lab', name: 'Рабочая станция радиомикроскопа', x: 630, y: 210, w: 120, h: 64, rot: 0, color: '#0284c7', interactive: false },
+  { id: 'table_thin_sections', roomId: 'xray_lab', name: 'Стол шлифов и эталонов текстур', x: 350, y: 420, w: 280, h: 86, rot: 0, color: '#64748b', interactive: false },
+  { id: 'rack_xray', roomId: 'xray_lab', name: 'Архив эталонных шлифов', x: 820, y: 140, w: 42, h: 180, rot: 0, color: '#334155', interactive: false },
+
+  // ==================== 2 ЭТАЖ: СПОРТЗАЛ (sports_hall) ====================
+  { id: 'basket_hoop_left', roomId: 'sports_hall', name: 'Баскетбольный щит (Запад)', x: 84, y: 312, w: 28, h: 76, rot: 0, color: '#f97316', interactive: false },
+  { id: 'basket_hoop_right', roomId: 'sports_hall', name: 'Баскетбольный щит (Восток)', x: 1008, y: 312, w: 28, h: 76, rot: 0, color: '#f97316', interactive: false },
+  { id: 'bench_team_blue', roomId: 'sports_hall', name: 'Скамья команды «Геотехника»', x: 340, y: 58, w: 150, h: 28, rot: 0, color: '#0284c7', interactive: false },
+  { id: 'bench_team_orange', roomId: 'sports_hall', name: 'Скамья команды «Аналитика»', x: 630, y: 58, w: 150, h: 28, rot: 0, color: '#ea580c', interactive: false }
 ];

@@ -29,6 +29,7 @@ export function renderMiniGame(container, eq, onClose) {
     <div id="mgHint" class="modal-body" style="margin-bottom:8px;"></div>
     <div class="game-box" style="padding:10px;">
       <canvas id="mgCanvas" width="440" height="230" style="width:100%;height:auto;border-radius:8px;background:#0f172a;display:block;border:1px solid #334155;"></canvas>
+      <div id="mgOptions" style="display:none;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:8px;"></div>
       <div id="mgStatus" style="margin-top:8px;font-family:monospace;font-size:12px;color:#7dd3fc;display:flex;justify-content:space-between;"></div>
       <div id="mgResult" style="margin-top:6px;font-size:13px;font-weight:700;min-height:20px;"></div>
     </div>
@@ -46,6 +47,7 @@ export function renderMiniGame(container, eq, onClose) {
   const canvas = container.querySelector('#mgCanvas');
   const ctx = canvas.getContext('2d');
   const hintEl = container.querySelector('#mgHint');
+  const optionsEl = container.querySelector('#mgOptions');
   const statusEl = container.querySelector('#mgStatus');
   const resEl = container.querySelector('#mgResult');
   const btnPrimary = container.querySelector('#mgPrimary');
@@ -96,8 +98,189 @@ export function renderMiniGame(container, eq, onClose) {
     ctx.restore();
   }
 
+  // ==================== 0. TEXTURE MATCHING (2M RADIO MICROSCOPE) ====================
+  function drawMicroTexturePattern(targetCtx, kind, x, y, w, h) {
+    targetCtx.save();
+    targetCtx.fillStyle = '#0b1324';
+    targetCtx.fillRect(x, y, w, h);
+    targetCtx.beginPath();
+    targetCtx.rect(x, y, w, h);
+    targetCtx.clip();
+
+    if (kind === 'layered') {
+      // Слоистая текстура (алевролит / сланец)
+      for (let row = 0; row < h; row += 11) {
+        targetCtx.fillStyle = row % 22 === 0 ? '#38bdf8' : '#0284c7';
+        targetCtx.globalAlpha = 0.55;
+        targetCtx.fillRect(x, y + row, w, 5);
+      }
+      targetCtx.globalAlpha = 0.85;
+      targetCtx.strokeStyle = '#bae6fd';
+      targetCtx.lineWidth = 1.4;
+      for (let row = 6; row < h; row += 16) {
+        targetCtx.beginPath();
+        targetCtx.moveTo(x, y + row);
+        targetCtx.bezierCurveTo(x + w * 0.35, y + row - 4, x + w * 0.65, y + row + 4, x + w, y + row);
+        targetCtx.stroke();
+      }
+    } else if (kind === 'granular') {
+      // Зернисто-кристаллическая структура (габбро / гранитоид)
+      const cols = ['#38bdf8', '#f59e0b', '#a855f7', '#cbd5e1'];
+      for (let i = 0; i < 38; i++) {
+        const gx = x + ((i * 37) % Math.max(12, w - 10)) + 5;
+        const gy = y + ((i * 53) % Math.max(12, h - 10)) + 5;
+        targetCtx.fillStyle = cols[i % cols.length];
+        targetCtx.globalAlpha = 0.72;
+        targetCtx.beginPath();
+        targetCtx.arc(gx, gy, 4 + (i % 4), 0, Math.PI * 2);
+        targetCtx.fill();
+      }
+    } else if (kind === 'fractured') {
+      // Микротрещиноватая зона (катаклазит / брекчия)
+      targetCtx.strokeStyle = '#f87171';
+      targetCtx.lineWidth = 2;
+      targetCtx.beginPath();
+      targetCtx.moveTo(x + 8, y + 6);
+      targetCtx.lineTo(x + w * 0.45, y + h * 0.48);
+      targetCtx.lineTo(x + w - 10, y + h - 8);
+      targetCtx.moveTo(x + w * 0.45, y + h * 0.48);
+      targetCtx.lineTo(x + w * 0.22, y + h - 10);
+      targetCtx.moveTo(x + w * 0.58, y + 10);
+      targetCtx.lineTo(x + w * 0.45, y + h * 0.48);
+      targetCtx.stroke();
+    } else {
+      // Пористо-кавернозная текстура
+      targetCtx.fillStyle = '#22c55e';
+      for (let i = 0; i < 16; i++) {
+        const px = x + ((i * 47) % Math.max(14, w - 16)) + 8;
+        const py = y + ((i * 29) % Math.max(14, h - 16)) + 8;
+        targetCtx.globalAlpha = 0.65;
+        targetCtx.beginPath();
+        targetCtx.ellipse(px, py, 6 + (i % 4), 4 + (i % 3), 0.3, 0, Math.PI * 2);
+        targetCtx.fill();
+      }
+    }
+
+    targetCtx.restore();
+  }
+
+  function startTextureMatch() {
+    const catalog = [
+      { id: 'layered', title: 'Слоистая (Алевролит)', code: 'TEX-01' },
+      { id: 'granular', title: 'Кристаллическая (Габбро)', code: 'TEX-02' },
+      { id: 'fractured', title: 'Микротрещиноватая', code: 'TEX-03' },
+      { id: 'porous', title: 'Пористо-кавернозная', code: 'TEX-04' }
+    ];
+    let round = 1;
+    let score = 0;
+    const totalRounds = 3;
+    let currentTarget = catalog[0];
+    let locked = false;
+
+    btnPrimary.style.display = 'none';
+    btnSecondary.style.display = 'none';
+    btnRestart.style.display = 'none';
+    optionsEl.style.display = 'grid';
+    resEl.textContent = '';
+
+    const setupRound = () => {
+      locked = false;
+      const shuffled = [...catalog].sort(() => Math.random() - 0.5);
+      currentTarget = shuffled[0];
+      const choices = shuffled.slice(0, 3).sort(() => Math.random() - 0.5);
+
+      hintEl.textContent = `Раунд ${round}/${totalRounds}: Определите эталонную микротекстуру, полученную со сканера радиомикроскопа (×400).`;
+      statusEl.innerHTML = `<span>Увеличение: ×400 (Радиоскан)</span><span>Верно: ${score} / ${totalRounds}</span>`;
+
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      ctx.fillStyle = '#0f172a';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      // Left: microscope specimen view
+      ctx.strokeStyle = '#38bdf8';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(24, 24, 188, 182);
+      drawMicroTexturePattern(ctx, currentTarget.id, 26, 26, 184, 178);
+
+      // Crosshair reticle
+      ctx.strokeStyle = 'rgba(248, 250, 252, 0.45)';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(120, 26); ctx.lineTo(120, 204);
+      ctx.moveTo(26, 115); ctx.lineTo(210, 115);
+      ctx.stroke();
+
+      // Right: diagnostic telemetry panel
+      ctx.fillStyle = '#e2e8f0';
+      ctx.font = 'bold 12px monospace';
+      ctx.fillText('СКАН ОБРАЗЦА #RM-' + (100 + round), 232, 44);
+      ctx.font = '11px monospace';
+      ctx.fillStyle = '#94a3b8';
+      ctx.fillText('Датчик: Радиоволновой 2.0м', 232, 68);
+      ctx.fillText('Разрешение: 0.8 мкм/пикс', 232, 88);
+      ctx.fillText('Задача: Выберите совпадающую', 232, 118);
+      ctx.fillText('текстуру из эталонной базы', 232, 134);
+      ctx.fillText('ниже экрана сканера.', 232, 150);
+
+      optionsEl.innerHTML = choices
+        .map(
+          (ch) => `
+          <button type="button" data-tex="${ch.id}" style="background:#1e293b;color:#f8fafc;border:1px solid #38bdf8;border-radius:8px;padding:6px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:4px;">
+            <canvas width="110" height="54" data-preview="${ch.id}" style="border-radius:4px;border:1px solid #334155;"></canvas>
+            <span style="font-size:11px;font-weight:700;">${ch.title}</span>
+          </button>`
+        )
+        .join('');
+
+      optionsEl.querySelectorAll('canvas[data-preview]').forEach((pv) => {
+        const pCtx = pv.getContext('2d');
+        drawMicroTexturePattern(pCtx, pv.dataset.preview, 0, 0, pv.width, pv.height);
+      });
+
+      optionsEl.querySelectorAll('button[data-tex]').forEach((btn) => {
+        const pick = () => {
+          if (locked) return;
+          locked = true;
+          const picked = btn.dataset.tex;
+          if (picked === currentTarget.id) {
+            score++;
+            btn.style.borderColor = '#22c55e';
+            btn.style.background = '#14532d';
+            resEl.style.color = '#22c55e';
+            resEl.textContent = `✔ Точное совпадение: ${currentTarget.title} (${currentTarget.code})`;
+          } else {
+            btn.style.borderColor = '#ef4444';
+            btn.style.background = '#7f1d1d';
+            resEl.style.color = '#f59e0b';
+            resEl.textContent = `✖ Неверно. На снимке: ${currentTarget.title}`;
+          }
+
+          setTimeout(() => {
+            if (round < totalRounds) {
+              round++;
+              setupRound();
+            } else {
+              optionsEl.style.display = 'none';
+              resEl.style.color = score >= 2 ? '#22c55e' : '#f59e0b';
+              resEl.textContent = `✔ Диагностика завершена! Верно определено текстур: ${score} из ${totalRounds}.`;
+              btnRestart.style.display = 'inline-block';
+            }
+          }, 950);
+        };
+        btn.onclick = pick;
+      });
+    };
+
+    setupRound();
+    btnRestart.onclick = () => {
+      stopLoop();
+      startTextureMatch();
+    };
+  }
+
   // ==================== 1. UNIAXIAL COMPRESSION / DEFORMATION ====================
   function startCompression() {
+    optionsEl.style.display = 'none';
     const isDeform = eq.id === 'press_deform';
     hintEl.textContent = isDeform
       ? 'Удерживайте подачу, поддерживая скорость нагружения в зелёной зоне ГОСТ 28985-91 для снятия E и ν.'
@@ -214,6 +397,7 @@ export function renderMiniGame(container, eq, onClose) {
 
   // ==================== 2. TRIAXIAL TXT ====================
   function startTriaxial() {
+    optionsEl.style.display = 'none';
     hintEl.textContent = 'Этап 1: Накачайте давление обжима σ3 ≈ 5.0 МПа от маслостанции. Этап 2: Доведите осевое σ1 до разрушения.';
     let stage = 1;
     let sigma3 = 0;
@@ -223,6 +407,7 @@ export function renderMiniGame(container, eq, onClose) {
     let holding = false;
 
     btnPrimary.textContent = 'УДЕРЖИВАТЬ: ОБЖИМ В КАМЕРЕ (σ3)';
+    btnPrimary.style.display = 'inline-block';
     btnSecondary.textContent = 'ЗАФИКСИРОВАТЬ σ3 → К ОСЕВОМУ';
     btnSecondary.style.display = 'inline-block';
     btnRestart.style.display = 'none';
@@ -310,6 +495,7 @@ export function renderMiniGame(container, eq, onClose) {
 
   // ==================== 3. SHEAR RIG ====================
   function startShear() {
+    optionsEl.style.display = 'none';
     hintEl.textContent = 'Этап 1: Задайте нормальное прижатие σn ≈ 2.00 МПа. Этап 2: Удерживайте подачу сдвига до пикового среза.';
     let stage = 1;
     let sigmaN = 0;
@@ -319,6 +505,7 @@ export function renderMiniGame(container, eq, onClose) {
     let holding = false;
 
     btnPrimary.textContent = 'УДЕРЖИВАТЬ: ПРИЖАТИЕ (σn)';
+    btnPrimary.style.display = 'inline-block';
     btnSecondary.textContent = 'ЗАФИКСИРОВАТЬ σn → К СДВИГУ';
     btnSecondary.style.display = 'inline-block';
     btnRestart.style.display = 'none';
@@ -407,6 +594,7 @@ export function renderMiniGame(container, eq, onClose) {
 
   // ==================== 4. ULTRASONIC Vp / Vs ====================
   function startUltrasonic() {
+    optionsEl.style.display = 'none';
     hintEl.textContent = 'Нажмите «ЗАФИКСИРОВАТЬ ВСТУПЛЕНИЕ», когда курсор осциллографа совпадёт с пиком первой волны (зелёная метка).';
     let cursor = 0;
     let dir = 1;
@@ -414,6 +602,7 @@ export function renderMiniGame(container, eq, onClose) {
     let running = true;
 
     btnPrimary.textContent = 'ЗАФИКСИРОВАТЬ ВСТУПЛЕНИЕ ВОЛНЫ';
+    btnPrimary.style.display = 'inline-block';
     btnSecondary.style.display = 'none';
     btnRestart.style.display = 'none';
     resEl.textContent = '';
@@ -486,6 +675,7 @@ export function renderMiniGame(container, eq, onClose) {
 
   // ==================== 5. BRAZILIAN TENSILE / INDENTER ====================
   function startIndenter() {
+    optionsEl.style.display = 'none';
     hintEl.textContent = 'Удерживайте подачу китайского пресса до диаметрального раскола диска по образующей (ГОСТ 21153.3-85).';
     let force = 0;
     const peakForce = Number((16.5 + Math.random() * 4.5).toFixed(1));
@@ -493,6 +683,7 @@ export function renderMiniGame(container, eq, onClose) {
     let done = false;
 
     btnPrimary.textContent = 'УДЕРЖИВАТЬ: РАСТЯЖЕНИЕ (РАСКОЛ)';
+    btnPrimary.style.display = 'inline-block';
     btnSecondary.style.display = 'none';
     btnRestart.style.display = 'none';
     resEl.textContent = '';
@@ -560,6 +751,7 @@ export function renderMiniGame(container, eq, onClose) {
 
   // ==================== 6. PREP STATIONS ====================
   function startPrep() {
+    optionsEl.style.display = 'none';
     const id = eq.id || '';
     const isSaw = id.includes('saw');
     const isGrinder = id.includes('grinder');
@@ -597,6 +789,7 @@ export function renderMiniGame(container, eq, onClose) {
               ? 'УДЕРЖИВАТЬ: ЗАМЕС СМЕСИ'
               : 'УДЕРЖИВАТЬ: ВЫПОЛНИТЬ РЕЖИМ';
 
+    btnPrimary.style.display = 'inline-block';
     btnSecondary.style.display = 'none';
     btnRestart.style.display = 'none';
     resEl.textContent = '';
@@ -712,6 +905,9 @@ export function renderMiniGame(container, eq, onClose) {
   }
 
   switch (eq.gameType) {
+    case 'texture_match':
+      startTextureMatch();
+      break;
     case 'triaxial':
       startTriaxial();
       break;

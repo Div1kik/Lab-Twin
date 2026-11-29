@@ -721,7 +721,7 @@ document.getElementById('btnFloors').addEventListener('click', () => {
       <div>
         <div style="font-weight:700;font-size:14px;">${f.name} — ${f.department}</div>
         <div style="font-size:12px;color:#94a3b8;margin-top:2px;">
-          ${f.unlocked ? 'Доступно в пилоте (3 интерактивные зоны)' : 'Запланировано на следующий этап'}
+          ${f.unlocked ? 'Доступно (интерактивные залы и сотрудники)' : 'Запланировано на следующий этап'}
         </div>
       </div>
       <span style="font-size:12px;color:${f.unlocked ? '#22c55e' : '#94a3b8'};">
@@ -1176,8 +1176,73 @@ function updateDoorsForStaff(room, staffList) {
   }
 }
 
+let bballTick = 0;
+function updateBasketballMatch(room, staffList) {
+  if (!room || !room.isBasketballCourt) return;
+  const players = staffList.filter((n) => n.roomId === 'sports_hall' && (n.team === 'blue' || n.team === 'orange'));
+  if (players.length < 10) return;
+
+  if (!room._score) room._score = { blue: 12, orange: 10 };
+  if (!room._ball) room._ball = { x: 560, y: 345, z: 0 };
+
+  bballTick++;
+  const cycleLen = 240; // 4 seconds per possession
+  const possIdx = Math.floor(bballTick / cycleLen);
+  const phase = (bballTick % cycleLen) / cycleLen;
+  const attackingBlue = possIdx % 2 === 0;
+  const attackDir = attackingBlue ? 1 : -1;
+
+  const teamPlayers = players.filter((p) => (attackingBlue ? p.team === 'blue' : p.team === 'orange'));
+  const handler = teamPlayers[possIdx % teamPlayers.length];
+
+  for (const p of players) {
+    const isAtt = (attackingBlue && p.team === 'blue') || (!attackingBlue && p.team === 'orange');
+    const shiftX = isAtt ? attackDir * 145 : attackDir * 95;
+    const waveX = Math.sin(bballTick * 0.045 + p.homeY * 0.03) * 38;
+    const waveY = Math.cos(bballTick * 0.055 + p.homeX * 0.02) * 34;
+
+    let tx = Math.max(130, Math.min(990, p.homeX + shiftX + waveX));
+    let ty = Math.max(115, Math.min(595, p.homeY + waveY));
+
+    if (p === handler) {
+      tx = attackingBlue ? 885 + Math.sin(bballTick * 0.06) * 28 : 235 + Math.sin(bballTick * 0.06) * 28;
+      ty = 345 + Math.cos(bballTick * 0.05) * 65;
+    }
+
+    const dx = tx - p.x;
+    const dy = ty - p.y;
+    const dist = Math.hypot(dx, dy);
+    if (dist > 1.5) {
+      p.x += (dx / dist) * 2.15;
+      p.y += (dy / dist) * 2.15;
+      p._walking = true;
+      p._phase = (p._phase || 0) + 0.24;
+    }
+    p._working = p === handler;
+  }
+
+  // Ball movement: dribble -> pass -> shot at rim
+  const hoopX = attackingBlue ? 1012 : 108;
+  const hoopY = 345;
+  if (phase < 0.78) {
+    room._ball.x = handler.x + attackDir * 10;
+    room._ball.y = handler.y - 4;
+    room._ball.z = Math.abs(Math.sin(bballTick * 0.28)) * 12;
+  } else {
+    const shotT = (phase - 0.78) / 0.22;
+    room._ball.x = handler.x + (hoopX - handler.x) * shotT;
+    room._ball.y = handler.y + (hoopY - handler.y) * shotT;
+    room._ball.z = Math.sin(shotT * Math.PI) * 56;
+    if (bballTick % cycleLen === cycleLen - 1) {
+      if (attackingBlue) room._score.blue += 2;
+      else room._score.orange += 2;
+    }
+  }
+}
 function loop() {
+  updateBasketballMatch(ROOMS[currentRoomId], npcState);
   for (const npc of npcState) {
+    if (npc.roomId === 'sports_hall') continue;
     const npcRoom = ROOMS[npc.roomId];
     if (!editMode || dragAction !== 'npc_move' || selectedStaff !== npc) {
       nudgeOutOfObstacle(npc, npcRoom);
