@@ -447,12 +447,14 @@ export class LabRenderer {
       if (room.id === 'sample_prep' && Math.abs(w.y1 - w.y2) < 14 && my <= 362) {
         depthKey -= 45;
       }
+      if (typeof w.depthBias === 'number') depthKey += w.depthBias;
       drawables.push({ kind: 'wall', depthKey, data: { ...w, _idx: idx } });
     });
     for (const eq of equipmentList) {
       const mx = eq.x + eq.w * 0.5;
       const my = eq.y + eq.h * 0.5;
-      const depthKey = isLeftCorner ? (my - mx) : (mx + my);
+      let depthKey = isLeftCorner ? (my - mx) : (mx + my);
+      if (typeof eq.depthBias === 'number') depthKey += eq.depthBias;
       drawables.push({ kind: 'eq', depthKey, data: eq });
     }
     for (const npc of staffList) {
@@ -467,8 +469,8 @@ export class LabRenderer {
         const w = item.data;
         const wx = Math.min(w.x1, w.x2);
         const wy = Math.min(w.y1, w.y2);
-        const ww = Math.max(w.thickness || 7, Math.abs(w.x2 - w.x1));
-        const wh = Math.max(w.thickness || 7, Math.abs(w.y2 - w.y1));
+        const ww = (Math.abs(w.x2 - w.x1) >= Math.abs(w.y2 - w.y1)) ? Math.max(12, Math.abs(w.x2 - w.x1)) : (w.thickness || 7);
+        const wh = (Math.abs(w.y2 - w.y1) > Math.abs(w.x2 - w.x1)) ? Math.max(12, Math.abs(w.y2 - w.y1)) : (w.thickness || 7);
         const isBehindRacks = Boolean(w.behindRacks) || (room.id === 'sample_prep' && wy >= 640);
         if (isBehindRacks) {
           this._drawIsoPrism(ctx, room, wx, wy, ww, wh, 0, 26, 'rgba(226, 232, 240, 0.25)', 'rgba(148, 163, 184, 0.2)', 'rgba(100, 116, 139, 0.2)', 'rgba(203, 213, 225, 0.35)', 0.22);

@@ -32,6 +32,10 @@ editorBar.innerHTML = `
   <button id="edModeDoor" style="display:none;background:#1e293b;color:#e2e8f0;border:1px solid #475569;border-radius:6px;padding:5px 8px;cursor:pointer;">Двери/Роллеты</button>
   <button id="edAddStaff" style="display:none;background:#0f766e;color:#fff;border:none;border-radius:6px;padding:5px 8px;cursor:pointer;">+ Сотрудник</button>
   <button id="edAddWall" style="display:none;background:#0369a1;color:#fff;border:none;border-radius:6px;padding:5px 8px;cursor:pointer;">+ Стена</button>
+  <button id="edWallThickMinus" style="display:none;background:#334155;color:#fff;border:1px solid #475569;border-radius:6px;padding:5px 8px;cursor:pointer;">Ширина -</button>
+  <button id="edWallThickPlus" style="display:none;background:#334155;color:#fff;border:1px solid #475569;border-radius:6px;padding:5px 8px;cursor:pointer;">Ширина +</button>
+  <button id="edPlanBack" style="display:none;background:#334155;color:#fff;border:1px solid #475569;border-radius:6px;padding:5px 8px;cursor:pointer;">⬇ На задний план</button>
+  <button id="edPlanFront" style="display:none;background:#334155;color:#fff;border:1px solid #475569;border-radius:6px;padding:5px 8px;cursor:pointer;">⬆ На передний план</button>
   <button id="edAddDoor" style="display:none;background:#0369a1;color:#fff;border:none;border-radius:6px;padding:5px 8px;cursor:pointer;">+ Дверь</button>
   <button id="edAddRoller" style="display:none;background:#0369a1;color:#fff;border:none;border-radius:6px;padding:5px 8px;cursor:pointer;">+ Роллета</button>
   <button id="edRotateDoor" style="display:none;background:#334155;color:#fff;border:1px solid #475569;border-radius:6px;padding:5px 8px;cursor:pointer;">↻ Развернуть дверь/рол.</button>
@@ -48,6 +52,10 @@ const edModeWall = editorBar.querySelector('#edModeWall');
 const edModeDoor = editorBar.querySelector('#edModeDoor');
 const edAddStaff = editorBar.querySelector('#edAddStaff');
 const edAddWall = editorBar.querySelector('#edAddWall');
+const edWallThickMinus = editorBar.querySelector('#edWallThickMinus');
+const edWallThickPlus = editorBar.querySelector('#edWallThickPlus');
+const edPlanBack = editorBar.querySelector('#edPlanBack');
+const edPlanFront = editorBar.querySelector('#edPlanFront');
 const edAddDoor = editorBar.querySelector('#edAddDoor');
 const edAddRoller = editorBar.querySelector('#edAddRoller');
 const edRotateDoor = editorBar.querySelector('#edRotateDoor');
@@ -79,15 +87,19 @@ function openStaffEditorModal(npc) {
     )
     .join('');
 
+  const wpText = (npc.waypoints || [])
+    .map((w) => `${w.roomId}:${Math.round(w.x)},${Math.round(w.y)}`)
+    .join(' | ');
+
   openModal(`
     <div class="modal-header">
       <div>
-        <div class="modal-title">Редактор сотрудника (аватар и спецодежда)</div>
-        <div class="modal-tag">Режим редактирования • Заготовка под профиль сотрудника</div>
+        <div class="modal-title">Редактор сотрудника и маршрута</div>
+        <div class="modal-tag">Режим редактирования • Профиль, спецодежда и точки пути</div>
       </div>
       <button id="mClose">✕</button>
     </div>
-    <div class="modal-body" style="display:flex;flex-direction:column;gap:10px;">
+    <div class="modal-body" style="display:flex;flex-direction:column;gap:9px;">
       <label style="display:flex;flex-direction:column;gap:4px;font-size:12px;">
         <span>Имя сотрудника</span>
         <input id="stName" type="text" value="${npc.name}" style="background:#0f172a;color:#f8fafc;border:1px solid #475569;border-radius:6px;padding:6px 8px;" />
@@ -100,6 +112,14 @@ function openStaffEditorModal(npc) {
         <span>Текущая задача</span>
         <input id="stStatus" type="text" value="${npc.status || ''}" style="background:#0f172a;color:#f8fafc;border:1px solid #475569;border-radius:6px;padding:6px 8px;" />
       </label>
+      <label style="display:flex;flex-direction:column;gap:4px;font-size:12px;">
+        <span>Точки маршрута (формат: зал:x,y | зал:x,y)</span>
+        <input id="stWaypoints" type="text" value="${wpText}" style="background:#0f172a;color:#7dd3fc;border:1px solid #475569;border-radius:6px;padding:6px 8px;font-family:monospace;font-size:11px;" />
+      </label>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;">
+        <button type="button" id="stAddCurWp" style="background:#1e293b;color:#38bdf8;border:1px solid #38bdf8;border-radius:6px;padding:4px 8px;font-size:11px;cursor:pointer;">+ Добавить текущую точку</button>
+        <button type="button" id="stSawRoute" style="background:#1e293b;color:#22c55e;border:1px solid #22c55e;border-radius:6px;padding:4px 8px;font-size:11px;cursor:pointer;">Маршрут к пилам (sample_prep)</button>
+      </div>
       <div style="display:flex;gap:6px;flex-wrap:wrap;">${presetHtml}</div>
       <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;font-size:12px;">
         <label style="display:flex;flex-direction:column;gap:4px;">
@@ -124,6 +144,19 @@ function openStaffEditorModal(npc) {
 
   modalContent.querySelector('#mClose').onclick = closeModal;
   modalContent.querySelector('#mCancel').onclick = closeModal;
+
+  const wpInput = modalContent.querySelector('#stWaypoints');
+  modalContent.querySelector('#stAddCurWp').onclick = () => {
+    const addPt = `${npc.roomId || currentRoomId}:${Math.round(npc.x)},${Math.round(npc.y)}`;
+    wpInput.value = wpInput.value.trim() ? `${wpInput.value.trim()} | ${addPt}` : addPt;
+  };
+  modalContent.querySelector('#stSawRoute').onclick = () => {
+    npc.roomId = 'sample_prep';
+    npc.x = 485;
+    npc.y = 485;
+    wpInput.value = 'sample_prep:485,485 | sample_prep:540,485 | sample_prep:675,485';
+  };
+
   modalContent.querySelectorAll('[data-preset]').forEach((btn) => {
     btn.onclick = () => {
       const p = presets[Number(btn.dataset.preset)];
@@ -132,6 +165,7 @@ function openStaffEditorModal(npc) {
       modalContent.querySelector('#stPants').value = p.pants;
     };
   });
+
   modalContent.querySelector('#mSaveStaff').onclick = () => {
     const newName = modalContent.querySelector('#stName').value.trim();
     if (newName) npc.name = newName;
@@ -141,6 +175,29 @@ function openStaffEditorModal(npc) {
     av.pants = modalContent.querySelector('#stPants').value;
     av.hair = modalContent.querySelector('#stHair').value;
     npc.color = av.shirt;
+
+    const parsed = wpInput.value
+      .split('|')
+      .map((part) => part.trim())
+      .filter(Boolean)
+      .map((part) => {
+        const [rPart, xyPart] = part.includes(':') ? part.split(':') : [npc.roomId || currentRoomId, part];
+        const [xs, ys] = (xyPart || '').split(',');
+        const px = Number(xs);
+        const py = Number(ys);
+        if (!Number.isFinite(px) || !Number.isFinite(py)) return null;
+        return { roomId: (rPart || currentRoomId).trim(), x: px, y: py };
+      })
+      .filter(Boolean);
+
+    if (parsed.length > 0) {
+      npc.waypoints = parsed;
+      npc.wpIndex = 0;
+      if (pathBlockedByWall(npc.x, npc.y, npc.x, npc.y, ROOMS[npc.roomId])) {
+        npc.x = parsed[0].x;
+        npc.y = parsed[0].y;
+      }
+    }
     closeModal();
   };
 }
@@ -150,7 +207,7 @@ edAddStaff.onclick = () => {
   if (!room) return;
   const idx = npcState.length + 1;
   const startX = Math.min((room.width || 800) - 80, 260 + ((idx * 48) % 420));
-  const startY = 460;
+  const startY = 485;
   const newNpc = {
     id: `emp_custom_${Date.now()}`,
     name: `Сотрудник ${idx}`,
@@ -163,7 +220,7 @@ edAddStaff.onclick = () => {
     y: startY,
     waypoints: [
       { roomId: currentRoomId, x: startX, y: startY },
-      { roomId: currentRoomId, x: Math.min((room.width || 800) - 100, startX + 120), y: startY + 35 }
+      { roomId: currentRoomId, x: Math.min((room.width || 800) - 100, startX + 120), y: startY + 25 }
     ],
     wpIndex: 0,
     waitTimer: 20
@@ -188,6 +245,10 @@ function setEditorTool(tool) {
 
   edAddStaff.style.display = editMode ? 'inline-block' : 'none';
   edAddWall.style.display = editMode && tool === 'wall' ? 'inline-block' : 'none';
+  edWallThickMinus.style.display = editMode && tool === 'wall' ? 'inline-block' : 'none';
+  edWallThickPlus.style.display = editMode && tool === 'wall' ? 'inline-block' : 'none';
+  edPlanBack.style.display = editMode && (tool === 'wall' || tool === 'eq') ? 'inline-block' : 'none';
+  edPlanFront.style.display = editMode && (tool === 'wall' || tool === 'eq') ? 'inline-block' : 'none';
   edAddDoor.style.display = editMode && tool === 'door' ? 'inline-block' : 'none';
   edAddRoller.style.display = editMode && tool === 'door' ? 'inline-block' : 'none';
   edRotateDoor.style.display = editMode && tool === 'door' ? 'inline-block' : 'none';
@@ -224,9 +285,47 @@ edAddWall.onclick = () => {
   const room = ROOMS[currentRoomId];
   if (!room) return;
   room.walls = room.walls || [];
-  room.walls.push({ x1: 320, y1: 360, x2: 520, y2: 360, thickness: 7 });
+  room.walls.push({ x1: 320, y1: 360, x2: 520, y2: 360, thickness: 7, depthBias: 0 });
   selectedWallIdx = room.walls.length - 1;
   syncRendererEditorState();
+  updateEdInfo();
+};
+
+edWallThickMinus.onclick = () => {
+  const room = ROOMS[currentRoomId];
+  const w = room && room.walls && room.walls[selectedWallIdx];
+  if (!w) return;
+  w.thickness = Math.max(3, (w.thickness || 7) - 2);
+  updateEdInfo();
+};
+
+edWallThickPlus.onclick = () => {
+  const room = ROOMS[currentRoomId];
+  const w = room && room.walls && room.walls[selectedWallIdx];
+  if (!w) return;
+  w.thickness = Math.min(36, (w.thickness || 7) + 2);
+  updateEdInfo();
+};
+
+edPlanBack.onclick = () => {
+  const room = ROOMS[currentRoomId];
+  if (edTool === 'wall' && room && room.walls && room.walls[selectedWallIdx]) {
+    const w = room.walls[selectedWallIdx];
+    w.depthBias = (w.depthBias || 0) - 25;
+  } else if (edTool === 'eq' && selectedEq) {
+    selectedEq.depthBias = (selectedEq.depthBias || 0) - 25;
+  }
+  updateEdInfo();
+};
+
+edPlanFront.onclick = () => {
+  const room = ROOMS[currentRoomId];
+  if (edTool === 'wall' && room && room.walls && room.walls[selectedWallIdx]) {
+    const w = room.walls[selectedWallIdx];
+    w.depthBias = (w.depthBias || 0) + 25;
+  } else if (edTool === 'eq' && selectedEq) {
+    selectedEq.depthBias = (selectedEq.depthBias || 0) + 25;
+  }
   updateEdInfo();
 };
 
@@ -304,8 +403,8 @@ function updateEdInfo() {
     const room = ROOMS[currentRoomId];
     const w = room && room.walls && room.walls[selectedWallIdx];
     edInfo.textContent = w
-      ? `Стена #${selectedWallIdx}: (${w.x1},${w.y1}) → (${w.x2},${w.y2}) · Тяни концы или центр`
-      : 'Стены: кликни стену, тяни начало/конец или центр, либо нажми + Стена';
+      ? `Стена #${selectedWallIdx}: толщ=${w.thickness || 7}, план=${w.depthBias || 0} (${w.x1},${w.y1})→(${w.x2},${w.y2})`
+      : 'Стены: кликни стену · правь ширину/план или тяни точки';
     return;
   }
   if (edTool === 'door') {
@@ -320,7 +419,7 @@ function updateEdInfo() {
     edInfo.textContent = 'Кликни прибор или сотрудника · Тяни · Угол = размер';
     return;
   }
-  edInfo.textContent = `${selectedEq.name}: x=${selectedEq.x}, y=${selectedEq.y}, w=${selectedEq.w}, h=${selectedEq.h}, rot=${selectedEq.rot || 0}°`;
+  edInfo.textContent = `${selectedEq.name}: x=${selectedEq.x}, y=${selectedEq.y}, w=${selectedEq.w}, h=${selectedEq.h}, план=${selectedEq.depthBias || 0}`;
 }
 
 edRotate.onclick = rotateSelected;
@@ -328,7 +427,7 @@ edRotate.onclick = rotateSelected;
 edExport.onclick = () => {
   const room = ROOMS[currentRoomId] || {};
   const eqLines = EQUIPMENT.filter((e) => e.roomId === currentRoomId).map(
-    (e) => `  { id: '${e.id}', name: '${e.name}', x: ${e.x}, y: ${e.y}, w: ${e.w}, h: ${e.h}, rot: ${e.rot || 0} },`
+    (e) => `  { id: '${e.id}', name: '${e.name}', x: ${e.x}, y: ${e.y}, w: ${e.w}, h: ${e.h}, rot: ${e.rot || 0}${e.depthBias ? `, depthBias: ${e.depthBias}` : ''} },`
   );
   const wallsJson = JSON.stringify(room.walls || [], null, 2);
   const doorsJson = JSON.stringify(room.doors || [], null, 2);
@@ -749,6 +848,7 @@ function loop() {
     }
     npc._working = false;
     const target = npc.waypoints[npc.wpIndex];
+    if (!target) continue;
     if (npc.roomId !== target.roomId) {
       npc.roomId = target.roomId;
       npc.x = target.x;
@@ -779,7 +879,7 @@ function loop() {
       } else if (!pathBlockedByWall(npc.x, npc.y, npc.x, nextY, npcRoom)) {
         npc.y = nextY;
       } else {
-        npc.waitTimer = 90;
+        npc.waitTimer = 45;
         npc.wpIndex = (npc.wpIndex + 1) % npc.waypoints.length;
       }
     }
