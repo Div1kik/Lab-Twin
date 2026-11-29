@@ -65,7 +65,7 @@ export const ROOMS = {
       {
         targetRoomId: 'xray_lab',
         label: '1 этаж • Кабинет радиомикроскопии',
-        hint: 'Подняться по лестнице на 1 этаж к радиомикроскопу'
+        hint: 'Подняться на 1 этаж к двухметровому радиомикроскопу'
       }
     ]
   },
@@ -141,8 +141,8 @@ export const ROOMS = {
   xray_lab: {
     id: 'xray_lab',
     floorId: 'floor_1',
-    name: 'Кабинет радиомикроскопии и текстурного анализа',
-    subtitle: '1 этаж • Высокоразрешающий радиомикроскоп (2 м) и диагностика микроструктуры пород',
+    name: 'Кабинет радиомикроскопии',
+    subtitle: '1 этаж • Двухметровый радиомикроскоп и сопоставление микротекстур',
     width: 960,
     height: 680,
     isoCorner: 'bottom_right',
@@ -151,17 +151,6 @@ export const ROOMS = {
       { x1: 28, y1: 36, x2: 960, y2: 36, thickness: 7 },
       { x1: 28, y1: 36, x2: 28, y2: 656, thickness: 7 }
     ],
-    doors: [
-      { x: 120, y: 36, w: 54, h: 8, color: '#94a3b8' }
-    ],
-    stairs: {
-      x: 42,
-      y: 502,
-      w: 132,
-      h: 146,
-      verticalSteps: true,
-      label: 'Лестница\n(Подвал / 2 этаж)'
-    },
     exits: [
       {
         targetRoomId: 'press_hall',
@@ -180,20 +169,17 @@ export const ROOMS = {
     id: 'sports_hall',
     floorId: 'floor_2',
     name: 'Спортивный зал (Баскетбол 5×5)',
-    subtitle: '2 этаж • Товарищеский матч нон-стоп между командами лаборатории',
+    subtitle: '2 этаж • Матч 5×5 нон-стоп (Синие против Оранжевых)',
     width: 1120,
     height: 680,
     isBasketballCourt: true,
     zones: [],
-    walls: [
-      { x1: 28, y1: 36, x2: 1120, y2: 36, thickness: 7 },
-      { x1: 28, y1: 656, x2: 1120, y2: 656, thickness: 7, behindRacks: true }
-    ],
+    walls: [],
     exits: [
       {
         targetRoomId: 'xray_lab',
         label: '1 этаж • Кабинет радиомикроскопии',
-        hint: 'Спуститься на 1 этаж в кабинет микроскопии'
+        hint: 'Спуститься на 1 этаж к радиомикроскопу'
       },
       {
         targetRoomId: 'press_hall',
