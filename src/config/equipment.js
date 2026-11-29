@@ -126,7 +126,7 @@ export const EQUIPMENT = [
   { id: 'crusher_2', roomId: 'sample_prep', name: 'Дробилка №2', x: 752, y: 396, w: 28, h: 72, rot: 0, color: '#64748b', interactive: false },
   { id: 'sink_2', roomId: 'sample_prep', name: 'Раковина №2', x: 816, y: 404, w: 48, h: 36, rot: 0, color: '#0284c7', interactive: false },
 
-  { id: 'climate_chamber', roomId: 'sample_prep', name: 'Камера поддержания состояния', x: 940, y: 180, w: 132, h: 80, rot: 0, color: '#0ea5e9', interactive: false },
+  { id: 'climate_chamber', roomId: 'sample_prep', name: 'Камера поддержания состояния', x: 892, y: 216, w: 208, h: 56, rot: 0, color: '#0ea5e9', interactive: false },
   {
     id: 'mix_station', roomId: 'sample_prep', name: 'Стенд замесов (Весы + Мешалка + Миксер)',
     x: 904, y: 556, w: 184, h: 96, rot: 90, color: '#a855f7', interactive: true,
@@ -142,4 +142,5 @@ export const EQUIPMENT = [
   { id: 'rack_c3', roomId: 'sample_prep', name: 'Стеллаж [С]', x: 516, y: 626, w: 76, h: 26, rot: 0, color: '#334155', interactive: false },
   { id: 'rack_c4', roomId: 'sample_prep', name: 'Стеллаж [С]', x: 608, y: 626, w: 76, h: 26, rot: 0, color: '#334155', interactive: false },
   { id: 'mini_drill', roomId: 'sample_prep', name: 'Мини-буровая установка', x: 704, y: 600, w: 52, h: 52, rot: 0, color: '#0284c7', interactive: false }
+];
 ];
