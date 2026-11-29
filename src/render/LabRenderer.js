@@ -363,9 +363,6 @@ export class LabRenderer {
     this._drawIsoPrism(ctx, room, x0, y0 - 8, x1 - x0, 8, 0, wallH, '#64748b', '#334155', '#475569');
     this._drawIsoPrism(ctx, room, x0 - 8, y0 - 8, 8, y1 - y0 + 8, 0, wallH, '#64748b', '#475569', '#334155');
 
-    for (const rd of room.rollerDoors || []) {
-      this._drawIsoPrism(ctx, room, rd.x, rd.y, rd.w, rd.h, 0, 52, '#e2e8f0', '#cbd5e1', '#94a3b8', '#64748b');
-    }
     for (const dr of room.doors || []) {
       this._drawIsoPrism(ctx, room, dr.x, dr.y, dr.w, dr.h, 0, 42, '#cbd5e1', '#94a3b8', '#64748b', '#475569');
       const handle = this.worldToScreen(dr.x + dr.w + 1, dr.y + dr.h * 0.72, room, 20);
@@ -473,16 +470,7 @@ export class LabRenderer {
 
     let labelZ = 40;
 
-    if (id === 'roller_shutter') {
-      this._drawIsoPrism(ctx, room, x, y, w, h, 0, 52, '#e2e8f0', '#cbd5e1', '#94a3b8', '#64748b');
-      for (let ry = y + 8; ry < y + h - 4; ry += 8) {
-        const pA = this.worldToScreen(x + 2, ry, room, 50);
-        const pB = this.worldToScreen(x + w - 2, ry, room, 50);
-        ctx.strokeStyle = '#64748b'; ctx.lineWidth = 1;
-        ctx.beginPath(); ctx.moveTo(pA.x, pA.y); ctx.lineTo(pB.x, pB.y); ctx.stroke();
-      }
-      labelZ = 62;
-    } else if (id === 'saw_3') {
+    if (id === 'saw_3') {
       this._drawIsoPrism(ctx, room, x, y, w, h, 0, 22, '#cbd5e1', '#475569', '#334155');
       this._drawIsoPrism(ctx, room, x + w * 0.5 - 5, y + 6, 10, Math.max(12, h - 12), 22, 30, '#38bdf8', '#16a34a', '#15803d');
       labelZ = 58;
@@ -739,13 +727,10 @@ export class LabRenderer {
     ctx.lineWidth = 5;
     ctx.strokeRect(padX, padTop, floorW, floorH);
 
-    for (const rd of room.rollerDoors || []) {
-      this._drawIsoPrism(ctx, room, rd.x, rd.y, rd.w, rd.h, 0, 52, '#e2e8f0', '#cbd5e1', '#94a3b8', '#64748b');
-    }
     for (const dr of room.doors || []) {
-      ctx.fillStyle = '#78350f';
+      ctx.fillStyle = '#94a3b8';
       ctx.fillRect(dr.x, dr.y, dr.w, dr.h);
-      ctx.strokeStyle = '#f59e0b';
+      ctx.strokeStyle = '#475569';
       ctx.lineWidth = 1.5;
       ctx.strokeRect(dr.x, dr.y, dr.w, dr.h);
     }
