@@ -1334,3 +1334,80 @@ function loop() {
 
 setRoom('press_hall');
 loop();
+// === LABTWIN MOBILE & STAFF TAP PATCH START ===
+function openStaffProfileModal(npc) {
+  if (!npc) return;
+  openModal(`
+    <div class="modal-header">
+      <div>
+        <div class="modal-title">${npc.name}</div>
+        <div class="modal-tag">${npc.role || 'Сотрудник лаборатории'}</div>
+      </div>
+      <button id="mClose">✕</button>
+    </div>
+    <div class="modal-body">
+      <p><strong>Текущая задача:</strong> ${npc.status || 'Работает в зале'}</p>
+      <p style="margin-top:8px;font-size:12px;color:#94a3b8;">
+        Модуль коммуникации портала: в полной версии здесь будет доступен прямой чат с сотрудником и запись на экскурсию в лабораторию.
+      </p>
+    </div>
+    <div class="modal-actions">
+      <button id="mTour">📅 Записаться на экскурсию</button>
+      <button class="primary" id="mChat">💬 Написать в чат</button>
+    </div>
+  `);
+  const closeBtn = modalContent.querySelector('#mClose');
+  if (closeBtn) {
+    closeBtn.onclick = (e) => { e.stopPropagation(); closeModal(); };
+    closeBtn.addEventListener('touchend', (e) => { e.preventDefault(); e.stopPropagation(); closeModal(); }, { passive: false });
+  }
+  const tourBtn = modalContent.querySelector('#mTour');
+  if (tourBtn) tourBtn.onclick = () => alert(`Заявка на экскурсию к сотруднику (${npc.name}) сформирована (демо-режим).`);
+  const chatBtn = modalContent.querySelector('#mChat');
+  if (chatBtn) chatBtn.onclick = () => alert(`Открытие корпоративного чата с ${npc.name} будет подключено при интеграции с порталом.`);
+}
+
+(function attachMobileStaffTap() {
+  if (window.__labTwinMobileStaffTapAttached) return;
+  window.__labTwinMobileStaffTapAttached = true;
+
+  let tStart = null;
+  canvas.addEventListener('touchstart', (e) => {
+    if (!e.touches || e.touches.length !== 1) return;
+    const t = e.touches[0];
+    tStart = { x: t.clientX, y: t.clientY, time: Date.now() };
+  }, { passive: true });
+
+  canvas.addEventListener('touchend', (e) => {
+    const start = tStart;
+    tStart = null;
+    const changed = e.changedTouches && e.changedTouches[0];
+    if (editMode || !start || !changed) return;
+
+    const moved = Math.hypot(changed.clientX - start.x, changed.clientY - start.y);
+    const elapsed = Date.now() - start.time;
+    if (moved > 16 || elapsed > 700) return;
+
+    const rect = canvas.getBoundingClientRect();
+    const sx = ((changed.clientX - rect.left) / rect.width) * canvas.width;
+    const sy = ((changed.clientY - rect.top) / rect.height) * canvas.height;
+    const room = ROOMS[currentRoomId];
+    const wp = renderer.screenToWorld(sx, sy, room);
+    const visibleStaff = npcState.filter((n) => n.roomId === currentRoomId);
+
+    for (const npc of visibleStaff) {
+      const worldHit = Math.hypot(wp.x - npc.x, wp.y - npc.y) <= 42 || Math.hypot(wp.x - npc.x, wp.y - (npc.y - 18)) <= 38;
+      let screenHit = false;
+      if (room && typeof renderer.worldToScreen === 'function') {
+        const sp = renderer.worldToScreen(npc.x, npc.y, room, 16);
+        screenHit = Math.hypot(sx - sp.x, sy - sp.y) <= 36;
+      }
+      if (worldHit || screenHit) {
+        e.preventDefault();
+        openStaffProfileModal(npc);
+        return;
+      }
+    }
+  }, { passive: false });
+})();
+// === LABTWIN MOBILE & STAFF TAP PATCH END ===
