@@ -21,7 +21,10 @@ let edTool = 'eq'; // 'eq' | 'wall' | 'door'
 let selectedEq = null;
 let selectedWallIdx = -1;
 let selectedDoor = null; // { list: 'doors' | 'rollerDoors', index: number }
-let dragAction = null; // 'move' | 'resize' | 'wall_p1' | 'wall_p2' | 'wall_move' | 'door_move'
+let selectedStaff = null;
+let routeDrawingMode = false;
+let dragAction = null; // 'move' | 'resize' | 'wall_p1' | 'wall_p2' | 'wall_move' | 'door_move' | 'npc_move' | 'wp_move'
+let dragWpIndex = -1;
 let dragOffset = { x: 0, y: 0 };
 const SNAP = 4;
 
@@ -29,9 +32,11 @@ const editorBar = document.createElement('div');
 editorBar.style.cssText = 'position:fixed;bottom:52px;left:50%;transform:translateX(-50%);z-index:900;background:rgba(15,23,42,0.96);border:1px solid #38bdf8;border-radius:10px;padding:8px 12px;display:flex;gap:6px;flex-wrap:wrap;align-items:center;max-width:96vw;font-family:sans-serif;font-size:12px;color:#f8fafc;box-shadow:0 8px 24px rgba(0,0,0,0.45);';
 editorBar.innerHTML = `
   <button id="edToggle" style="background:#0284c7;color:#fff;border:none;border-radius:6px;padding:6px 10px;font-weight:700;cursor:pointer;">🛠 Редактор: ВЫКЛ</button>
-  <button id="edModeEq" style="display:none;background:#1e293b;color:#e2e8f0;border:1px solid #475569;border-radius:6px;padding:5px 8px;cursor:pointer;">Приборы</button>
+  <button id="edModeEq" style="display:none;background:#1e293b;color:#e2e8f0;border:1px solid #475569;border-radius:6px;padding:5px 8px;cursor:pointer;">Приборы/Люди</button>
   <button id="edModeWall" style="display:none;background:#1e293b;color:#e2e8f0;border:1px solid #475569;border-radius:6px;padding:5px 8px;cursor:pointer;">Стены</button>
   <button id="edModeDoor" style="display:none;background:#1e293b;color:#e2e8f0;border:1px solid #475569;border-radius:6px;padding:5px 8px;cursor:pointer;">Двери/Роллеты</button>
+  <button id="edRouteBtn" style="display:none;background:#166534;color:#fff;border:1px solid #22c55e;border-radius:6px;padding:5px 8px;cursor:pointer;">📍 Маршрут</button>
+  <button id="edClearRoute" style="display:none;background:#334155;color:#e2e8f0;border:1px solid #475569;border-radius:6px;padding:5px 8px;cursor:pointer;">✕ Сброс точек</button>
   <button id="edAddStaff" style="display:none;background:#0f766e;color:#fff;border:none;border-radius:6px;padding:5px 8px;cursor:pointer;">+ Сотрудник</button>
   <button id="edAddWall" style="display:none;background:#0369a1;color:#fff;border:none;border-radius:6px;padding:5px 8px;cursor:pointer;">+ Стена</button>
   <button id="edWallThickMinus" style="display:none;background:#334155;color:#fff;border:1px solid #475569;border-radius:6px;padding:5px 8px;cursor:pointer;">Ширина -</button>
@@ -42,7 +47,7 @@ editorBar.innerHTML = `
   <button id="edAddRoller" style="display:none;background:#0369a1;color:#fff;border:none;border-radius:6px;padding:5px 8px;cursor:pointer;">+ Роллета</button>
   <button id="edRotateDoor" style="display:none;background:#334155;color:#fff;border:1px solid #475569;border-radius:6px;padding:5px 8px;cursor:pointer;">↻ Развернуть дверь/рол.</button>
   <button id="edDelete" style="display:none;background:#991b1b;color:#fff;border:none;border-radius:6px;padding:5px 8px;cursor:pointer;">🗑 Удалить</button>
-  <span id="edInfo" style="color:#94a3b8;display:none;max-width:340px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">Автосохранение ВКЛ · Кликни объект</span>
+  <span id="edInfo" style="color:#94a3b8;display:none;max-width:340px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">Тяни маркер сотрудника · «📍 Маршрут» = клики по карте</span>
   <button id="edRotate" style="display:none;background:#334155;color:#fff;border:1px solid #475569;border-radius:6px;padding:6px 10px;cursor:pointer;">↻ Повернуть (90°)</button>
   <button id="edExport" style="display:none;background:#16a34a;color:#fff;border:none;border-radius:6px;padding:6px 10px;font-weight:700;cursor:pointer;">📋 Код для файлов</button>
 `;
@@ -52,6 +57,8 @@ const edToggle = editorBar.querySelector('#edToggle');
 const edModeEq = editorBar.querySelector('#edModeEq');
 const edModeWall = editorBar.querySelector('#edModeWall');
 const edModeDoor = editorBar.querySelector('#edModeDoor');
+const edRouteBtn = editorBar.querySelector('#edRouteBtn');
+const edClearRoute = editorBar.querySelector('#edClearRoute');
 const edAddStaff = editorBar.querySelector('#edAddStaff');
 const edAddWall = editorBar.querySelector('#edAddWall');
 const edWallThickMinus = editorBar.querySelector('#edWallThickMinus');
@@ -168,15 +175,11 @@ function openStaffEditorModal(npc) {
     )
     .join('');
 
-  const wpText = (npc.waypoints || [])
-    .map((w) => `${w.roomId}:${Math.round(w.x)},${Math.round(w.y)}`)
-    .join(' | ');
-
   openModal(`
     <div class="modal-header">
       <div>
-        <div class="modal-title">Редактор сотрудника и маршрута</div>
-        <div class="modal-tag">Режим редактирования • Автосохранение в браузере</div>
+        <div class="modal-title">Сотрудник: ${npc.name}</div>
+        <div class="modal-tag">Профиль и спецодежда · Маршрут задаётся прямо на карте</div>
       </div>
       <button id="mClose">✕</button>
     </div>
@@ -193,14 +196,6 @@ function openStaffEditorModal(npc) {
         <span>Текущая задача</span>
         <input id="stStatus" type="text" value="${npc.status || ''}" style="background:#0f172a;color:#f8fafc;border:1px solid #475569;border-radius:6px;padding:6px 8px;" />
       </label>
-      <label style="display:flex;flex-direction:column;gap:4px;font-size:12px;">
-        <span>Точки маршрута (формат: зал:x,y | зал:x,y)</span>
-        <input id="stWaypoints" type="text" value="${wpText}" style="background:#0f172a;color:#7dd3fc;border:1px solid #475569;border-radius:6px;padding:6px 8px;font-family:monospace;font-size:11px;" />
-      </label>
-      <div style="display:flex;gap:6px;flex-wrap:wrap;">
-        <button type="button" id="stAddCurWp" style="background:#1e293b;color:#38bdf8;border:1px solid #38bdf8;border-radius:6px;padding:4px 8px;font-size:11px;cursor:pointer;">+ Добавить текущую точку</button>
-        <button type="button" id="stSawRoute" style="background:#1e293b;color:#22c55e;border:1px solid #22c55e;border-radius:6px;padding:4px 8px;font-size:11px;cursor:pointer;">Маршрут перед пилами (sample_prep)</button>
-      </div>
       <div style="display:flex;gap:6px;flex-wrap:wrap;">${presetHtml}</div>
       <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;font-size:12px;">
         <label style="display:flex;flex-direction:column;gap:4px;">
@@ -218,26 +213,12 @@ function openStaffEditorModal(npc) {
       </div>
     </div>
     <div class="modal-actions">
-      <button id="mCancel">Отмена</button>
+      <button id="mDrawRoute">📍 Проложить маршрут на карте</button>
       <button class="primary" id="mSaveStaff">Сохранить</button>
     </div>
   `);
 
   modalContent.querySelector('#mClose').onclick = closeModal;
-  modalContent.querySelector('#mCancel').onclick = closeModal;
-
-  const wpInput = modalContent.querySelector('#stWaypoints');
-  modalContent.querySelector('#stAddCurWp').onclick = () => {
-    const addPt = `${npc.roomId || currentRoomId}:${Math.round(npc.x)},${Math.round(npc.y)}`;
-    wpInput.value = wpInput.value.trim() ? `${wpInput.value.trim()} | ${addPt}` : addPt;
-  };
-  modalContent.querySelector('#stSawRoute').onclick = () => {
-    npc.roomId = 'sample_prep';
-    npc.x = 485;
-    npc.y = 492;
-    wpInput.value = 'sample_prep:485,492 | sample_prep:550,492 | sample_prep:695,492';
-  };
-
   modalContent.querySelectorAll('[data-preset]').forEach((btn) => {
     btn.onclick = () => {
       const p = presets[Number(btn.dataset.preset)];
@@ -247,7 +228,7 @@ function openStaffEditorModal(npc) {
     };
   });
 
-  modalContent.querySelector('#mSaveStaff').onclick = () => {
+  const applyForm = () => {
     const newName = modalContent.querySelector('#stName').value.trim();
     if (newName) npc.name = newName;
     npc.role = modalContent.querySelector('#stRole').value.trim() || npc.role;
@@ -256,33 +237,55 @@ function openStaffEditorModal(npc) {
     av.pants = modalContent.querySelector('#stPants').value;
     av.hair = modalContent.querySelector('#stHair').value;
     npc.color = av.shirt;
-
-    const parsed = wpInput.value
-      .split('|')
-      .map((part) => part.trim())
-      .filter(Boolean)
-      .map((part) => {
-        const [rPart, xyPart] = part.includes(':') ? part.split(':') : [npc.roomId || currentRoomId, part];
-        const [xs, ys] = (xyPart || '').split(',');
-        const px = Number(xs);
-        const py = Number(ys);
-        if (!Number.isFinite(px) || !Number.isFinite(py)) return null;
-        return { roomId: (rPart || currentRoomId).trim(), x: px, y: py };
-      })
-      .filter(Boolean);
-
-    if (parsed.length > 0) {
-      npc.waypoints = parsed;
-      npc.wpIndex = 0;
-      if (isPositionBlocked(npc.x, npc.y, ROOMS[npc.roomId])) {
-        npc.x = parsed[0].x;
-        npc.y = parsed[0].y;
-      }
-    }
+    selectedStaff = npc;
     saveEditorState();
+  };
+
+  modalContent.querySelector('#mSaveStaff').onclick = () => {
+    applyForm();
     closeModal();
   };
+
+  modalContent.querySelector('#mDrawRoute').onclick = () => {
+    applyForm();
+    closeModal();
+    setRouteDrawingMode(true);
+  };
 }
+
+function setRouteDrawingMode(active) {
+  if (!selectedStaff && npcState.length) {
+    selectedStaff = npcState.find((n) => n.roomId === currentRoomId) || npcState[0];
+  }
+  if (!selectedStaff) return;
+  routeDrawingMode = Boolean(active);
+  if (routeDrawingMode) {
+    selectedStaff.roomId = currentRoomId;
+    if (!Array.isArray(selectedStaff.waypoints) || !selectedStaff.waypoints.length) {
+      selectedStaff.waypoints = [{ roomId: currentRoomId, x: selectedStaff.x, y: selectedStaff.y }];
+    }
+    edRouteBtn.textContent = '✔ Готово';
+    edRouteBtn.style.background = '#16a34a';
+  } else {
+    edRouteBtn.textContent = '📍 Маршрут';
+    edRouteBtn.style.background = '#166534';
+    selectedStaff.wpIndex = 0;
+    saveEditorState();
+  }
+  renderer.routeEditStaff = selectedStaff;
+  updateEdInfo();
+}
+
+edRouteBtn.onclick = () => setRouteDrawingMode(!routeDrawingMode);
+
+edClearRoute.onclick = () => {
+  if (!selectedStaff) return;
+  selectedStaff.waypoints = [{ roomId: currentRoomId, x: selectedStaff.x, y: selectedStaff.y }];
+  selectedStaff.wpIndex = 0;
+  renderer.routeEditStaff = selectedStaff;
+  saveEditorState();
+  updateEdInfo();
+};
 
 edAddStaff.onclick = () => {
   const room = ROOMS[currentRoomId];
@@ -300,14 +303,13 @@ edAddStaff.onclick = () => {
     roomId: currentRoomId,
     x: startX,
     y: startY,
-    waypoints: [
-      { roomId: currentRoomId, x: startX, y: startY },
-      { roomId: currentRoomId, x: Math.min((room.width || 800) - 100, startX + 120), y: startY + 20 }
-    ],
+    waypoints: [{ roomId: currentRoomId, x: startX, y: startY }],
     wpIndex: 0,
     waitTimer: 20
   };
   npcState.push(newNpc);
+  selectedStaff = newNpc;
+  renderer.routeEditStaff = newNpc;
   saveEditorState();
   openStaffEditorModal(newNpc);
 };
@@ -316,6 +318,7 @@ function syncRendererEditorState() {
   renderer.selectedId = edTool === 'eq' && selectedEq ? selectedEq.id : null;
   renderer.selectedWallIndex = edTool === 'wall' ? selectedWallIdx : -1;
   renderer.selectedDoor = edTool === 'door' ? selectedDoor : null;
+  renderer.routeEditStaff = editMode ? selectedStaff : null;
 }
 
 function setEditorTool(tool) {
@@ -326,6 +329,8 @@ function setEditorTool(tool) {
   edModeWall.style.cssText = (tool === 'wall' ? activeStyle : idleStyle) + (editMode ? ';display:inline-block;' : ';display:none;');
   edModeDoor.style.cssText = (tool === 'door' ? activeStyle : idleStyle) + (editMode ? ';display:inline-block;' : ';display:none;');
 
+  edRouteBtn.style.display = editMode && tool === 'eq' ? 'inline-block' : 'none';
+  edClearRoute.style.display = editMode && tool === 'eq' && selectedStaff ? 'inline-block' : 'none';
   edAddStaff.style.display = editMode ? 'inline-block' : 'none';
   edAddWall.style.display = editMode && tool === 'wall' ? 'inline-block' : 'none';
   edWallThickMinus.style.display = editMode && tool === 'wall' ? 'inline-block' : 'none';
@@ -349,8 +354,13 @@ function toggleEditMode(force) {
     selectedEq = null;
     selectedWallIdx = -1;
     selectedDoor = null;
+    routeDrawingMode = false;
+    edRouteBtn.textContent = '📍 Маршрут';
+    edRouteBtn.style.background = '#166534';
     dragAction = null;
     saveEditorState();
+  } else if (!selectedStaff) {
+    selectedStaff = npcState.find((n) => n.roomId === currentRoomId) || npcState[0] || null;
   }
   edToggle.textContent = editMode ? '🛠 Редактор: ВКЛ' : '🛠 Редактор: ВЫКЛ';
   edToggle.style.background = editMode ? '#f59e0b' : '#0284c7';
@@ -493,6 +503,11 @@ function rotateSelected() {
 }
 
 function updateEdInfo() {
+  if (routeDrawingMode && selectedStaff) {
+    const cnt = (selectedStaff.waypoints || []).filter((w) => w.roomId === currentRoomId).length;
+    edInfo.textContent = `Маршрут (${selectedStaff.name}): кликай по карте (${cnt} точек), «✔ Готово»`;
+    return;
+  }
   if (edTool === 'wall') {
     const room = ROOMS[currentRoomId];
     const w = room && room.walls && room.walls[selectedWallIdx];
@@ -509,8 +524,12 @@ function updateEdInfo() {
       : 'Двери/Роллеты: кликни элемент · автосохранение ВКЛ';
     return;
   }
+  if (selectedStaff) {
+    edInfo.textContent = `Маркер ${selectedStaff.name}: тяни или нажми «📍 Маршрут»`;
+    return;
+  }
   if (!selectedEq) {
-    edInfo.textContent = 'Автосохранение ВКЛ · Кликни объект';
+    edInfo.textContent = 'Тяни сотрудника как маркер · «📍 Маршрут» = клики';
     return;
   }
   edInfo.textContent = `${selectedEq.name}: x=${selectedEq.x}, y=${selectedEq.y}, план=${selectedEq.depthBias || 0}`;
@@ -563,6 +582,9 @@ function setRoom(roomId) {
   document.getElementById('floorName').textContent = floor ? floor.name : '';
   selectedWallIdx = -1;
   selectedDoor = null;
+  if (editMode) {
+    selectedStaff = npcState.find((n) => n.roomId === currentRoomId) || selectedStaff;
+  }
   syncRendererEditorState();
   closeModal();
 }
@@ -697,9 +719,20 @@ function hitTestDoor(x, y) {
 function hitTestStaff(x, y) {
   const visibleStaff = npcState.filter((n) => n.roomId === currentRoomId);
   for (const npc of visibleStaff) {
-    if (Math.hypot(x - npc.x, y - npc.y) <= 24) return { kind: 'npc', data: npc };
+    if (Math.hypot(x - npc.x, y - npc.y) <= 26) return { kind: 'npc', data: npc };
   }
   return null;
+}
+
+function hitTestWaypoint(x, y) {
+  if (!selectedStaff || !Array.isArray(selectedStaff.waypoints)) return -1;
+  for (let i = 0; i < selectedStaff.waypoints.length; i++) {
+    const wp = selectedStaff.waypoints[i];
+    if (wp.roomId === currentRoomId && Math.hypot(x - wp.x, y - wp.y) <= 14) {
+      return i;
+    }
+  }
+  return -1;
 }
 
 function hitTest(x, y) {
@@ -712,6 +745,8 @@ function hitTest(x, y) {
       const dh = hitTestDoor(x, y);
       return dh ? { kind: 'door', data: dh } : null;
     }
+    const wpIdx = hitTestWaypoint(x, y);
+    if (wpIdx >= 0) return { kind: 'wp', index: wpIdx };
     const sh = hitTestStaff(x, y);
     if (sh) return sh;
     const allEq = EQUIPMENT.filter((eq) => eq.roomId === currentRoomId);
@@ -738,6 +773,25 @@ function hitTest(x, y) {
 canvas.addEventListener('mousedown', (e) => {
   if (!editMode || e.button !== 0) return;
   const { x, y } = getCanvasPos(e);
+
+  if (routeDrawingMode && selectedStaff) {
+    const wpIdx = hitTestWaypoint(x, y);
+    if (wpIdx >= 0) {
+      dragAction = 'wp_move';
+      dragWpIndex = wpIdx;
+      return;
+    }
+    const sx = Math.round(x / SNAP) * SNAP;
+    const sy = Math.round(y / SNAP) * SNAP;
+    selectedStaff.waypoints = selectedStaff.waypoints || [];
+    selectedStaff.waypoints.push({ roomId: currentRoomId, x: sx, y: sy });
+    selectedStaff.wpIndex = 0;
+    renderer.routeEditStaff = selectedStaff;
+    updateEdInfo();
+    saveEditorState();
+    return;
+  }
+
   const hit = hitTest(x, y);
 
   if (edTool === 'wall') {
@@ -775,8 +829,20 @@ canvas.addEventListener('mousedown', (e) => {
     return;
   }
 
+  if (hit && hit.kind === 'wp') {
+    dragAction = 'wp_move';
+    dragWpIndex = hit.index;
+    return;
+  }
+
   if (hit && hit.kind === 'npc') {
-    openStaffEditorModal(hit.data);
+    selectedStaff = hit.data;
+    selectedEq = null;
+    renderer.routeEditStaff = selectedStaff;
+    edClearRoute.style.display = 'inline-block';
+    dragAction = 'npc_move';
+    dragOffset = { x: x - hit.data.x, y: y - hit.data.y };
+    updateEdInfo();
     return;
   }
 
@@ -794,12 +860,29 @@ canvas.addEventListener('mousedown', (e) => {
   }
 });
 
+canvas.addEventListener('dblclick', () => {
+  if (routeDrawingMode) setRouteDrawingMode(false);
+});
+
 canvas.addEventListener('mousemove', (e) => {
   const { x, y } = getCanvasPos(e);
   const room = ROOMS[currentRoomId];
 
   if (editMode && dragAction) {
-    if (dragAction === 'move' && selectedEq) {
+    if (dragAction === 'npc_move' && selectedStaff) {
+      selectedStaff.x = Math.round((x - dragOffset.x) / SNAP) * SNAP;
+      selectedStaff.y = Math.round((y - dragOffset.y) / SNAP) * SNAP;
+      selectedStaff.roomId = currentRoomId;
+      if (!selectedStaff.waypoints || !selectedStaff.waypoints.length) {
+        selectedStaff.waypoints = [{ roomId: currentRoomId, x: selectedStaff.x, y: selectedStaff.y }];
+      } else {
+        selectedStaff.waypoints[0] = { roomId: currentRoomId, x: selectedStaff.x, y: selectedStaff.y };
+      }
+      selectedStaff.wpIndex = 0;
+    } else if (dragAction === 'wp_move' && selectedStaff && dragWpIndex >= 0 && selectedStaff.waypoints[dragWpIndex]) {
+      selectedStaff.waypoints[dragWpIndex].x = Math.round(x / SNAP) * SNAP;
+      selectedStaff.waypoints[dragWpIndex].y = Math.round(y / SNAP) * SNAP;
+    } else if (dragAction === 'move' && selectedEq) {
       selectedEq.x = Math.round((x - dragOffset.x) / SNAP) * SNAP;
       selectedEq.y = Math.round((y - dragOffset.y) / SNAP) * SNAP;
     } else if (dragAction === 'resize' && selectedEq) {
@@ -836,13 +919,14 @@ canvas.addEventListener('mousemove', (e) => {
   }
 
   const hit = hitTest(x, y);
-  hoveredItem = hit && hit.kind !== 'wall' && hit.kind !== 'door' ? hit.data : null;
-  canvas.style.cursor = editMode ? (hit ? 'pointer' : 'crosshair') : hit ? 'pointer' : 'default';
+  hoveredItem = hit && hit.kind !== 'wall' && hit.kind !== 'door' && hit.kind !== 'wp' ? hit.data : null;
+  canvas.style.cursor = editMode ? (routeDrawingMode ? 'crosshair' : hit ? 'grab' : 'default') : hit ? 'pointer' : 'default';
 });
 
 window.addEventListener('mouseup', () => {
   if (dragAction) saveEditorState();
   dragAction = null;
+  dragWpIndex = -1;
 });
 
 canvas.addEventListener('click', (e) => {
@@ -912,7 +996,6 @@ function segmentsIntersect(ax, ay, bx, by, cx, cy, dx, dy) {
   );
 }
 
-// Zone behind equipment in front of a wall is impassable so staff stay in front of machines
 function isBehindEquipmentWallZone(x, y, roomId) {
   const roomEq = EQUIPMENT.filter((eq) => eq.roomId === roomId);
   for (const eq of roomEq) {
@@ -953,6 +1036,21 @@ function pathBlockedByWall(x1, y1, x2, y2, room) {
   return null;
 }
 
+function nudgeOutOfObstacle(npc, room) {
+  if (!room || !isPositionBlocked(npc.x, npc.y, room)) return;
+  const dirs = [
+    [0, 12], [0, -12], [12, 0], [-12, 0],
+    [10, 10], [-10, 10], [10, -10], [-10, -10]
+  ];
+  for (const [ox, oy] of dirs) {
+    if (!isPositionBlocked(npc.x + ox, npc.y + oy, room)) {
+      npc.x += ox;
+      npc.y += oy;
+      return;
+    }
+  }
+}
+
 function updateDoorsForStaff(room, staffList) {
   if (!room || !Array.isArray(room.doors)) return;
   for (const dr of room.doors) {
@@ -966,6 +1064,15 @@ function updateDoorsForStaff(room, staffList) {
 
 function loop() {
   for (const npc of npcState) {
+    const npcRoom = ROOMS[npc.roomId];
+    if (!editMode || dragAction !== 'npc_move' || selectedStaff !== npc) {
+      nudgeOutOfObstacle(npc, npcRoom);
+    }
+    if (editMode && (selectedStaff === npc || routeDrawingMode)) {
+      npc._walking = false;
+      npc._working = false;
+      continue;
+    }
     if (npc.waitTimer > 0) {
       npc.waitTimer--;
       npc._working = npc.waitTimer > 20;
@@ -983,7 +1090,6 @@ function loop() {
       npc.wpIndex = (npc.wpIndex + 1) % npc.waypoints.length;
       continue;
     }
-    const npcRoom = ROOMS[npc.roomId];
     const dx = target.x - npc.x;
     const dy = target.y - npc.y;
     const dist = Math.hypot(dx, dy);

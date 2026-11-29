@@ -510,6 +510,39 @@ export class LabRenderer {
         }
         ctx.restore();
       });
+
+      if (this.routeEditStaff) {
+        const st = this.routeEditStaff;
+        const pts = (st.waypoints || []).filter((wp) => wp.roomId === room.id);
+        if (pts.length > 0) {
+          ctx.save();
+          ctx.strokeStyle = '#22c55e';
+          ctx.lineWidth = 2.5;
+          ctx.setLineDash([6, 4]);
+          ctx.beginPath();
+          pts.forEach((wp, i) => {
+            const sp = this.worldToScreen(wp.x, wp.y, room, 4);
+            if (i === 0) ctx.moveTo(sp.x, sp.y);
+            else ctx.lineTo(sp.x, sp.y);
+          });
+          ctx.stroke();
+          ctx.setLineDash([]);
+
+          pts.forEach((wp, i) => {
+            const sp = this.worldToScreen(wp.x, wp.y, room, 4);
+            ctx.fillStyle = '#0f172a';
+            ctx.beginPath(); ctx.arc(sp.x, sp.y, 10, 0, Math.PI * 2); ctx.fill();
+            ctx.strokeStyle = '#22c55e';
+            ctx.lineWidth = 2;
+            ctx.stroke();
+            ctx.fillStyle = '#22c55e';
+            ctx.font = 'bold 10px sans-serif';
+            ctx.textAlign = 'center';
+            ctx.fillText(String(i + 1), sp.x, sp.y + 3.5);
+          });
+          ctx.restore();
+        }
+      }
     }
 
     ctx.restore();
