@@ -73,7 +73,6 @@ export function renderMiniGame(container, eq, onClose) {
     ctx.lineWidth = 1.5;
     ctx.strokeRect(x - w / 2, y - h / 2, w, h);
 
-    // Grain speckles
     ctx.fillStyle = 'rgba(15,23,42,0.28)';
     for (let i = -2; i <= 2; i++) {
       ctx.fillRect(x + i * (w * 0.16), y - h * 0.22, 3, 3);
@@ -102,7 +101,7 @@ export function renderMiniGame(container, eq, onClose) {
       ? 'Удерживайте подачу, поддерживая скорость нагружения в зелёной зоне ГОСТ 28985-91 для снятия E и ν.'
       : 'Удерживайте подачу пресса в оптимальном темпе (0.5–1.0 МПа/с) до разрушения образца (H=100 × Ø50 мм).';
 
-    let load = 0; // MPa
+    let load = 0;
     const targetStrength = 64 + Math.round(Math.random() * 24);
     let rate = 0;
     let holding = false;
@@ -154,9 +153,7 @@ export function renderMiniGame(container, eq, onClose) {
 
       ctx.clearRect(0, 0, canvas.width, canvas.height);
 
-      // Press frame left
       const px = 95;
-      const py = 120;
       ctx.fillStyle = '#1e293b';
       ctx.fillRect(px - 52, 22, 104, 14);
       ctx.fillRect(px - 52, 194, 104, 16);
@@ -178,7 +175,6 @@ export function renderMiniGame(container, eq, onClose) {
         ctx.strokeRect(px - 27, 104, 54, 32);
       }
 
-      // Rate gauge bar
       const gx = 185;
       ctx.fillStyle = '#1e293b';
       ctx.fillRect(gx, 28, 225, 22);
@@ -190,7 +186,6 @@ export function renderMiniGame(container, eq, onClose) {
       ctx.font = '11px monospace';
       ctx.fillText(`Скорость нагружения: ${rate.toFixed(2)} МПа/с (норма 0.5–1.0)`, gx, 21);
 
-      // Stress-strain chart
       const cx = 185, cy = 68, cw = 225, ch = 136;
       ctx.fillStyle = '#0b1220';
       ctx.fillRect(cx, cy, cw, ch);
@@ -217,12 +212,12 @@ export function renderMiniGame(container, eq, onClose) {
 
   // ==================== 2. TRIAXIAL TXT ====================
   function startTriaxial() {
-    hintEl.textContent = 'Этап 1: Накачайте давление обжима σ3 = 5.0 МПа от маслостанции. Этап 2: Доведите осевое σ1 до разрушения.';
-    let stage = 1; // 1 = confining pressure, 2 = axial load, 3 = done
+    hintEl.textContent = 'Этап 1: Накачайте давление обжима σ3 ≈ 5.0 МПа от маслостанции. Этап 2: Доведите осевое σ1 до разрушения.';
+    let stage = 1;
     let sigma3 = 0;
     let sigma1 = 0;
     const targetSigma3 = 5.0;
-    const peakSigma1 = 88.0;
+    const peakSigma1 = 84 + Math.round(Math.random() * 14);
     let holding = false;
 
     btnPrimary.textContent = 'УДЕРЖИВАТЬ: ОБЖИМ В КАМЕРЕ (σ3)';
@@ -269,7 +264,6 @@ export function renderMiniGame(container, eq, onClose) {
 
       ctx.clearRect(0, 0, canvas.width, canvas.height);
 
-      // Triaxial cell
       const cx = 135, cy = 118;
       ctx.fillStyle = 'rgba(56, 189, 248, ' + Math.min(0.38, sigma3 / 14) + ')';
       ctx.fillRect(cx - 48, cy - 68, 96, 136);
@@ -279,7 +273,6 @@ export function renderMiniGame(container, eq, onClose) {
 
       drawRockCore(cx, cy, 42, 92, stage === 3 ? 1 : 0, '#a8a29e');
 
-      // Confining arrows
       if (sigma3 > 0.2) {
         ctx.fillStyle = '#38bdf8';
         ctx.font = 'bold 14px sans-serif';
@@ -287,7 +280,6 @@ export function renderMiniGame(container, eq, onClose) {
         ctx.fillText('←', cx + 28, cy);
       }
 
-      // Gauges on right
       const gx = 225;
       ctx.fillStyle = '#e2e8f0';
       ctx.font = '11px monospace';
@@ -314,14 +306,14 @@ export function renderMiniGame(container, eq, onClose) {
     btnRestart.onclick = () => { stopLoop(); startTriaxial(); };
   }
 
-  // ==================== 3. SHEAR RIG (АСИС Про) ====================
+  // ==================== 3. SHEAR RIG ====================
   function startShear() {
-    hintEl.textContent = 'Этап 1: Задайте нормальное прижатие σn = 2.0 МПа. Этап 2: Удерживайте подачу сдвига до пикового среза.';
+    hintEl.textContent = 'Этап 1: Задайте нормальное прижатие σn ≈ 2.00 МПа. Этап 2: Удерживайте подачу сдвига до пикового среза.';
     let stage = 1;
     let sigmaN = 0;
     let tau = 0;
     let shiftX = 0;
-    const peakTau = 14.5;
+    const peakTau = 13.5 + Math.round(Math.random() * 35) / 10;
     let holding = false;
 
     btnPrimary.textContent = 'УДЕРЖИВАТЬ: ПРИЖАТИЕ (σn)';
@@ -357,7 +349,9 @@ export function renderMiniGame(container, eq, onClose) {
             holding = false;
             const ok = Math.abs(sigmaN - 2.0) <= 0.4;
             resEl.style.color = ok ? '#22c55e' : '#f59e0b';
-            resEl.textContent = `✔ Срез по плоскости завершён! σn = ${sigmaN.toFixed(2)} МПа, τmax = ${tau.toFixed(1)} МПа`;
+            resEl.textContent = ok
+              ? `✔ Срез по плоскости завершён! σn = ${sigmaN.toFixed(2)} МПа, τmax = ${tau.toFixed(1)} МПа`
+              : `⚠ Срез завершён при σn = ${sigmaN.toFixed(2)} МПа (норма 2.00 МПа), τmax = ${tau.toFixed(1)} МПа`;
             btnPrimary.style.display = 'none';
             btnRestart.style.display = 'inline-block';
           }
@@ -366,19 +360,15 @@ export function renderMiniGame(container, eq, onClose) {
 
       ctx.clearRect(0, 0, canvas.width, canvas.height);
 
-      // Shear box upper & lower halves
       const cx = 145, cy = 128;
-      // Lower half (fixed)
       ctx.fillStyle = '#475569';
       ctx.fillRect(cx - 54, cy + 4, 108, 34);
       drawRockCore(cx, cy + 16, 76, 26, 0, '#94a3b8');
 
-      // Upper half (moves horizontally with shiftX)
       ctx.fillStyle = '#1d4ed8';
       ctx.fillRect(cx - 54 + shiftX, cy - 36, 108, 34);
       drawRockCore(cx + shiftX, cy - 16, 76, 26, 0, '#cbd5e1');
 
-      // Shear plane line
       ctx.strokeStyle = stage === 3 ? '#ef4444' : '#38bdf8';
       ctx.setLineDash([5, 4]);
       ctx.beginPath();
@@ -418,7 +408,7 @@ export function renderMiniGame(container, eq, onClose) {
     hintEl.textContent = 'Нажмите «ЗАФИКСИРОВАТЬ ВСТУПЛЕНИЕ», когда курсор осциллографа совпадёт с пиком первой волны (зелёная метка).';
     let cursor = 0;
     let dir = 1;
-    const target = 62;
+    const target = 55 + Math.round(Math.random() * 20);
     let running = true;
 
     btnPrimary.textContent = 'ЗАФИКСИРОВАТЬ ВСТУПЛЕНИЕ ВОЛНЫ';
@@ -430,8 +420,8 @@ export function renderMiniGame(container, eq, onClose) {
       if (!running) return;
       running = false;
       const diff = Math.abs(cursor - target);
-      const vp = (5120 - diff * 18).toFixed(0);
-      const vs = (2960 - diff * 11).toFixed(0);
+      const vp = Math.round(5120 - diff * 18);
+      const vs = Math.round(2960 - diff * 11);
       const ok = diff <= 9;
       resEl.style.color = ok ? '#22c55e' : '#f59e0b';
       resEl.textContent = ok
@@ -450,25 +440,21 @@ export function renderMiniGame(container, eq, onClose) {
 
       ctx.clearRect(0, 0, canvas.width, canvas.height);
 
-      // Core with two ultrasonic transducers
       drawRockCore(95, 115, 76, 44, 0, '#94a3b8');
       ctx.fillStyle = '#0284c7';
       ctx.fillRect(43, 98, 14, 34);
       ctx.fillRect(133, 98, 14, 34);
 
-      // Oscilloscope screen
       const ox = 175, oy = 32, ow = 242, oh = 164;
       ctx.fillStyle = '#06121e';
       ctx.fillRect(ox, oy, ow, oh);
       ctx.strokeStyle = '#334155';
       ctx.strokeRect(ox, oy, ow, oh);
 
-      // Target window
       const tx = ox + (target / 100) * ow;
       ctx.fillStyle = 'rgba(34,197,94,0.22)';
       ctx.fillRect(tx - 16, oy, 32, oh);
 
-      // Waveform
       ctx.strokeStyle = '#38bdf8';
       ctx.lineWidth = 2;
       ctx.beginPath();
@@ -481,7 +467,6 @@ export function renderMiniGame(container, eq, onClose) {
       }
       ctx.stroke();
 
-      // Moving marker
       const mx = ox + (cursor / 100) * ow;
       ctx.strokeStyle = '#facc15';
       ctx.beginPath();
@@ -497,11 +482,11 @@ export function renderMiniGame(container, eq, onClose) {
     btnRestart.onclick = () => { stopLoop(); startUltrasonic(); };
   }
 
-  // ==================== 5. BRAZILIAN TENSILE / INDENTER (Chinese press) ====================
+  // ==================== 5. BRAZILIAN TENSILE / INDENTER ====================
   function startIndenter() {
     hintEl.textContent = 'Удерживайте подачу китайского пресса до диаметрального раскола диска по образующей (ГОСТ 21153.3-85).';
     let force = 0;
-    const peakForce = 18.4; // kN
+    const peakForce = Number((16.5 + Math.random() * 4.5).toFixed(1));
     let holding = false;
     let done = false;
 
@@ -533,7 +518,6 @@ export function renderMiniGame(container, eq, onClose) {
       ctx.clearRect(0, 0, canvas.width, canvas.height);
 
       const cx = 140, cy = 118;
-      // Disc specimen on edge
       ctx.fillStyle = '#9ca3af';
       ctx.beginPath();
       ctx.arc(cx, cy, 46, 0, Math.PI * 2);
@@ -542,7 +526,6 @@ export function renderMiniGame(container, eq, onClose) {
       ctx.lineWidth = 2;
       ctx.stroke();
 
-      // Platens
       ctx.fillStyle = '#16a34a';
       ctx.fillRect(cx - 42, cy - 58, 84, 10);
       ctx.fillRect(cx - 42, cy + 48, 84, 10);
@@ -573,32 +556,44 @@ export function renderMiniGame(container, eq, onClose) {
     btnRestart.onclick = () => { stopLoop(); startIndenter(); };
   }
 
-  // ==================== 6. PREP STATIONS (Saw, Grinder, Core Boxes, Cryo/Mix) ====================
+  // ==================== 6. PREP STATIONS ====================
   function startPrep() {
     const id = eq.id || '';
     const isSaw = id.includes('saw');
     const isGrinder = id.includes('grinder');
     const isBoxes = id.includes('boxes');
+    const isCryo = id.includes('cryo');
+    const isMix = id.includes('mix');
 
     hintEl.textContent = isBoxes
-      ? 'Удерживайте шуруповёрт, чтобы вскрыть керновый ящик и передать интервалы в журнал.'
+      ? 'Удерживайте инструмент, чтобы вскрыть керновый ящик и передать интервалы в журнал.'
       : isSaw
-        ? 'Удерживайте подачу алмазного диска, чтобы отрезать цилиндр по зелёной разметке.'
+        ? 'Удерживайте подачу алмазного диска, чтобы отрезать цилиндр по зелёной разметке (не перегревайте рез).'
         : isGrinder
           ? 'Удерживайте торцешлифовальный круг до достижения допуска неплоскостности ≤ 0.05 мм.'
-          : 'Удерживайте режим подготовки пробы до выхода на рабочий параметр.';
+          : isCryo
+            ? 'Удерживайте режим охлаждения, чтобы довести камеру до -18 °C для испытания мёрзлой породы.'
+            : isMix
+              ? 'Удерживайте привод перемешивания для получения однородной закладки.'
+              : 'Удерживайте режим подготовки пробы до выхода на рабочий параметр.';
 
     let progress = 0;
+    let heat = 0;
+    let temp = 20;
     let holding = false;
     let done = false;
 
     btnPrimary.textContent = isBoxes
-      ? 'УДЕРЖИВАТЬ: ВЫКРУТИТЬ САМОРЕЗЫ'
+      ? 'УДЕРЖИВАТЬ: ВСКРЫТЬ ЯЩИК'
       : isSaw
-        ? 'УДЕРЖИВАТЬ: ПОДАЧА ОТРЕЗНОЙ ПИЛЫ'
+        ? 'УДЕРЖИВАТЬ: ПОДАЧА ПИЛЫ'
         : isGrinder
           ? 'УДЕРЖИВАТЬ: ШЛИФОВКА ТОРЦОВ'
-          : 'УДЕРЖИВАТЬ: ВЫПОЛНИТЬ РЕЖИМ';
+          : isCryo
+            ? 'УДЕРЖИВАТЬ: ОХЛАЖДЕНИЕ (-18 °C)'
+            : isMix
+              ? 'УДЕРЖИВАТЬ: ЗАМЕС СМЕСИ'
+              : 'УДЕРЖИВАТЬ: ВЫПОЛНИТЬ РЕЖИМ';
 
     btnSecondary.style.display = 'none';
     btnRestart.style.display = 'none';
@@ -611,8 +606,17 @@ export function renderMiniGame(container, eq, onClose) {
     );
 
     const frame = () => {
-      if (!done && holding) {
-        progress = Math.min(1, progress + 0.012);
+      if (!done) {
+        if (holding) {
+          const sawFactor = isSaw && heat > 0.78 ? 0.45 : 1;
+          progress = Math.min(1, progress + 0.011 * sawFactor);
+          if (isSaw) heat = Math.min(1, heat + 0.012);
+          if (isCryo) temp = Math.max(-18, temp - 0.35);
+        } else {
+          if (isSaw) heat = Math.max(0, heat - 0.022);
+          if (isCryo) temp = Math.min(20, temp + 0.12);
+        }
+
         if (progress >= 1) {
           done = true;
           holding = false;
@@ -623,7 +627,11 @@ export function renderMiniGame(container, eq, onClose) {
               ? '✔ Керн отрезан в размер H = 100.0 мм (Ø50.0 мм).'
               : isGrinder
                 ? '✔ Торцы отшлифованы: неплоскостность 0.01 мм (допуск ≤ 0.05 мм).'
-                : `✔ Операция «${eq.name}» успешно завершена в допуске.`;
+                : isCryo
+                  ? '✔ Образец выдержан в криокамере при -18.0 °C.'
+                  : isMix
+                    ? '✔ Закладочная смесь перемешана до однородной консистенции.'
+                    : `✔ Операция «${eq.name}» успешно завершена в допуске.`;
           btnPrimary.style.display = 'none';
           btnRestart.style.display = 'inline-block';
         }
@@ -632,7 +640,6 @@ export function renderMiniGame(container, eq, onClose) {
       ctx.clearRect(0, 0, canvas.width, canvas.height);
 
       if (isBoxes) {
-        // Wooden core crate + 4 bolts
         ctx.fillStyle = '#78350f';
         ctx.fillRect(110, 32, 220, 166);
         ctx.strokeStyle = '#f59e0b';
@@ -660,11 +667,30 @@ export function renderMiniGame(container, eq, onClose) {
         ctx.beginPath();
         ctx.arc(190, bladeY, 34, 0, Math.PI * 2);
         ctx.fill();
-        ctx.strokeStyle = '#38bdf8';
+        ctx.strokeStyle = heat > 0.78 ? '#ef4444' : '#38bdf8';
         ctx.lineWidth = 3;
         ctx.stroke();
+
+        ctx.fillStyle = '#1e293b';
+        ctx.fillRect(310, 34, 104, 14);
+        ctx.fillStyle = heat > 0.78 ? '#ef4444' : '#38bdf8';
+        ctx.fillRect(310, 34, 104 * heat, 14);
+        ctx.fillStyle = '#e2e8f0';
+        ctx.font = '10px monospace';
+        ctx.fillText(`Нагрев диска: ${Math.round(heat * 100)}%`, 310, 26);
+      } else if (isCryo) {
+        ctx.fillStyle = '#082f49';
+        ctx.fillRect(100, 34, 240, 160);
+        ctx.strokeStyle = '#38bdf8';
+        ctx.lineWidth = 2;
+        ctx.strokeRect(100, 34, 240, 160);
+        drawRockCore(220, 114, 96, 52, 0, temp <= -10 ? '#bae6fd' : '#94a3b8');
+        ctx.fillStyle = '#7dd3fc';
+        ctx.font = 'bold 13px monospace';
+        ctx.textAlign = 'center';
+        ctx.fillText(`t°: ${temp.toFixed(1)} °C / -18.0 °C`, 220, 182);
+        ctx.textAlign = 'left';
       } else {
-        // Grinding wheel + core
         ctx.fillStyle = '#334155';
         ctx.beginPath();
         ctx.arc(220, 115, 72, 0, Math.PI * 2);
