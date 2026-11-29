@@ -385,8 +385,11 @@ export class LabRenderer {
     this._drawIsoPrism(ctx, room, x0 - 8, y0 - 8, 8, y1 - y0 + 8, 0, wallH, '#64748b', '#475569', '#334155');
 
     for (const dr of room.doors || []) {
-      this._drawIsoPrism(ctx, room, dr.x, dr.y, dr.w, dr.h, 0, 42, '#cbd5e1', '#94a3b8', '#64748b', '#475569');
-      const handle = this.worldToScreen(dr.x + dr.w + 1, dr.y + dr.h * 0.72, room, 20);
+      const openVal = Math.max(0, Math.min(1, dr._open || 0));
+      const liftZ = openVal * 34;
+      const doorH = Math.max(8, 42 - liftZ * 0.65);
+      this._drawIsoPrism(ctx, room, dr.x, dr.y, dr.w, dr.h, liftZ, doorH, '#cbd5e1', '#94a3b8', '#64748b', '#475569');
+      const handle = this.worldToScreen(dr.x + dr.w + 1, dr.y + dr.h * 0.72, room, liftZ + doorH * 0.48);
       ctx.fillStyle = '#1e293b';
       ctx.beginPath(); ctx.arc(handle.x, handle.y, 2.2, 0, Math.PI * 2); ctx.fill();
     }
@@ -440,7 +443,10 @@ export class LabRenderer {
     (room.walls || []).forEach((w, idx) => {
       const mx = (w.x1 + w.x2) * 0.5;
       const my = (w.y1 + w.y2) * 0.5;
-      const depthKey = isLeftCorner ? (my - mx) : (mx + my);
+      let depthKey = isLeftCorner ? (my - mx) : (mx + my);
+      if (room.id === 'sample_prep' && Math.abs(w.y1 - w.y2) < 12 && my <= 360) {
+        depthKey -= 24;
+      }
       drawables.push({ kind: 'wall', depthKey, data: { ...w, _idx: idx } });
     });
     for (const eq of equipmentList) {

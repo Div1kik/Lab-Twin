@@ -102,6 +102,7 @@ edModeWall.onclick = () => setEditorTool('wall');
 edModeDoor.onclick = () => setEditorTool('door');
 
 edAddWall.onclick = () => {
+  for (const r of Object.values(ROOMS)) updateDoorsForStaff(r, npcState);
   const room = ROOMS[currentRoomId];
   if (!room) return;
   room.walls = room.walls || [];
@@ -112,6 +113,7 @@ edAddWall.onclick = () => {
 };
 
 edAddDoor.onclick = () => {
+  for (const r of Object.values(ROOMS)) updateDoorsForStaff(r, npcState);
   const room = ROOMS[currentRoomId];
   if (!room) return;
   room.doors = room.doors || [];
@@ -122,6 +124,7 @@ edAddDoor.onclick = () => {
 };
 
 edAddRoller.onclick = () => {
+  for (const r of Object.values(ROOMS)) updateDoorsForStaff(r, npcState);
   const room = ROOMS[currentRoomId];
   if (!room) return;
   room.rollerDoors = room.rollerDoors || [];
@@ -132,6 +135,7 @@ edAddRoller.onclick = () => {
 };
 
 edRotateDoor.onclick = () => {
+  for (const r of Object.values(ROOMS)) updateDoorsForStaff(r, npcState);
   const room = ROOMS[currentRoomId];
   if (!room || !selectedDoor) return;
   const arr = room[selectedDoor.list];
@@ -144,6 +148,7 @@ edRotateDoor.onclick = () => {
 };
 
 edDelete.onclick = () => {
+  for (const r of Object.values(ROOMS)) updateDoorsForStaff(r, npcState);
   const room = ROOMS[currentRoomId];
   if (!room) return;
   if (edTool === 'wall' && selectedWallIdx >= 0 && room.walls && room.walls[selectedWallIdx]) {
@@ -182,7 +187,8 @@ function rotateSelected() {
 
 function updateEdInfo() {
   if (edTool === 'wall') {
-    const room = ROOMS[currentRoomId];
+    for (const r of Object.values(ROOMS)) updateDoorsForStaff(r, npcState);
+  const room = ROOMS[currentRoomId];
     const w = room && room.walls && room.walls[selectedWallIdx];
     edInfo.textContent = w
       ? `Стена #${selectedWallIdx}: (${w.x1},${w.y1}) → (${w.x2},${w.y2}) · Тяни концы или центр`
@@ -190,7 +196,8 @@ function updateEdInfo() {
     return;
   }
   if (edTool === 'door') {
-    const room = ROOMS[currentRoomId];
+    for (const r of Object.values(ROOMS)) updateDoorsForStaff(r, npcState);
+  const room = ROOMS[currentRoomId];
     const d = room && selectedDoor && room[selectedDoor.list] && room[selectedDoor.list][selectedDoor.index];
     edInfo.textContent = d
       ? `${selectedDoor.list === 'rollerDoors' ? 'Роллета' : 'Дверь'}: x=${d.x}, y=${d.y}, w=${d.w}, h=${d.h}`
@@ -275,6 +282,7 @@ backdrop.addEventListener('click', (e) => {
 });
 
 document.getElementById('btnExit').addEventListener('click', () => {
+  for (const r of Object.values(ROOMS)) updateDoorsForStaff(r, npcState);
   const room = ROOMS[currentRoomId];
   const routesHtml = room.exits
     .map(
@@ -361,6 +369,7 @@ function distToSegment(px, py, x1, y1, x2, y2) {
 }
 
 function hitTestWall(x, y) {
+  for (const r of Object.values(ROOMS)) updateDoorsForStaff(r, npcState);
   const room = ROOMS[currentRoomId];
   const walls = (room && room.walls) || [];
   for (let i = walls.length - 1; i >= 0; i--) {
@@ -373,6 +382,7 @@ function hitTestWall(x, y) {
 }
 
 function hitTestDoor(x, y) {
+  for (const r of Object.values(ROOMS)) updateDoorsForStaff(r, npcState);
   const room = ROOMS[currentRoomId];
   if (!room) return null;
   for (const listName of ['rollerDoors', 'doors']) {
@@ -477,6 +487,7 @@ canvas.addEventListener('mousedown', (e) => {
 
 canvas.addEventListener('mousemove', (e) => {
   const { x, y } = getCanvasPos(e);
+  for (const r of Object.values(ROOMS)) updateDoorsForStaff(r, npcState);
   const room = ROOMS[currentRoomId];
 
   if (editMode && dragAction) {
@@ -583,6 +594,36 @@ canvas.addEventListener('click', (e) => {
   }
 });
 
+function segmentsIntersect(ax, ay, bx, by, cx, cy, dx, dy) {
+  const ccw = (p1x, p1y, p2x, p2y, p3x, p3y) =>
+    (p3y - p1y) * (p2x - p1x) > (p2y - p1y) * (p3x - p1x);
+  return (
+    ccw(ax, ay, cx, cy, dx, dy) !== ccw(bx, by, cx, cy, dx, dy) &&
+    ccw(ax, ay, bx, by, cx, cy) !== ccw(ax, ay, bx, by, dx, dy)
+  );
+}
+
+function pathBlockedByWall(x1, y1, x2, y2, room) {
+  const walls = (room && room.walls) || [];
+  for (const w of walls) {
+    if (w.behindRacks) continue;
+    if (segmentsIntersect(x1, y1, x2, y2, w.x1, w.y1, w.x2, w.y2)) {
+      return w;
+    }
+  }
+  return null;
+}
+
+function updateDoorsForStaff(room, staffList) {
+  if (!room || !Array.isArray(room.doors)) return;
+  for (const dr of room.doors) {
+    const dcx = dr.x + dr.w * 0.5;
+    const dcy = dr.y + dr.h * 0.5;
+    const near = staffList.some((n) => n.roomId === room.id && Math.hypot(n.x - dcx, n.y - dcy) <= 46);
+    const cur = dr._open || 0;
+    dr._open = near ? Math.min(1, cur + 0.08) : Math.max(0, cur - 0.06);
+  }
+}
 function loop() {
   for (const npc of npcState) {
     if (npc.waitTimer > 0) {
@@ -598,6 +639,7 @@ function loop() {
       npc.wpIndex = (npc.wpIndex + 1) % npc.waypoints.length;
       continue;
     }
+    const npcRoom = ROOMS[npc.roomId];
     const dx = target.x - npc.x;
     const dy = target.y - npc.y;
     const dist = Math.hypot(dx, dy);
@@ -605,11 +647,25 @@ function loop() {
       npc.waitTimer = 150 + Math.random() * 180;
       npc.wpIndex = (npc.wpIndex + 1) % npc.waypoints.length;
     } else {
-      npc.x += (dx / dist) * 0.9;
-      npc.y += (dy / dist) * 0.9;
+      const stepX = (dx / dist) * 0.9;
+      const stepY = (dy / dist) * 0.9;
+      const nextX = npc.x + stepX;
+      const nextY = npc.y + stepY;
+      if (!pathBlockedByWall(npc.x, npc.y, nextX, nextY, npcRoom)) {
+        npc.x = nextX;
+        npc.y = nextY;
+      } else if (!pathBlockedByWall(npc.x, npc.y, nextX, npc.y, npcRoom)) {
+        npc.x = nextX;
+      } else if (!pathBlockedByWall(npc.x, npc.y, npc.x, nextY, npcRoom)) {
+        npc.y = nextY;
+      } else {
+        npc.waitTimer = 90;
+        npc.wpIndex = (npc.wpIndex + 1) % npc.waypoints.length;
+      }
     }
   }
 
+  for (const r of Object.values(ROOMS)) updateDoorsForStaff(r, npcState);
   const room = ROOMS[currentRoomId];
   const visibleEq = EQUIPMENT.filter((eq) => eq.roomId === currentRoomId);
   const visibleStaff = npcState.filter((n) => n.roomId === currentRoomId);
