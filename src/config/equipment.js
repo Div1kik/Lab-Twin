@@ -143,4 +143,3 @@ export const EQUIPMENT = [
   { id: 'rack_c4', roomId: 'sample_prep', name: 'Стеллаж [С]', x: 608, y: 626, w: 76, h: 26, rot: 0, color: '#334155', interactive: false },
   { id: 'mini_drill', roomId: 'sample_prep', name: 'Мини-буровая установка', x: 704, y: 600, w: 52, h: 52, rot: 0, color: '#0284c7', interactive: false }
 ];
-];
