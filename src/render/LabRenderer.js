@@ -844,7 +844,8 @@ export class LabRenderer {
 
   _drawIsoAvatar3D(ctx, room, npc, isHovered) {
     const av = npc.avatar || { hair: '#1e293b', shirt: '#0284c7', skin: '#f1c29b', pants: '#0f172a', skinId: 'classic' };
-    const p = this.worldToScreen(npc.x, npc.y, room, 0);
+    const zBase = (room && room.isBasketballCourt) ? 3.5 : 0;
+    const p = this.worldToScreen(npc.x, npc.y, room, zBase);
     const phase = npc._phase || 0;
     const stride = Math.sin(phase);
     const working = Boolean(npc._working);
