@@ -1551,10 +1551,7 @@ function syncSportsHallRuntime() {
 }
 
 function loop() {
-  syncSportsHallRuntime();
-  forceShowSportsHallHubAndPlayers();
-  ensureLabAndCourtPeople();
-  updateBasketballMatch(ROOMS[currentRoomId], npcState);
+updateBasketballMatch(ROOMS[currentRoomId], npcState);
   for (const npc of npcState) {
     if (npc.roomId === 'sports_hall') continue;
     const npcRoom = ROOMS[npc.roomId];

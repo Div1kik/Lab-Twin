@@ -524,7 +524,7 @@ export class LabRenderer {
           futsal: 'МИНИ-ФУТБОЛ 5×5',
           fitness: 'ОФП И ФУНКЦИОНАЛ'
         };
-        const sb = `${modeTitles[mode] || 'СПОРТЗАЛ'}:  СИНИЕ ${room._score.blue}  :  ${room._score.orange} ОРАНЖЕВЫЕ  •  БЕСПЛАТНО`;
+        const sb = `${modeTitles[mode] || 'СПОРТЗАЛ'}:  СИНИЕ ${room._score.blue}  :  ${room._score.orange} ОРАНЖЕВЫЕ`;
         ctx.font = 'bold 12px sans-serif';
         const sbW = ctx.measureText(sb).width + 24;
         ctx.fillStyle = 'rgba(15, 23, 42, 0.9)';
@@ -1160,7 +1160,7 @@ export class LabRenderer {
           futsal: 'МИНИ-ФУТБОЛ 5×5',
           fitness: 'ОФП И ФУНКЦИОНАЛ'
         };
-        const sb = `${modeTitles[mode] || 'СПОРТЗАЛ'}:  СИНИЕ ${room._score.blue}  :  ${room._score.orange} ОРАНЖЕВЫЕ  •  БЕСПЛАТНО`;
+        const sb = `${modeTitles[mode] || 'СПОРТЗАЛ'}:  СИНИЕ ${room._score.blue}  :  ${room._score.orange} ОРАНЖЕВЫЕ`;
         ctx.font = 'bold 12px sans-serif';
         const sbW = ctx.measureText(sb).width + 24;
         ctx.fillStyle = 'rgba(15, 23, 42, 0.9)';
