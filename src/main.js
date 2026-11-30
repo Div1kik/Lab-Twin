@@ -2281,3 +2281,168 @@ function openStaffProfileModal(npc) {
   requestAnimationFrame(tickLoop);
 })();
 // === SPORT SPECIFIC BALL & PLAYER BEHAVIOR END ===
+
+// === FLOOR 1 CORRIDOR & ROOM RESIZE/MOVE EDITOR START ===
+(function attachFloor1MapAndRoomResizer() {
+  let selectedRoomKey = null;
+  let roomDragMode = null; // 'move' | 'resize'
+  let roomDragStart = { x: 0, y: 0, ox: 0, oy: 0, ow: 0, oh: 0 };
+
+  function getEditableRoomsOnFloor1() {
+    const out = [];
+    for (const [k, r] of Object.entries(ROOMS || {})) {
+      if (r.floorId === 'floor_1') {
+        if (typeof r._edX !== 'number') r._edX = 140 + out.length * 140;
+        if (typeof r._edY !== 'number') r._edY = 160;
+        if (typeof r._edW !== 'number') r._edW = 220;
+        if (typeof r._edH !== 'number') r._edH = 150;
+        out.push({ key: k, room: r });
+      }
+    }
+    return out;
+  }
+
+  function ensureRoomEditorUI() {
+    if (!editMode || currentRoomId !== 'floor1_corridor') {
+      const panel = document.getElementById('floor1RoomResizePanel');
+      if (panel) panel.style.display = 'none';
+      return;
+    }
+
+    const items = getEditableRoomsOnFloor1();
+    if (!selectedRoomKey && items.length) selectedRoomKey = items[0].key;
+    const curItem = items.find((it) => it.key === selectedRoomKey) || items[0];
+
+    let panel = document.getElementById('floor1RoomResizePanel');
+    if (!panel) {
+      panel = document.createElement('div');
+      panel.id = 'floor1RoomResizePanel';
+      panel.style.cssText = 'position:fixed;bottom:48px;left:50%;transform:translateX(-50%);z-index:1300;background:rgba(15,23,42,0.96);border:1px solid #38bdf8;border-radius:10px;padding:8px 12px;display:flex;gap:6px;flex-wrap:wrap;align-items:center;max-width:96vw;font-family:sans-serif;font-size:11.5px;color:#f8fafc;box-shadow:0 8px 24px rgba(0,0,0,0.45);';
+      document.body.appendChild(panel);
+    }
+
+    panel.style.display = 'flex';
+    const r = curItem ? curItem.room : null;
+
+    panel.innerHTML = `
+      <span style="font-weight:700;color:#38bdf8;">Кабинеты 1 этажа:</span>
+      ${items.map((it) => {
+        const act = it.key === selectedRoomKey;
+        return `<button type="button" data-rkey="${it.key}" style="padding:4px 8px;border-radius:6px;border:1px solid ${act ? '#facc15' : '#475569'};background:${act ? '#0284c7' : '#1e293b'};color:#fff;font-size:11px;cursor:pointer;">${it.room.name}</button>`;
+      }).join('')}
+      ${r ? `
+        <span style="color:#cbd5e1;font-size:11px;">x:${Math.round(r._edX)} y:${Math.round(r._edY)} w:${Math.round(r._edW)} h:${Math.round(r._edH)}</span>
+        <button type="button" data-rmove="dx:-20" style="padding:3px 7px;border-radius:5px;border:1px solid #475569;background:#334155;color:#fff;cursor:pointer;">←</button>
+        <button type="button" data-rmove="dx:20" style="padding:3px 7px;border-radius:5px;border:1px solid #475569;background:#334155;color:#fff;cursor:pointer;">→</button>
+        <button type="button" data-rmove="dy:-20" style="padding:3px 7px;border-radius:5px;border:1px solid #475569;background:#334155;color:#fff;cursor:pointer;">↑</button>
+        <button type="button" data-rmove="dy:20" style="padding:3px 7px;border-radius:5px;border:1px solid #475569;background:#334155;color:#fff;cursor:pointer;">↓</button>
+        <button type="button" data-rsize="dw:-24" style="padding:3px 7px;border-radius:5px;border:1px solid #475569;background:#0f766e;color:#fff;cursor:pointer;">Шир -</button>
+        <button type="button" data-rsize="dw:24" style="padding:3px 7px;border-radius:5px;border:1px solid #475569;background:#0f766e;color:#fff;cursor:pointer;">Шир +</button>
+        <button type="button" data-rsize="dh:-20" style="padding:3px 7px;border-radius:5px;border:1px solid #475569;background:#0369a1;color:#fff;cursor:pointer;">Выс -</button>
+        <button type="button" data-rsize="dh:20" style="padding:3px 7px;border-radius:5px;border:1px solid #475569;background:#0369a1;color:#fff;cursor:pointer;">Выс +</button>
+      ` : ''}
+    `;
+
+    panel.querySelectorAll('[data-rkey]').forEach((b) => {
+      b.onclick = () => {
+        selectedRoomKey = b.dataset.rkey;
+        ensureRoomEditorUI();
+      };
+    });
+    panel.querySelectorAll('[data-rmove]').forEach((b) => {
+      b.onclick = () => {
+        if (!r) return;
+        const [axis, val] = b.dataset.rmove.split(':');
+        if (axis === 'dx') r._edX += Number(val);
+        if (axis === 'dy') r._edY += Number(val);
+        ensureRoomEditorUI();
+      };
+    });
+    panel.querySelectorAll('[data-rsize]').forEach((b) => {
+      b.onclick = () => {
+        if (!r) return;
+        const [axis, val] = b.dataset.rsize.split(':');
+        if (axis === 'dw') r._edW = Math.max(90, r._edW + Number(val));
+        if (axis === 'dh') r._edH = Math.max(80, r._edH + Number(val));
+        ensureRoomEditorUI();
+      };
+    });
+  }
+
+  // Начальная расстановка интерактивных блоков кабинетов на карте коридора 1 этажа
+  if (ROOMS.floor1_suite) {
+    ROOMS.floor1_suite._edX = 150;
+    ROOMS.floor1_suite._edY = 390;
+    ROOMS.floor1_suite._edW = 290;
+    ROOMS.floor1_suite._edH = 190;
+  }
+  if (ROOMS.xray_lab) {
+    ROOMS.xray_lab._edX = 520;
+    ROOMS.xray_lab._edY = 390;
+    ROOMS.xray_lab._edW = 250;
+    ROOMS.xray_lab._edH = 190;
+  }
+
+  canvas.addEventListener('click', (e) => {
+    if (editMode || currentRoomId !== 'floor1_corridor') return;
+    const { x, y } = getCanvasPos(e);
+    const items = getEditableRoomsOnFloor1().filter((it) => it.key !== 'floor1_corridor');
+    for (const it of items) {
+      const r = it.room;
+      if (x >= r._edX && x <= r._edX + r._edW && y >= r._edY && y <= r._edY + r._edH) {
+        setRoom(it.key);
+        return;
+      }
+    }
+  });
+
+  canvas.addEventListener('mousedown', (e) => {
+    if (!editMode || currentRoomId !== 'floor1_corridor' || e.button !== 0) return;
+    const { x, y } = getCanvasPos(e);
+    const items = getEditableRoomsOnFloor1();
+    for (const it of items) {
+      const r = it.room;
+      const inCorner = x >= r._edX + r._edW - 18 && x <= r._edX + r._edW + 6 && y >= r._edY + r._edH - 18 && y <= r._edY + r._edH + 6;
+      if (inCorner) {
+        selectedRoomKey = it.key;
+        roomDragMode = 'resize';
+        roomDragStart = { x, y, ox: r._edX, oy: r._edY, ow: r._edW, oh: r._edH };
+        ensureRoomEditorUI();
+        return;
+      }
+      if (x >= r._edX && x <= r._edX + r._edW && y >= r._edY && y <= r._edY + r._edH) {
+        selectedRoomKey = it.key;
+        roomDragMode = 'move';
+        roomDragStart = { x, y, ox: r._edX, oy: r._edY, ow: r._edW, oh: r._edH };
+        ensureRoomEditorUI();
+        return;
+      }
+    }
+  });
+
+  canvas.addEventListener('mousemove', (e) => {
+    if (!roomDragMode || !selectedRoomKey) return;
+    const { x, y } = getCanvasPos(e);
+    const r = ROOMS[selectedRoomKey];
+    if (!r) return;
+    if (roomDragMode === 'move') {
+      r._edX = Math.round((roomDragStart.ox + (x - roomDragStart.x)) / SNAP) * SNAP;
+      r._edY = Math.round((roomDragStart.oy + (y - roomDragStart.y)) / SNAP) * SNAP;
+    } else if (roomDragMode === 'resize') {
+      r._edW = Math.max(90, Math.round((roomDragStart.ow + (x - roomDragStart.x)) / SNAP) * SNAP);
+      r._edH = Math.max(80, Math.round((roomDragStart.oh + (y - roomDragStart.y)) / SNAP) * SNAP);
+    }
+    ensureRoomEditorUI();
+  });
+
+  window.addEventListener('mouseup', () => {
+    roomDragMode = null;
+  });
+
+  function stepFloor1UI() {
+    ensureRoomEditorUI();
+    requestAnimationFrame(stepFloor1UI);
+  }
+  requestAnimationFrame(stepFloor1UI);
+})();
+// === FLOOR 1 CORRIDOR & ROOM RESIZE/MOVE EDITOR END ===

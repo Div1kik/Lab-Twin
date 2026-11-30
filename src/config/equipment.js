@@ -160,4 +160,14 @@ export const EQUIPMENT = [
   { id: 'basket_hoop_right', roomId: 'sports_hall', name: 'Баскетбольный щит (Восток)', x: 1008, y: 312, w: 28, h: 76, rot: 0, color: '#f97316', interactive: false },
   { id: 'bench_team_blue', roomId: 'sports_hall', name: 'Скамья команды «Геотехника»', x: 340, y: 58, w: 150, h: 28, rot: 0, color: '#0284c7', interactive: false },
   { id: 'bench_team_orange', roomId: 'sports_hall', name: 'Скамья команды «Аналитика»', x: 630, y: 58, w: 150, h: 28, rot: 0, color: '#ea580c', interactive: false }
+,
+  // ==================== 1 ЭТАЖ: БЛОК КАБИНЕТОВ (floor1_suite) ====================
+  {
+    id: 'suite_coffee_machine', roomId: 'floor1_suite', name: 'Кофемашина (Лобби 2×2 м)',
+    x: 475, y: 175, w: 48, h: 36, rot: 0, color: '#0284c7', interactive: false
+  },
+  {
+    id: 'suite_kitchen_counter', roomId: 'floor1_suite', name: 'Кухонька (смежная с 2×3 м)',
+    x: 745, y: 335, w: 110, h: 52, rot: 0, color: '#f59e0b', interactive: false
+  }
 ];

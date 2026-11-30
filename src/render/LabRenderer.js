@@ -408,6 +408,48 @@ export class LabRenderer {
       this._drawIsoPrism(ctx, room, 188, 246, 5, 26, 18, 22, '#38bdf8', '#0284c7', '#0f172a', '#0f172a');
     }
 
+    if (room.isFloor1Corridor) {
+      // Двери по обеим стенам коридора
+      this._drawIsoPrism(ctx, room, 290, 224, 58, 12, 0, 38, '#38bdf8', '#0284c7', '#0369a1');
+      this._drawIsoPrism(ctx, room, 590, 224, 58, 12, 0, 38, '#38bdf8', '#0284c7', '#0369a1');
+      this._drawIsoPrism(ctx, room, 290, 424, 58, 12, 0, 38, '#f59e0b', '#d97706', '#b45309');
+      this._drawIsoPrism(ctx, room, 590, 424, 58, 12, 0, 38, '#f59e0b', '#d97706', '#b45309');
+
+      // Интерактивные объёмные блоки кабинетов на карте 1 этажа (можно двигать и менять размер в редакторе)
+      const targets = [
+        { key: 'floor1_suite', title: 'Кабинет (лестница вниз, лобби 2×2, 3×3, 2×3 + кухня)', top: '#f59e0b', side: '#b45309' },
+        { key: 'xray_lab', title: 'Лаборатория с микроскопом (Юлия)', top: '#38bdf8', side: '#0284c7' }
+      ];
+      for (const t of targets) {
+        const tr = (typeof window !== 'undefined' && window.ROOMS) ? window.ROOMS[t.key] : null;
+        const bx = (tr && typeof tr._edX === 'number') ? tr._edX : (t.key === 'floor1_suite' ? 150 : 520);
+        const by = (tr && typeof tr._edY === 'number') ? tr._edY : 390;
+        const bw = (tr && typeof tr._edW === 'number') ? tr._edW : 260;
+        const bh = (tr && typeof tr._edH === 'number') ? tr._edH : 170;
+        this._drawIsoPrism(ctx, room, bx, by, bw, bh, 1, 14, t.top, t.side, '#1e293b', '#f8fafc', 0.88);
+        const lp = this.worldToScreen(bx + bw * 0.5, by + bh * 0.5, room, 18);
+        ctx.save();
+        ctx.fillStyle = 'rgba(15, 23, 42, 0.9)';
+        ctx.font = 'bold 10px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(t.title, lp.x, lp.y);
+        ctx.restore();
+      }
+    }
+
+    if (room.isMultiSuite && Array.isArray(room.suiteParts)) {
+      for (const sp of room.suiteParts) {
+        this._drawIsoPrism(ctx, room, sp.x, sp.y, sp.w, sp.h, 0, 6, sp.color || '#475569', '#334155', '#1e293b', 'rgba(255,255,255,0.45)', 0.65);
+        const lp = this.worldToScreen(sp.x + sp.w * 0.5, sp.y + sp.h * 0.5, room, 10);
+        ctx.save();
+        ctx.fillStyle = 'rgba(15, 23, 42, 0.88)';
+        ctx.font = 'bold 9.5px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(sp.name, lp.x, lp.y);
+        ctx.restore();
+      }
+    }
+
     if (room.stairs) {
       const s = room.stairs;
       const steps = 6;
@@ -1243,6 +1285,48 @@ export class LabRenderer {
 
     if (room.id === 'press_hall' && equipmentList.some((e) => e.id === 'shear_device')) {
       this._drawWallMonitor(ctx, 185, 248);
+    }
+
+    if (room.isFloor1Corridor) {
+      // Двери по обеим стенам коридора
+      this._drawIsoPrism(ctx, room, 290, 224, 58, 12, 0, 38, '#38bdf8', '#0284c7', '#0369a1');
+      this._drawIsoPrism(ctx, room, 590, 224, 58, 12, 0, 38, '#38bdf8', '#0284c7', '#0369a1');
+      this._drawIsoPrism(ctx, room, 290, 424, 58, 12, 0, 38, '#f59e0b', '#d97706', '#b45309');
+      this._drawIsoPrism(ctx, room, 590, 424, 58, 12, 0, 38, '#f59e0b', '#d97706', '#b45309');
+
+      // Интерактивные объёмные блоки кабинетов на карте 1 этажа (можно двигать и менять размер в редакторе)
+      const targets = [
+        { key: 'floor1_suite', title: 'Кабинет (лестница вниз, лобби 2×2, 3×3, 2×3 + кухня)', top: '#f59e0b', side: '#b45309' },
+        { key: 'xray_lab', title: 'Лаборатория с микроскопом (Юлия)', top: '#38bdf8', side: '#0284c7' }
+      ];
+      for (const t of targets) {
+        const tr = (typeof window !== 'undefined' && window.ROOMS) ? window.ROOMS[t.key] : null;
+        const bx = (tr && typeof tr._edX === 'number') ? tr._edX : (t.key === 'floor1_suite' ? 150 : 520);
+        const by = (tr && typeof tr._edY === 'number') ? tr._edY : 390;
+        const bw = (tr && typeof tr._edW === 'number') ? tr._edW : 260;
+        const bh = (tr && typeof tr._edH === 'number') ? tr._edH : 170;
+        this._drawIsoPrism(ctx, room, bx, by, bw, bh, 1, 14, t.top, t.side, '#1e293b', '#f8fafc', 0.88);
+        const lp = this.worldToScreen(bx + bw * 0.5, by + bh * 0.5, room, 18);
+        ctx.save();
+        ctx.fillStyle = 'rgba(15, 23, 42, 0.9)';
+        ctx.font = 'bold 10px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(t.title, lp.x, lp.y);
+        ctx.restore();
+      }
+    }
+
+    if (room.isMultiSuite && Array.isArray(room.suiteParts)) {
+      for (const sp of room.suiteParts) {
+        this._drawIsoPrism(ctx, room, sp.x, sp.y, sp.w, sp.h, 0, 6, sp.color || '#475569', '#334155', '#1e293b', 'rgba(255,255,255,0.45)', 0.65);
+        const lp = this.worldToScreen(sp.x + sp.w * 0.5, sp.y + sp.h * 0.5, room, 10);
+        ctx.save();
+        ctx.fillStyle = 'rgba(15, 23, 42, 0.88)';
+        ctx.font = 'bold 9.5px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(sp.name, lp.x, lp.y);
+        ctx.restore();
+      }
     }
 
     if (room.stairs) {
