@@ -2749,3 +2749,304 @@ function openStaffProfileModal(npc) {
   requestAnimationFrame(builderTick);
 })();
 // === FULL BUILDING & EQUIPMENT HUB EDITOR END ===
+
+// === CUSTOM STAFF CHARACTER CREATOR START ===
+(function attachCustomStaffCharacterCreator() {
+  const PROFILE_KEY = 'labtwin_custom_player_profile_v1';
+  const CUSTOM_NPC_ID = 'emp_player_custom';
+
+  const ARCHETYPES = [
+    {
+      id: 'geotech_pro',
+      label: 'Геотехник (синий)',
+      role: 'Инженер-испытатель лаборатории геотехники',
+      status: 'Проводит механические испытания образцов',
+      shirt: '#0284c7',
+      pants: '#1e293b',
+      hair: '#1e293b',
+      skin: '#f1c29b',
+      isLabCoat: false
+    },
+    {
+      id: 'lab_coat',
+      label: 'Лаборант (халат)',
+      role: 'Специалист анализа и микроскопии',
+      status: 'Работает с образцами и приборами',
+      shirt: '#f8fafc',
+      pants: '#e2e8f0',
+      hair: '#78350f',
+      skin: '#f5cba7',
+      isLabCoat: true
+    },
+    {
+      id: 'field_prep',
+      label: 'Пробоподготовка',
+      role: 'Специалист пробоподготовки и керна',
+      status: 'Подготавливает керн и образцы',
+      shirt: '#16a34a',
+      pants: '#0f172a',
+      hair: '#292524',
+      skin: '#e6b891',
+      isLabCoat: false
+    },
+    {
+      id: 'sport_mode',
+      label: 'Спортивный стиль',
+      role: 'Участник тренировок и матчей',
+      status: 'Готов к тренировке в зале',
+      shirt: '#ea580c',
+      pants: '#1e3a8a',
+      hair: '#0f172a',
+      skin: '#f1c29b',
+      isLabCoat: false
+    }
+  ];
+
+  function loadCustomProfile() {
+    try {
+      const raw = localStorage.getItem(PROFILE_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (parsed && typeof parsed === 'object') return parsed;
+      }
+    } catch (_) {}
+    return {
+      name: 'Мой сотрудник',
+      role: ARCHETYPES[0].role,
+      status: ARCHETYPES[0].status,
+      shirt: ARCHETYPES[0].shirt,
+      pants: ARCHETYPES[0].pants,
+      hair: ARCHETYPES[0].hair,
+      skin: ARCHETYPES[0].skin,
+      isLabCoat: ARCHETYPES[0].isLabCoat,
+      roomId: currentRoomId || 'press_hall'
+    };
+  }
+
+  function saveCustomProfile(prof) {
+    try {
+      localStorage.setItem(PROFILE_KEY, JSON.stringify(prof));
+    } catch (_) {}
+  }
+
+  function applyProfileToNpcState(prof) {
+    if (typeof npcState === 'undefined' || !Array.isArray(npcState)) return;
+    const targetRoom = (prof.roomId && ROOMS[prof.roomId]) ? prof.roomId : (currentRoomId || 'press_hall');
+    let npc = npcState.find((n) => n.id === CUSTOM_NPC_ID);
+    if (!npc) {
+      npc = {
+        id: CUSTOM_NPC_ID,
+        name: prof.name || 'Мой сотрудник',
+        role: prof.role || 'Сотрудник',
+        status: prof.status || 'На смене',
+        color: prof.shirt || '#0284c7',
+        isLabCoat: Boolean(prof.isLabCoat),
+        avatar: {
+          hair: prof.hair || '#1e293b',
+          shirt: prof.shirt || '#0284c7',
+          skin: prof.skin || '#f1c29b',
+          pants: prof.pants || '#0f172a',
+          skinId: 'custom_player'
+        },
+        roomId: targetRoom,
+        x: 340,
+        y: 360,
+        waypoints: [{ roomId: targetRoom, x: 340, y: 360 }],
+        wpIndex: 0,
+        waitTimer: 40
+      };
+      npcState.push(npc);
+    } else {
+      npc.name = prof.name || npc.name;
+      npc.role = prof.role || npc.role;
+      npc.status = prof.status || npc.status;
+      npc.color = prof.shirt || npc.color;
+      npc.isLabCoat = Boolean(prof.isLabCoat);
+      npc.roomId = targetRoom;
+      npc.avatar = {
+        ...(npc.avatar || {}),
+        hair: prof.hair || '#1e293b',
+        shirt: prof.shirt || '#0284c7',
+        skin: prof.skin || '#f1c29b',
+        pants: prof.pants || '#0f172a',
+        skinId: 'custom_player'
+      };
+      if (!Array.isArray(npc.waypoints) || !npc.waypoints.length) {
+        npc.waypoints = [{ roomId: targetRoom, x: npc.x || 340, y: npc.y || 360 }];
+      } else {
+        npc.waypoints[0] = { roomId: targetRoom, x: npc.x || 340, y: npc.y || 360 };
+      }
+    }
+    if (typeof selectedStaff !== 'undefined') selectedStaff = npc;
+    if (typeof saveEditorState === 'function') saveEditorState();
+  }
+
+  function buildAvatarPreviewSvg(prof) {
+    const shirt = prof.shirt || '#0284c7';
+    const pants = prof.pants || '#0f172a';
+    const hair = prof.hair || '#1e293b';
+    const skin = prof.skin || '#f1c29b';
+    return `
+      <svg width="78" height="92" viewBox="0 0 78 92" xmlns="http://www.w3.org/2000/svg" style="background:#0f172a;border:1px solid #334155;border-radius:10px;padding:4px;">
+        <ellipse cx="39" cy="84" rx="18" ry="5" fill="rgba(0,0,0,0.45)" />
+        <line x1="33" y1="60" x2="31" y2="82" stroke="${pants}" stroke-width="6" stroke-linecap="round" />
+        <line x1="45" y1="60" x2="47" y2="82" stroke="${pants}" stroke-width="6" stroke-linecap="round" />
+        <rect x="25" y="36" width="28" height="26" rx="8" fill="${shirt}" stroke="#ffffff" stroke-width="1.6" />
+        <line x1="25" y1="43" x2="15" y2="56" stroke="${shirt}" stroke-width="5.5" stroke-linecap="round" />
+        <line x1="53" y1="43" x2="63" y2="56" stroke="${shirt}" stroke-width="5.5" stroke-linecap="round" />
+        <circle cx="15" cy="57" r="3.6" fill="${skin}" />
+        <circle cx="63" cy="57" r="3.6" fill="${skin}" />
+        <circle cx="39" cy="24" r="10.5" fill="${skin}" />
+        <path d="M28 23 A11 11 0 0 1 50 23 Z" fill="${hair}" />
+        <circle cx="35.5" cy="24" r="1.4" fill="#0f172a" />
+        <circle cx="42.5" cy="24" r="1.4" fill="#0f172a" />
+      </svg>
+    `;
+  }
+
+  function openMyCharacterCreatorModal() {
+    const draft = { ...loadCustomProfile() };
+    const roomOptions = Object.values(ROOMS || {})
+      .map((r) => `<option value="${r.id}" ${draft.roomId === r.id ? 'selected' : ''}>${r.name}</option>`)
+      .join('');
+
+    const renderCreator = () => {
+      const archBtns = ARCHETYPES.map(
+        (a) => `<button type="button" data-arch="${a.id}" style="padding:5px 8px;border-radius:6px;border:1px solid #475569;background:#1e293b;color:#f8fafc;font-size:11px;cursor:pointer;">${a.label}</button>`
+      ).join('');
+
+      openModal(`
+        <div class="modal-header">
+          <div>
+            <div class="modal-title">Конструктор профиля сотрудника</div>
+            <div class="modal-tag">Собери своего персонажа и задай его роль в здании</div>
+          </div>
+          <button id="mClose">✕</button>
+        </div>
+        <div class="modal-body" style="display:flex;flex-direction:column;gap:10px;">
+          <div style="display:flex;gap:12px;align-items:center;">
+            <div id="charPreviewBox">${buildAvatarPreviewSvg(draft)}</div>
+            <div style="flex:1;display:flex;flex-direction:column;gap:7px;">
+              <label style="display:flex;flex-direction:column;gap:3px;font-size:12px;">
+                <span>Имя сотрудника</span>
+                <input id="cpName" type="text" value="${draft.name || ''}" style="background:#0f172a;color:#f8fafc;border:1px solid #475569;border-radius:6px;padding:6px 8px;" />
+              </label>
+              <label style="display:flex;flex-direction:column;gap:3px;font-size:12px;">
+                <span>Должность / специализация</span>
+                <input id="cpRole" type="text" value="${draft.role || ''}" style="background:#0f172a;color:#f8fafc;border:1px solid #475569;border-radius:6px;padding:6px 8px;" />
+              </label>
+            </div>
+          </div>
+
+          <div style="display:flex;gap:5px;flex-wrap:wrap;">${archBtns}</div>
+
+          <label style="display:flex;flex-direction:column;gap:3px;font-size:12px;">
+            <span>Текущая задача / статус</span>
+            <input id="cpStatus" type="text" value="${draft.status || ''}" style="background:#0f172a;color:#f8fafc;border:1px solid #475569;border-radius:6px;padding:6px 8px;" />
+          </label>
+
+          <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px;font-size:11.5px;">
+            <label style="display:flex;flex-direction:column;gap:3px;">
+              <span>Форма / халат</span>
+              <input id="cpShirt" type="color" value="${draft.shirt || '#0284c7'}" style="width:100%;height:28px;background:none;border:none;cursor:pointer;" />
+            </label>
+            <label style="display:flex;flex-direction:column;gap:3px;">
+              <span>Брюки</span>
+              <input id="cpPants" type="color" value="${draft.pants || '#0f172a'}" style="width:100%;height:28px;background:none;border:none;cursor:pointer;" />
+            </label>
+            <label style="display:flex;flex-direction:column;gap:3px;">
+              <span>Волосы</span>
+              <input id="cpHair" type="color" value="${draft.hair || '#1e293b'}" style="width:100%;height:28px;background:none;border:none;cursor:pointer;" />
+            </label>
+            <label style="display:flex;flex-direction:column;gap:3px;">
+              <span>Кожа</span>
+              <input id="cpSkin" type="color" value="${draft.skin || '#f1c29b'}" style="width:100%;height:28px;background:none;border:none;cursor:pointer;" />
+            </label>
+          </div>
+
+          <label style="display:flex;flex-direction:column;gap:3px;font-size:12px;">
+            <span>Где разместить сотрудника</span>
+            <select id="cpRoom" style="background:#0f172a;color:#f8fafc;border:1px solid #475569;border-radius:6px;padding:6px 8px;">${roomOptions}</select>
+          </label>
+        </div>
+        <div class="modal-actions">
+          <button id="mCancel">Отмена</button>
+          <button class="primary" id="mSaveChar">Сохранить профиль</button>
+        </div>
+      `);
+
+      const syncDraftFromInputs = () => {
+        draft.name = (modalContent.querySelector('#cpName').value || 'Мой сотрудник').trim();
+        draft.role = (modalContent.querySelector('#cpRole').value || 'Сотрудник').trim();
+        draft.status = (modalContent.querySelector('#cpStatus').value || 'На смене').trim();
+        draft.shirt = modalContent.querySelector('#cpShirt').value;
+        draft.pants = modalContent.querySelector('#cpPants').value;
+        draft.hair = modalContent.querySelector('#cpHair').value;
+        draft.skin = modalContent.querySelector('#cpSkin').value;
+        draft.roomId = modalContent.querySelector('#cpRoom').value;
+        const prev = modalContent.querySelector('#charPreviewBox');
+        if (prev) prev.innerHTML = buildAvatarPreviewSvg(draft);
+      };
+
+      modalContent.querySelector('#mClose').onclick = closeModal;
+      modalContent.querySelector('#mCancel').onclick = closeModal;
+
+      ['#cpName', '#cpRole', '#cpStatus', '#cpShirt', '#cpPants', '#cpHair', '#cpSkin', '#cpRoom'].forEach((sel) => {
+        const el = modalContent.querySelector(sel);
+        if (el) el.addEventListener('input', syncDraftFromInputs);
+        if (el && sel === '#cpRoom') el.addEventListener('change', syncDraftFromInputs);
+      });
+
+      modalContent.querySelectorAll('[data-arch]').forEach((btn) => {
+        btn.onclick = () => {
+          const found = ARCHETYPES.find((a) => a.id === btn.dataset.arch);
+          if (!found) return;
+          draft.role = found.role;
+          draft.status = found.status;
+          draft.shirt = found.shirt;
+          draft.pants = found.pants;
+          draft.hair = found.hair;
+          draft.skin = found.skin;
+          draft.isLabCoat = found.isLabCoat;
+          renderCreator();
+        };
+      });
+
+      modalContent.querySelector('#mSaveChar').onclick = () => {
+        syncDraftFromInputs();
+        saveCustomProfile(draft);
+        applyProfileToNpcState(draft);
+        if (draft.roomId && ROOMS[draft.roomId] && currentRoomId !== draft.roomId) {
+          setRoom(draft.roomId);
+        } else {
+          closeModal();
+        }
+      };
+    };
+
+    renderCreator();
+  }
+
+  function ensureTopPlayerProfileButton() {
+    let btn = document.getElementById('btnCustomStaffProfile');
+    if (!btn) {
+      btn = document.createElement('button');
+      btn.id = 'btnCustomStaffProfile';
+      btn.type = 'button';
+      btn.textContent = '👤 Мой профиль';
+      btn.style.cssText = 'position:fixed;top:10px;left:calc(50% + 78px);z-index:1200;background:#0f766e;color:#fff;border:1px solid #2dd4bf;border-radius:6px;padding:3px 8px;font-family:sans-serif;font-size:10.5px;font-weight:700;cursor:pointer;line-height:1.25;box-shadow:0 4px 14px rgba(0,0,0,0.3);';
+      btn.onclick = openMyCharacterCreatorModal;
+      document.body.appendChild(btn);
+    }
+  }
+
+  const initialProfile = loadCustomProfile();
+  applyProfileToNpcState(initialProfile);
+
+  function charLoop() {
+    ensureTopPlayerProfileButton();
+    requestAnimationFrame(charLoop);
+  }
+  requestAnimationFrame(charLoop);
+})();
+// === CUSTOM STAFF CHARACTER CREATOR END ===
