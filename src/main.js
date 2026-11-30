@@ -1355,7 +1355,78 @@ function ensureLabAndCourtPeople() {
   }
 }
 
+function forceShowSportsHallHubAndPlayers() {
+  if (currentRoomId !== 'sports_hall') return;
+  if (typeof ensureSportsHallScene === 'function') ensureSportsHallScene();
+  if (typeof renderSportsHallControls === 'function') renderSportsHallControls();
+
+  const bluePos = [
+    [280, 320], [380, 200], [400, 460], [520, 240], [540, 420], [450, 340]
+  ];
+  const orangePos = [
+    [660, 320], [580, 200], [570, 460], [470, 240], [460, 420], [530, 340]
+  ];
+  const count = (typeof currentSportMode !== 'undefined' && currentSportMode === 'volleyball') ? 6 : 5;
+
+  for (let i = 1; i <= 6; i++) {
+    const bId = 'bball_blue_' + i;
+    let bp = npcState.find((n) => n.id === bId);
+    if (!bp) {
+      bp = {
+        id: bId,
+        name: 'Игрок ' + i + ' (Синие)',
+        role: 'Команда «Синие»',
+        status: 'На площадке',
+        color: '#0284c7',
+        avatar: { hair: '#1e293b', shirt: '#0284c7', skin: '#f1c29b', pants: '#1e3a8a', skinId: 'sport' },
+        waypoints: [],
+        wpIndex: 0,
+        waitTimer: 0
+      };
+      npcState.push(bp);
+    }
+    if (i <= count) {
+      bp.roomId = 'sports_hall';
+      bp.team = 'blue';
+      bp.homeX = bluePos[i - 1][0];
+      bp.homeY = bluePos[i - 1][1];
+      if (typeof bp.x !== 'number' || Number.isNaN(bp.x)) bp.x = bp.homeX;
+      if (typeof bp.y !== 'number' || Number.isNaN(bp.y)) bp.y = bp.homeY;
+    } else {
+      bp.roomId = '_bench_sports_hall';
+    }
+
+    const oId = 'bball_orange_' + i;
+    let op = npcState.find((n) => n.id === oId);
+    if (!op) {
+      op = {
+        id: oId,
+        name: 'Игрок ' + i + ' (Оранж.)',
+        role: 'Команда «Оранжевые»',
+        status: 'На площадке',
+        color: '#ea580c',
+        avatar: { hair: '#0f172a', shirt: '#ea580c', skin: '#e6b891', pants: '#7c2d12', skinId: 'sport' },
+        waypoints: [],
+        wpIndex: 0,
+        waitTimer: 0
+      };
+      npcState.push(op);
+    }
+    if (i <= count) {
+      op.roomId = 'sports_hall';
+      op.team = 'orange';
+      op.homeX = orangePos[i - 1][0];
+      op.homeY = orangePos[i - 1][1];
+      if (typeof op.x !== 'number' || Number.isNaN(op.x)) op.x = op.homeX;
+      if (typeof op.y !== 'number' || Number.isNaN(op.y)) op.y = op.homeY;
+    } else {
+      op.roomId = '_bench_sports_hall';
+    }
+  }
+}
+
 function loop() {
+  forceShowSportsHallHubAndPlayers();
   ensureLabAndCourtPeople();
   updateBasketballMatch(ROOMS[currentRoomId], npcState);
   for (const npc of npcState) {
