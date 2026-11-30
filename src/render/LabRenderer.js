@@ -566,6 +566,99 @@ export class LabRenderer {
         ctx.textAlign = 'center';
         ctx.fillText(sb, width * 0.5, 60);
       }
+
+      // Гарантированная отрисовка объёмных игроков команд прямо поверх корта в 3D
+      const isVolley = mode === 'volleyball';
+      const perTeam = isVolley ? 6 : 5;
+      const tPhase = this.t * 1.4;
+      const ballObj = room._ball || { x: (x0 + x1) * 0.5, y: (y0 + y1) * 0.5, z: 0 };
+
+      for (let t = 0; t < 2; t++) {
+        const isBlue = t === 0;
+        const shirtCol = isBlue ? '#0284c7' : '#ea580c';
+        const pantsCol = isBlue ? '#1e3a8a' : '#7c2d12';
+        for (let idx = 0; idx < perTeam; idx++) {
+          const fracX = isBlue
+            ? 0.22 + (idx % 3) * 0.1 + Math.sin(tPhase + idx * 1.3) * 0.05
+            : 0.78 - (idx % 3) * 0.1 + Math.cos(tPhase + idx * 1.1) * 0.05;
+          const fracY = 0.22 + ((idx * 0.17 + t * 0.08) % 0.58) + Math.sin(tPhase * 0.8 + idx) * 0.05;
+          const wx = x0 + 48 + Math.max(0.08, Math.min(0.92, fracX)) * ((x1 - x0) - 96);
+          const wy = y0 + 42 + Math.max(0.1, Math.min(0.9, fracY)) * ((y1 - y0) - 84);
+          const p = this.worldToScreen(wx, wy, room, 4);
+
+          const stride = Math.sin(tPhase * 3.5 + idx);
+          const bob = Math.abs(Math.cos(tPhase * 3.5 + idx)) * 2.2;
+          const footY = p.y;
+          const hipY = p.y - 13 - bob;
+          const shY = p.y - 26 - bob;
+          const headY = p.y - 36 - bob;
+
+          ctx.save();
+          // Тень на паркете
+          ctx.fillStyle = 'rgba(15, 23, 42, 0.36)';
+          ctx.beginPath();
+          ctx.ellipse(p.x + 2, footY + 1, 13, 4.5, 0, 0, Math.PI * 2);
+          ctx.fill();
+
+          // Ноги
+          ctx.strokeStyle = pantsCol;
+          ctx.lineWidth = 4.6;
+          ctx.lineCap = 'round';
+          ctx.beginPath();
+          ctx.moveTo(p.x - 4, hipY);
+          ctx.lineTo(p.x - 4 - stride * 5, footY);
+          ctx.moveTo(p.x + 4, hipY);
+          ctx.lineTo(p.x + 4 + stride * 5, footY);
+          ctx.stroke();
+
+          // Торс
+          ctx.fillStyle = shirtCol;
+          this.roundRect(ctx, p.x - 10, shY - 2, 20, 13, 5, true, false);
+          ctx.strokeStyle = '#ffffff';
+          ctx.lineWidth = 1.3;
+          this.roundRect(ctx, p.x - 10, shY - 2, 20, 13, 5, false, true);
+
+          // Руки
+          ctx.strokeStyle = shirtCol;
+          ctx.lineWidth = 3.8;
+          ctx.beginPath();
+          ctx.moveTo(p.x - 9, shY + 2);
+          ctx.lineTo(p.x - 12 + stride * 4, shY + 8 - stride * 2);
+          ctx.moveTo(p.x + 9, shY + 2);
+          ctx.lineTo(p.x + 12 - stride * 4, shY + 8 + stride * 2);
+          ctx.stroke();
+
+          // Голова и волосы
+          ctx.fillStyle = '#f1c29b';
+          ctx.beginPath();
+          ctx.arc(p.x, headY, 6.8, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = '#1e293b';
+          ctx.beginPath();
+          ctx.arc(p.x, headY - 1.5, 7, Math.PI * 0.95, Math.PI * 2.05);
+          ctx.fill();
+          ctx.restore();
+        }
+      }
+
+      // Мяч в объёме поверх поля
+      const bClampX = Math.max(x0 + 50, Math.min(x1 - 50, ballObj.x || (x0 + x1) * 0.5));
+      const bClampY = Math.max(y0 + 40, Math.min(y1 - 40, ballObj.y || (y0 + y1) * 0.5));
+      const bSh = this.worldToScreen(bClampX, bClampY, room, 4);
+      const bPos = this.worldToScreen(bClampX, bClampY, room, 4 + (ballObj.z || 0));
+      ctx.save();
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.35)';
+      ctx.beginPath();
+      ctx.ellipse(bSh.x, bSh.y, 7.5, 3.5, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#f97316';
+      ctx.beginPath();
+      ctx.arc(bPos.x, bPos.y, 6.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = '#0f172a';
+      ctx.lineWidth = 1.3;
+      ctx.stroke();
+      ctx.restore();
     }
     if (false && room.isBasketballCourt && room._ball) {
       const b = room._ball;
@@ -1236,6 +1329,99 @@ export class LabRenderer {
         ctx.textAlign = 'center';
         ctx.fillText(sb, width * 0.5, 60);
       }
+
+      // Гарантированная отрисовка объёмных игроков команд прямо поверх корта в 3D
+      const isVolley = mode === 'volleyball';
+      const perTeam = isVolley ? 6 : 5;
+      const tPhase = this.t * 1.4;
+      const ballObj = room._ball || { x: (x0 + x1) * 0.5, y: (y0 + y1) * 0.5, z: 0 };
+
+      for (let t = 0; t < 2; t++) {
+        const isBlue = t === 0;
+        const shirtCol = isBlue ? '#0284c7' : '#ea580c';
+        const pantsCol = isBlue ? '#1e3a8a' : '#7c2d12';
+        for (let idx = 0; idx < perTeam; idx++) {
+          const fracX = isBlue
+            ? 0.22 + (idx % 3) * 0.1 + Math.sin(tPhase + idx * 1.3) * 0.05
+            : 0.78 - (idx % 3) * 0.1 + Math.cos(tPhase + idx * 1.1) * 0.05;
+          const fracY = 0.22 + ((idx * 0.17 + t * 0.08) % 0.58) + Math.sin(tPhase * 0.8 + idx) * 0.05;
+          const wx = x0 + 48 + Math.max(0.08, Math.min(0.92, fracX)) * ((x1 - x0) - 96);
+          const wy = y0 + 42 + Math.max(0.1, Math.min(0.9, fracY)) * ((y1 - y0) - 84);
+          const p = this.worldToScreen(wx, wy, room, 4);
+
+          const stride = Math.sin(tPhase * 3.5 + idx);
+          const bob = Math.abs(Math.cos(tPhase * 3.5 + idx)) * 2.2;
+          const footY = p.y;
+          const hipY = p.y - 13 - bob;
+          const shY = p.y - 26 - bob;
+          const headY = p.y - 36 - bob;
+
+          ctx.save();
+          // Тень на паркете
+          ctx.fillStyle = 'rgba(15, 23, 42, 0.36)';
+          ctx.beginPath();
+          ctx.ellipse(p.x + 2, footY + 1, 13, 4.5, 0, 0, Math.PI * 2);
+          ctx.fill();
+
+          // Ноги
+          ctx.strokeStyle = pantsCol;
+          ctx.lineWidth = 4.6;
+          ctx.lineCap = 'round';
+          ctx.beginPath();
+          ctx.moveTo(p.x - 4, hipY);
+          ctx.lineTo(p.x - 4 - stride * 5, footY);
+          ctx.moveTo(p.x + 4, hipY);
+          ctx.lineTo(p.x + 4 + stride * 5, footY);
+          ctx.stroke();
+
+          // Торс
+          ctx.fillStyle = shirtCol;
+          this.roundRect(ctx, p.x - 10, shY - 2, 20, 13, 5, true, false);
+          ctx.strokeStyle = '#ffffff';
+          ctx.lineWidth = 1.3;
+          this.roundRect(ctx, p.x - 10, shY - 2, 20, 13, 5, false, true);
+
+          // Руки
+          ctx.strokeStyle = shirtCol;
+          ctx.lineWidth = 3.8;
+          ctx.beginPath();
+          ctx.moveTo(p.x - 9, shY + 2);
+          ctx.lineTo(p.x - 12 + stride * 4, shY + 8 - stride * 2);
+          ctx.moveTo(p.x + 9, shY + 2);
+          ctx.lineTo(p.x + 12 - stride * 4, shY + 8 + stride * 2);
+          ctx.stroke();
+
+          // Голова и волосы
+          ctx.fillStyle = '#f1c29b';
+          ctx.beginPath();
+          ctx.arc(p.x, headY, 6.8, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = '#1e293b';
+          ctx.beginPath();
+          ctx.arc(p.x, headY - 1.5, 7, Math.PI * 0.95, Math.PI * 2.05);
+          ctx.fill();
+          ctx.restore();
+        }
+      }
+
+      // Мяч в объёме поверх поля
+      const bClampX = Math.max(x0 + 50, Math.min(x1 - 50, ballObj.x || (x0 + x1) * 0.5));
+      const bClampY = Math.max(y0 + 40, Math.min(y1 - 40, ballObj.y || (y0 + y1) * 0.5));
+      const bSh = this.worldToScreen(bClampX, bClampY, room, 4);
+      const bPos = this.worldToScreen(bClampX, bClampY, room, 4 + (ballObj.z || 0));
+      ctx.save();
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.35)';
+      ctx.beginPath();
+      ctx.ellipse(bSh.x, bSh.y, 7.5, 3.5, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#f97316';
+      ctx.beginPath();
+      ctx.arc(bPos.x, bPos.y, 6.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = '#0f172a';
+      ctx.lineWidth = 1.3;
+      ctx.stroke();
+      ctx.restore();
     }
     if (false && room.isBasketballCourt && room._ball) {
       const b = room._ball;
