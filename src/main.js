@@ -1426,7 +1426,132 @@ function forceShowSportsHallHubAndPlayers() {
   }
 }
 
+function syncSportsHallRuntime() {
+  if (typeof currentRoomId === 'undefined' || currentRoomId !== 'sports_hall') {
+    const bar = document.getElementById('sportsHallHubBar');
+    if (bar) bar.style.display = 'none';
+    return;
+  }
+
+  const mode = typeof currentSportMode !== 'undefined' ? currentSportMode : 'basketball';
+  const count = mode === 'volleyball' ? 6 : 5;
+  const blueCoords = [
+    [320, 345], [430, 210], [450, 480], [610, 255], [650, 420], [520, 345]
+  ];
+  const orangeCoords = [
+    [790, 345], [690, 205], [670, 485], [500, 255], [470, 420], [615, 345]
+  ];
+
+  for (let i = 1; i <= 6; i++) {
+    const bId = 'bball_blue_' + i;
+    let bp = npcState.find((n) => n.id === bId);
+    if (!bp) {
+      bp = {
+        id: bId,
+        name: 'Игрок ' + i + ' (Синие)',
+        role: 'Команда «Синие»',
+        status: 'На площадке',
+        color: '#0284c7',
+        avatar: { hair: '#1e293b', shirt: '#0284c7', skin: '#f1c29b', pants: '#1e3a8a', skinId: 'sport' },
+        waypoints: [],
+        wpIndex: 0,
+        waitTimer: 0
+      };
+      npcState.push(bp);
+    }
+    bp.roomId = i <= count ? 'sports_hall' : '_bench_sports_hall';
+    bp.team = 'blue';
+    bp.homeX = blueCoords[i - 1][0];
+    bp.homeY = blueCoords[i - 1][1];
+    if (typeof bp.x !== 'number' || Number.isNaN(bp.x)) bp.x = bp.homeX;
+    if (typeof bp.y !== 'number' || Number.isNaN(bp.y)) bp.y = bp.homeY;
+
+    const oId = 'bball_orange_' + i;
+    let op = npcState.find((n) => n.id === oId);
+    if (!op) {
+      op = {
+        id: oId,
+        name: 'Игрок ' + i + ' (Оранж.)',
+        role: 'Команда «Оранжевые»',
+        status: 'На площадке',
+        color: '#ea580c',
+        avatar: { hair: '#0f172a', shirt: '#ea580c', skin: '#e6b891', pants: '#7c2d12', skinId: 'sport' },
+        waypoints: [],
+        wpIndex: 0,
+        waitTimer: 0
+      };
+      npcState.push(op);
+    }
+    op.roomId = i <= count ? 'sports_hall' : '_bench_sports_hall';
+    op.team = 'orange';
+    op.homeX = orangeCoords[i - 1][0];
+    op.homeY = orangeCoords[i - 1][1];
+    if (typeof op.x !== 'number' || Number.isNaN(op.x)) op.x = op.homeX;
+    if (typeof op.y !== 'number' || Number.isNaN(op.y)) op.y = op.homeY;
+  }
+
+  let bar = document.getElementById('sportsHallHubBar');
+  if (!bar) {
+    bar = document.createElement('div');
+    bar.id = 'sportsHallHubBar';
+    bar.style.cssText = 'position:fixed;top:48px;right:14px;z-index:920;background:rgba(15,23,42,0.94);border:1px solid rgba(56,189,248,0.6);border-radius:10px;padding:8px 10px;display:flex;flex-direction:column;gap:6px;max-width:320px;font-family:sans-serif;color:#f8fafc;box-shadow:0 8px 22px rgba(0,0,0,0.45);';
+    document.body.appendChild(bar);
+  }
+  bar.style.display = 'flex';
+
+  if (!bar.dataset.bound) {
+    bar.dataset.bound = '1';
+    const modes = [
+      ['basketball', 'Баскетбол 5×5'],
+      ['volleyball', 'Волейбол 6×6'],
+      ['futsal', 'Мини-футбол 5×5'],
+      ['fitness', 'Функционал / ОФП']
+    ];
+    bar.innerHTML = `
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+        <span id="shActiveLabel" style="font-size:11.5px;font-weight:700;color:#38bdf8;">Баскетбол 5×5</span>
+        <span style="font-size:10.5px;color:#22c55e;font-weight:700;">Бесплатно</span>
+      </div>
+      <div style="display:flex;gap:4px;flex-wrap:wrap;">
+        ${modes.map(([id, lbl]) => `<button type="button" data-sh-mode="${id}" style="padding:4px 7px;border-radius:6px;border:1px solid #334155;background:#1e293b;color:#fff;font-size:10.5px;cursor:pointer;">${lbl}</button>`).join('')}
+      </div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;">
+        <button type="button" id="shTrainBtn" style="flex:1 1 125px;background:#16a34a;color:#fff;border:none;border-radius:6px;padding:6px 8px;font-size:11px;font-weight:700;cursor:pointer;">🏋️ Записаться на тренировку</button>
+        <button type="button" id="shBookBtn" style="flex:1 1 125px;background:#d97706;color:#fff;border:none;border-radius:6px;padding:6px 8px;font-size:11px;font-weight:700;cursor:pointer;">🏟 Забронировать зал</button>
+      </div>
+    `;
+    bar.querySelectorAll('[data-sh-mode]').forEach((btn) => {
+      btn.onclick = () => {
+        if (typeof setSportMode === 'function') setSportMode(btn.dataset.shMode);
+        else currentSportMode = btn.dataset.shMode;
+      };
+    });
+    bar.querySelector('#shTrainBtn').onclick = () => {
+      if (typeof openTrainingSignupModal === 'function') openTrainingSignupModal(currentSportMode);
+    };
+    bar.querySelector('#shBookBtn').onclick = () => {
+      if (typeof openHallBookingModal === 'function') openHallBookingModal(currentSportMode);
+    };
+  }
+
+  const activeMap = {
+    basketball: 'Баскетбол 5×5',
+    volleyball: 'Волейбол 6×6',
+    futsal: 'Мини-футбол 5×5',
+    fitness: 'Функционал / ОФП'
+  };
+  const lblEl = bar.querySelector('#shActiveLabel');
+  if (lblEl) lblEl.textContent = activeMap[mode] || 'Спортзал';
+  bar.querySelectorAll('[data-sh-mode]').forEach((btn) => {
+    const isAct = btn.dataset.shMode === mode;
+    btn.style.background = isAct ? '#0284c7' : '#1e293b';
+    btn.style.borderColor = isAct ? '#38bdf8' : '#334155';
+    btn.style.fontWeight = isAct ? '700' : '500';
+  });
+}
+
 function loop() {
+  syncSportsHallRuntime();
   forceShowSportsHallHubAndPlayers();
   ensureLabAndCourtPeople();
   updateBasketballMatch(ROOMS[currentRoomId], npcState);
