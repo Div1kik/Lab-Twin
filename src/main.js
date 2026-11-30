@@ -2446,3 +2446,306 @@ function openStaffProfileModal(npc) {
   requestAnimationFrame(stepFloor1UI);
 })();
 // === FLOOR 1 CORRIDOR & ROOM RESIZE/MOVE EDITOR END ===
+
+// === FULL BUILDING & EQUIPMENT HUB EDITOR START ===
+(function attachFullBuildingAndEquipmentHub() {
+  const PRESET_KEY = 'labtwin_custom_eq_presets_v1';
+
+  const BUILTIN_PRESETS = [
+    {
+      key: 'press_russia',
+      keywords: 'пресс рф гидравлика сжатие испытание',
+      title: 'Гидравлический пресс (РФ)',
+      item: { id: 'press_russia', name: 'Пресс (РФ)', w: 96, h: 68, rot: 0, color: '#2563eb', interactive: true, gost: 'ГОСТ 21153.2-84', method: 'Определение предела прочности при одноосном сжатии.', gameType: 'uniaxial_compression', gameTitle: 'Одноосное сжатие' }
+    },
+    {
+      key: 'radio_microscope',
+      keywords: 'микроскоп радиомикроскоп шлиф текстура 1 этаж',
+      title: 'Радиомикроскоп (2.0 м)',
+      item: { id: 'radio_microscope', name: 'Радиомикроскоп (2.0 м)', w: 160, h: 160, rot: 0, color: '#38bdf8', interactive: true, gost: 'Микротекстурный анализ', method: 'Сканирование микротекстур породы.', gameType: 'texture_match', gameTitle: 'Соответствие микротекстур' }
+    },
+    {
+      key: 'saw_station',
+      keywords: 'пила распил керн образец пробоподготовка',
+      title: 'Камнерезный станок',
+      item: { id: 'saw_1', name: 'Камнерезный станок', w: 68, h: 52, rot: 0, color: '#16a34a', interactive: true, gost: 'Пробоподготовка керна', method: 'Резка керна и выпиливание образцов.', gameType: 'core_cutting', gameTitle: 'Распил керна' }
+    },
+    {
+      key: 'coffee_corner',
+      keywords: 'кофе кофемашина лобби кухня отдых',
+      title: 'Кофемашина (хаб)',
+      item: { id: 'suite_coffee_machine', name: 'Кофемашина', w: 48, h: 36, rot: 0, color: '#0284c7', interactive: false }
+    },
+    {
+      key: 'kitchen_unit',
+      keywords: 'кухня кухонька стол мойка кабинет',
+      title: 'Кухонный модуль',
+      item: { id: 'suite_kitchen_counter', name: 'Кухонька', w: 110, h: 52, rot: 0, color: '#f59e0b', interactive: false }
+    }
+  ];
+
+  function loadCustomPresets() {
+    try {
+      const raw = localStorage.getItem(PRESET_KEY);
+      const parsed = raw ? JSON.parse(raw) : [];
+      return Array.isArray(parsed) ? parsed : [];
+    } catch (_) {
+      return [];
+    }
+  }
+
+  function saveCustomPresets(list) {
+    try {
+      localStorage.setItem(PRESET_KEY, JSON.stringify(list));
+    } catch (_) {}
+  }
+
+  function getAllPresets() {
+    return [...BUILTIN_PRESETS, ...loadCustomPresets()];
+  }
+
+  function insertPresetByKeyword(queryStr, targetRoomId = currentRoomId) {
+    const q = (queryStr || '').trim().toLowerCase();
+    const all = getAllPresets();
+    const matched = q
+      ? all.find((p) =>
+          (p.title && p.title.toLowerCase().includes(q)) ||
+          (p.keywords && p.keywords.toLowerCase().includes(q)) ||
+          (p.key && p.key.toLowerCase().includes(q))
+        )
+      : all[0];
+
+    if (!matched || !matched.item) return null;
+    const room = ROOMS[targetRoomId];
+    if (!room) return null;
+
+    const base = matched.item;
+    const newEq = {
+      ...base,
+      id: `${base.id}_${Date.now().toString().slice(-4)}`,
+      roomId: targetRoomId,
+      x: typeof base.x === 'number' ? base.x : 260,
+      y: typeof base.y === 'number' ? base.y : 260,
+      w: base.w || 64,
+      h: base.h || 48,
+      rot: base.rot || 0
+    };
+    EQUIPMENT.push(newEq);
+    selectedEq = newEq;
+    if (typeof syncRendererEditorState === 'function') syncRendererEditorState();
+    if (typeof updateEdInfo === 'function') updateEdInfo();
+    if (typeof saveEditorState === 'function') saveEditorState();
+    return newEq;
+  }
+
+  function addNewFloorInteractive() {
+    const name = prompt('Название нового этажа (например: 3 этаж или Склад):', `Этаж ${FLOORS.length + 1}`);
+    if (!name || !name.trim()) return;
+    const dept = prompt('Назначение этажа:', 'Дополнительный уровень комплекса') || 'Уровень здания';
+    const floorId = `floor_${Date.now().toString().slice(-5)}`;
+    const roomId = `room_${Date.now().toString().slice(-5)}`;
+
+    ROOMS[roomId] = {
+      id: roomId,
+      floorId,
+      name: `Зал (${name.trim()})`,
+      subtitle: `${name.trim()} • ${dept}`,
+      width: 980,
+      height: 680,
+      isoCorner: 'bottom_right',
+      zones: [],
+      walls: [
+        { x1: 28, y1: 36, x2: 960, y2: 36, thickness: 7 },
+        { x1: 28, y1: 36, x2: 28, y2: 656, thickness: 7 }
+      ],
+      exits: [
+        { targetRoomId: 'floor1_corridor', label: '1 этаж • Коридор', hint: 'Перейти в коридор 1 этажа' },
+        { targetRoomId: 'press_hall', label: 'Подвал • Прессовый зал', hint: 'Вернуться в прессовый зал' }
+      ]
+    };
+
+    FLOORS.push({
+      id: floorId,
+      name: name.trim(),
+      department: dept.trim(),
+      unlocked: true,
+      defaultRoom: roomId
+    });
+
+    if (typeof saveEditorState === 'function') saveEditorState();
+    setRoom(roomId);
+  }
+
+  function addNewRoomInteractive() {
+    const name = prompt('Название нового помещения:', 'Новый кабинет');
+    if (!name || !name.trim()) return;
+    const roomId = `room_${Date.now().toString().slice(-5)}`;
+    const floorId = currentFloorId || 'floor_1';
+
+    ROOMS[roomId] = {
+      id: roomId,
+      floorId,
+      name: name.trim(),
+      subtitle: `${name.trim()} • Пользовательское помещение`,
+      width: 980,
+      height: 680,
+      isoCorner: 'bottom_right',
+      zones: [],
+      walls: [
+        { x1: 28, y1: 36, x2: 960, y2: 36, thickness: 7 },
+        { x1: 28, y1: 36, x2: 28, y2: 656, thickness: 7 }
+      ],
+      exits: [
+        { targetRoomId: currentRoomId, label: `Назад в ${ROOMS[currentRoomId]?.name || 'предыдущий зал'}`, hint: 'Вернуться в предыдущее помещение' },
+        { targetRoomId: 'floor1_corridor', label: '1 этаж • Коридор', hint: 'Перейти в коридор 1 этажа' }
+      ]
+    };
+
+    if (ROOMS[currentRoomId] && Array.isArray(ROOMS[currentRoomId].exits)) {
+      ROOMS[currentRoomId].exits.push({
+        targetRoomId: roomId,
+        label: name.trim(),
+        hint: 'Перейти в новое помещение'
+      });
+    }
+
+    if (typeof saveEditorState === 'function') saveEditorState();
+    setRoom(roomId);
+  }
+
+  function openEquipmentHubModal() {
+    const all = getAllPresets();
+    const cardsHtml = all
+      .map(
+        (p, idx) => `
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;background:#0f172a;border:1px solid #334155;border-radius:8px;padding:8px 10px;">
+          <div>
+            <div style="font-weight:700;font-size:12.5px;color:#f8fafc;">${p.title}</div>
+            <div style="font-size:11px;color:#94a3b8;">Ключи: ${p.keywords || p.key}</div>
+          </div>
+          <button type="button" data-insert-preset="${idx}" style="background:#0284c7;color:#fff;border:none;border-radius:6px;padding:6px 10px;font-size:11.5px;font-weight:700;cursor:pointer;">Вставить</button>
+        </div>`
+      )
+      .join('');
+
+    openModal(`
+      <div class="modal-header">
+        <div>
+          <div class="modal-title">Хаб оборудования и быстрых сборок</div>
+          <div class="modal-tag">Вставка по ключевым словам и сохранение своих пресетов в текущий зал</div>
+        </div>
+        <button id="mClose">✕</button>
+      </div>
+      <div class="modal-body" style="display:flex;flex-direction:column;gap:10px;">
+        <div style="display:flex;gap:6px;">
+          <input id="hubKwInput" type="text" placeholder="Ключевое слово: пресс, микроскоп, пила, кофе, кухня..." style="flex:1;background:#0f172a;color:#f8fafc;border:1px solid #38bdf8;border-radius:6px;padding:7px 9px;font-size:12px;" />
+          <button type="button" class="primary" id="hubKwRun">По ключу</button>
+        </div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;">
+          <input id="hubSaveTitle" type="text" placeholder="Имя своего пресета (напр. Узел шлифовки)" style="flex:1 1 180px;background:#0f172a;color:#f8fafc;border:1px solid #475569;border-radius:6px;padding:6px 8px;font-size:12px;" />
+          <input id="hubSaveTags" type="text" placeholder="Ключи через пробел" style="flex:1 1 140px;background:#0f172a;color:#f8fafc;border:1px solid #475569;border-radius:6px;padding:6px 8px;font-size:12px;" />
+          <button type="button" id="hubSaveSelected" style="background:#16a34a;color:#fff;border:none;border-radius:6px;padding:6px 10px;font-size:12px;font-weight:700;cursor:pointer;">+ Сохранить выбранный</button>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:6px;max-height:240px;overflow-y:auto;">${cardsHtml}</div>
+      </div>
+    `);
+
+    modalContent.querySelector('#mClose').onclick = closeModal;
+    modalContent.querySelector('#hubKwRun').onclick = () => {
+      const val = modalContent.querySelector('#hubKwInput').value;
+      const inserted = insertPresetByKeyword(val, currentRoomId);
+      if (inserted) {
+        closeModal();
+      } else {
+        alert('По этому ключевому слову пресет не найден — попробуй: пресс, микроскоп, пила, кофе, кухня.');
+      }
+    };
+    modalContent.querySelector('#hubSaveSelected').onclick = () => {
+      if (!selectedEq) {
+        alert('Сначала выбери прибор/объект на сцене в режиме редактора.');
+        return;
+      }
+      const title = (modalContent.querySelector('#hubSaveTitle').value || selectedEq.name || 'Свой пресет').trim();
+      const keys = (modalContent.querySelector('#hubSaveTags').value || title.toLowerCase()).trim();
+      const customList = loadCustomPresets();
+      customList.push({
+        key: `custom_${Date.now()}`,
+        title,
+        keywords: keys,
+        item: {
+          id: selectedEq.id,
+          name: selectedEq.name,
+          w: selectedEq.w,
+          h: selectedEq.h,
+          rot: selectedEq.rot || 0,
+          color: selectedEq.color || '#38bdf8',
+          interactive: Boolean(selectedEq.interactive),
+          gost: selectedEq.gost,
+          method: selectedEq.method,
+          gameType: selectedEq.gameType,
+          gameTitle: selectedEq.gameTitle
+        }
+      });
+      saveCustomPresets(customList);
+      openEquipmentHubModal();
+    };
+    modalContent.querySelectorAll('[data-insert-preset]').forEach((btn) => {
+      btn.onclick = () => {
+        const p = all[Number(btn.dataset.insertPreset)];
+        if (p) {
+          insertPresetByKeyword(p.key, currentRoomId);
+          closeModal();
+        }
+      };
+    });
+  }
+
+  function syncBuilderToolbar() {
+    if (!editMode) {
+      const bar = document.getElementById('fullBuilderBar');
+      if (bar) bar.style.display = 'none';
+      return;
+    }
+
+    let bar = document.getElementById('fullBuilderBar');
+    if (!bar) {
+      bar = document.createElement('div');
+      bar.id = 'fullBuilderBar';
+      bar.style.cssText = 'position:fixed;top:46px;left:50%;transform:translateX(-50%);z-index:1250;background:rgba(15,23,42,0.95);border:1px solid rgba(56,189,248,0.65);border-radius:9px;padding:5px 8px;display:flex;gap:5px;flex-wrap:wrap;align-items:center;max-width:96vw;font-family:sans-serif;font-size:11px;color:#f8fafc;box-shadow:0 8px 20px rgba(0,0,0,0.4);';
+      document.body.appendChild(bar);
+
+      bar.innerHTML = `
+        <button type="button" id="fbAddFloor" style="background:#0369a1;color:#fff;border:none;border-radius:6px;padding:4px 8px;font-weight:700;cursor:pointer;">+ Этаж</button>
+        <button type="button" id="fbAddRoom" style="background:#0f766e;color:#fff;border:none;border-radius:6px;padding:4px 8px;font-weight:700;cursor:pointer;">+ Помещение</button>
+        <button type="button" id="fbOpenHub" style="background:#7e22ce;color:#fff;border:none;border-radius:6px;padding:4px 8px;font-weight:700;cursor:pointer;">🧰 Хаб оборудования</button>
+        <input id="fbQuickKw" type="text" placeholder="Ключ (пресс, кофе...)" style="width:130px;background:#0f172a;color:#f8fafc;border:1px solid #475569;border-radius:6px;padding:3px 7px;font-size:11px;" />
+        <button type="button" id="fbQuickInsert" style="background:#16a34a;color:#fff;border:none;border-radius:6px;padding:4px 8px;font-weight:700;cursor:pointer;">⚡ Вставить</button>
+      `;
+
+      bar.querySelector('#fbAddFloor').onclick = addNewFloorInteractive;
+      bar.querySelector('#fbAddRoom').onclick = addNewRoomInteractive;
+      bar.querySelector('#fbOpenHub').onclick = openEquipmentHubModal;
+      bar.querySelector('#fbQuickInsert').onclick = () => {
+        const kw = bar.querySelector('#fbQuickKw').value;
+        const res = insertPresetByKeyword(kw, currentRoomId);
+        if (!res) openEquipmentHubModal();
+      };
+      bar.querySelector('#fbQuickKw').addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          const res = insertPresetByKeyword(e.target.value, currentRoomId);
+          if (!res) openEquipmentHubModal();
+        }
+      });
+    }
+
+    bar.style.display = 'flex';
+  }
+
+  function builderTick() {
+    syncBuilderToolbar();
+    requestAnimationFrame(builderTick);
+  }
+  requestAnimationFrame(builderTick);
+})();
+// === FULL BUILDING & EQUIPMENT HUB EDITOR END ===
