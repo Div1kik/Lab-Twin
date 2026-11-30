@@ -156,7 +156,7 @@ export class LabRenderer {
   }
 
   isIsoActive(room) {
-    return !this.editMode && this.viewMode === 'iso' && room && (room.id === 'press_hall' || room.id === 'sample_prep' || room.id === 'xray_lab');
+    return !this.editMode && this.viewMode === 'iso' && room && (room.id === 'press_hall' || room.id === 'sample_prep' || room.id === 'xray_lab' || room.id === 'sports_hall');
   }
 
   _getIsoAngle(room) {
@@ -481,7 +481,60 @@ export class LabRenderer {
       else this._drawIsoAvatar3D(ctx, room, item.data, isHovered);
     }
 
-    if (room.isBasketballCourt && room._ball) {
+    if (room.isBasketballCourt) {
+      const mode = room.sportMode || 'basketball';
+      const cxCourt = (x0 + x1) * 0.5;
+      const cyCourt = (y0 + y1) * 0.5;
+      const courtTopCol = mode === 'fitness' ? '#4d7c0f' : '#c88a4b';
+      this._drawIsoPrism(ctx, room, x0 + 24, y0 + 20, (x1 - x0) - 48, (y1 - y0) - 40, 0, 3, courtTopCol, '#78350f', '#451a03', 'rgba(255,255,255,0.35)');
+
+      if (mode === 'volleyball') {
+        this._drawIsoPrism(ctx, room, cxCourt - 3, y0 + 18, 6, (y1 - y0) - 36, 3, 28, '#f8fafc', '#cbd5e1', '#94a3b8');
+      } else if (mode === 'futsal') {
+        this._drawIsoPrism(ctx, room, x0 + 24, cyCourt - 48, 34, 96, 3, 22, '#e2e8f0', '#94a3b8', '#64748b', '#f8fafc', 0.85);
+        this._drawIsoPrism(ctx, room, x1 - 58, cyCourt - 48, 34, 96, 3, 22, '#e2e8f0', '#94a3b8', '#64748b', '#f8fafc', 0.85);
+      } else {
+        this._drawIsoPrism(ctx, room, x0 + 34, cyCourt - 12, 16, 24, 3, 26, '#f8fafc', '#94a3b8', '#64748b');
+        this._drawIsoPrism(ctx, room, x1 - 50, cyCourt - 12, 16, 24, 3, 26, '#f8fafc', '#94a3b8', '#64748b');
+      }
+
+      if (room._ball) {
+        const b = room._ball;
+        const sh = this.worldToScreen(b.x, b.y, room, 3);
+        const bp = this.worldToScreen(b.x, b.y, room, 3 + (b.z || 0));
+        ctx.save();
+        ctx.fillStyle = 'rgba(15, 23, 42, 0.36)';
+        ctx.beginPath();
+        ctx.ellipse(sh.x, sh.y, 8, 4, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#f97316';
+        ctx.beginPath();
+        ctx.arc(bp.x, bp.y, 7, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = '#0f172a';
+        ctx.lineWidth = 1.4;
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      if (room._score) {
+        const modeTitles = {
+          basketball: 'БАСКЕТБОЛ 5×5',
+          volleyball: 'ВОЛЕЙБОЛ 6×6',
+          futsal: 'МИНИ-ФУТБОЛ 5×5',
+          fitness: 'ОФП И ФУНКЦИОНАЛ'
+        };
+        const sb = `${modeTitles[mode] || 'СПОРТЗАЛ'}:  СИНИЕ ${room._score.blue}  :  ${room._score.orange} ОРАНЖЕВЫЕ  •  БЕСПЛАТНО`;
+        ctx.font = 'bold 12px sans-serif';
+        const sbW = ctx.measureText(sb).width + 24;
+        ctx.fillStyle = 'rgba(15, 23, 42, 0.9)';
+        this.roundRect(ctx, width * 0.5 - sbW * 0.5, 44, sbW, 24, 6, true, false);
+        ctx.fillStyle = '#facc15';
+        ctx.textAlign = 'center';
+        ctx.fillText(sb, width * 0.5, 60);
+      }
+    }
+    if (false && room.isBasketballCourt && room._ball) {
       const b = room._ball;
       ctx.save();
       ctx.fillStyle = 'rgba(15, 23, 42, 0.35)';
@@ -1064,7 +1117,60 @@ export class LabRenderer {
       else this.drawAvatar(ctx, item.data, isHovered);
     }
 
-    if (room.isBasketballCourt && room._ball) {
+    if (room.isBasketballCourt) {
+      const mode = room.sportMode || 'basketball';
+      const cxCourt = (x0 + x1) * 0.5;
+      const cyCourt = (y0 + y1) * 0.5;
+      const courtTopCol = mode === 'fitness' ? '#4d7c0f' : '#c88a4b';
+      this._drawIsoPrism(ctx, room, x0 + 24, y0 + 20, (x1 - x0) - 48, (y1 - y0) - 40, 0, 3, courtTopCol, '#78350f', '#451a03', 'rgba(255,255,255,0.35)');
+
+      if (mode === 'volleyball') {
+        this._drawIsoPrism(ctx, room, cxCourt - 3, y0 + 18, 6, (y1 - y0) - 36, 3, 28, '#f8fafc', '#cbd5e1', '#94a3b8');
+      } else if (mode === 'futsal') {
+        this._drawIsoPrism(ctx, room, x0 + 24, cyCourt - 48, 34, 96, 3, 22, '#e2e8f0', '#94a3b8', '#64748b', '#f8fafc', 0.85);
+        this._drawIsoPrism(ctx, room, x1 - 58, cyCourt - 48, 34, 96, 3, 22, '#e2e8f0', '#94a3b8', '#64748b', '#f8fafc', 0.85);
+      } else {
+        this._drawIsoPrism(ctx, room, x0 + 34, cyCourt - 12, 16, 24, 3, 26, '#f8fafc', '#94a3b8', '#64748b');
+        this._drawIsoPrism(ctx, room, x1 - 50, cyCourt - 12, 16, 24, 3, 26, '#f8fafc', '#94a3b8', '#64748b');
+      }
+
+      if (room._ball) {
+        const b = room._ball;
+        const sh = this.worldToScreen(b.x, b.y, room, 3);
+        const bp = this.worldToScreen(b.x, b.y, room, 3 + (b.z || 0));
+        ctx.save();
+        ctx.fillStyle = 'rgba(15, 23, 42, 0.36)';
+        ctx.beginPath();
+        ctx.ellipse(sh.x, sh.y, 8, 4, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#f97316';
+        ctx.beginPath();
+        ctx.arc(bp.x, bp.y, 7, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = '#0f172a';
+        ctx.lineWidth = 1.4;
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      if (room._score) {
+        const modeTitles = {
+          basketball: 'БАСКЕТБОЛ 5×5',
+          volleyball: 'ВОЛЕЙБОЛ 6×6',
+          futsal: 'МИНИ-ФУТБОЛ 5×5',
+          fitness: 'ОФП И ФУНКЦИОНАЛ'
+        };
+        const sb = `${modeTitles[mode] || 'СПОРТЗАЛ'}:  СИНИЕ ${room._score.blue}  :  ${room._score.orange} ОРАНЖЕВЫЕ  •  БЕСПЛАТНО`;
+        ctx.font = 'bold 12px sans-serif';
+        const sbW = ctx.measureText(sb).width + 24;
+        ctx.fillStyle = 'rgba(15, 23, 42, 0.9)';
+        this.roundRect(ctx, width * 0.5 - sbW * 0.5, 44, sbW, 24, 6, true, false);
+        ctx.fillStyle = '#facc15';
+        ctx.textAlign = 'center';
+        ctx.fillText(sb, width * 0.5, 60);
+      }
+    }
+    if (false && room.isBasketballCourt && room._ball) {
       const b = room._ball;
       ctx.save();
       ctx.fillStyle = 'rgba(15, 23, 42, 0.35)';
@@ -1097,7 +1203,7 @@ export class LabRenderer {
     const btnSize = 28;
     const gap = 5;
     const isIso = this.isIsoActive(room);
-    const has3D = room && (room.id === 'press_hall' || room.id === 'sample_prep' || room.id === 'xray_lab');
+    const has3D = room && (room.id === 'press_hall' || room.id === 'sample_prep' || room.id === 'xray_lab' || room.id === 'sports_hall');
     const viewBtnW = has3D ? 88 : 0;
     const baseX = width - (btnSize * 3 + gap * 2 + 12 + (viewBtnW ? viewBtnW + gap : 0));
     const baseY = height - btnSize - 10;
