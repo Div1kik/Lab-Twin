@@ -2103,3 +2103,181 @@ function openStaffProfileModal(npc) {
   requestAnimationFrame(frameStep);
 })();
 // === FINAL SPORTS HALL RUNTIME END ===
+
+// === SPORT SPECIFIC BALL & PLAYER BEHAVIOR START ===
+(function attachSportSpecificBehavior() {
+  let bTick = 0;
+
+  function stepSportsBehavior() {
+    if (typeof currentRoomId === 'undefined' || currentRoomId !== 'sports_hall') return;
+    const room = ROOMS && ROOMS.sports_hall;
+    if (!room) return;
+
+    const mode = (typeof currentSportMode !== 'undefined' && currentSportMode) ? currentSportMode : 'basketball';
+    room.sportMode = mode;
+    if (!room._score) room._score = { blue: 12, orange: 10 };
+    if (!room._ball) room._ball = { x: 380, y: 340, z: 0, color: '#f97316', visible: true };
+
+    bTick++;
+    const players = npcState.filter((n) => n.roomId === 'sports_hall' && (n.team === 'blue' || n.team === 'orange'));
+    if (!players.length) return;
+
+    const cycle = 220;
+    const poss = Math.floor(bTick / cycle);
+    const t = (bTick % cycle) / cycle;
+    const blueTurn = poss % 2 === 0;
+    const dir = blueTurn ? 1 : -1;
+    const activeSide = players.filter((p) => (blueTurn ? p.team === 'blue' : p.team === 'orange'));
+    const carrier = activeSide[poss % Math.max(1, activeSide.length)] || players[0];
+
+    if (mode === 'basketball') {
+      room._ball.visible = true;
+      room._ball.color = '#f97316';
+      for (const p of players) {
+        const isAtt = (blueTurn && p.team === 'blue') || (!blueTurn && p.team === 'orange');
+        let tx = p.homeX + (isAtt ? dir * 65 : dir * 40) + Math.sin(bTick * 0.05 + p.homeY * 0.03) * 24;
+        let ty = p.homeY + Math.cos(bTick * 0.055 + p.homeX * 0.02) * 26;
+        if (p === carrier) {
+          tx = blueTurn ? 520 + Math.sin(bTick * 0.07) * 20 : 210 + Math.sin(bTick * 0.07) * 20;
+          ty = 340 + Math.cos(bTick * 0.06) * 48;
+        }
+        tx = Math.max(110, Math.min(620, tx));
+        ty = Math.max(135, Math.min(545, ty));
+        const dx = tx - p.x;
+        const dy = ty - p.y;
+        const dist = Math.hypot(dx, dy);
+        if (dist > 1.2) {
+          p.x += (dx / dist) * 2.2;
+          p.y += (dy / dist) * 2.2;
+          p._walking = true;
+          p._phase = (p._phase || 0) + 0.25;
+        }
+        p._working = p === carrier;
+      }
+
+      const hoopX = blueTurn ? 625 : 105;
+      const hoopY = 340;
+      if (t < 0.75) {
+        // Дриблинг с частым отскоком от паркета
+        room._ball.x = carrier.x + dir * 11;
+        room._ball.y = carrier.y - 3;
+        room._ball.z = Math.abs(Math.sin(bTick * 0.34)) * 15;
+      } else {
+        // Высокий бросок по дуге в баскетбольное кольцо
+        const st = (t - 0.75) / 0.25;
+        room._ball.x = carrier.x + (hoopX - carrier.x) * st;
+        room._ball.y = carrier.y + (hoopY - carrier.y) * st;
+        room._ball.z = 12 + Math.sin(st * Math.PI) * 68;
+        if (bTick % cycle === cycle - 1) {
+          if (blueTurn) room._score.blue += 2;
+          else room._score.orange += 2;
+        }
+      }
+    } else if (mode === 'volleyball') {
+      room._ball.visible = true;
+      room._ball.color = '#fef08a';
+      const netX = 365;
+      for (const p of players) {
+        const minX = p.team === 'blue' ? 115 : netX + 26;
+        const maxX = p.team === 'blue' ? netX - 26 : 625;
+        const tx = Math.max(minX, Math.min(maxX, p.homeX + Math.sin(bTick * 0.045 + p.homeY * 0.025) * 28));
+        const ty = Math.max(135, Math.min(545, p.homeY + Math.cos(bTick * 0.05 + p.homeX * 0.02) * 30));
+        const dx = tx - p.x;
+        const dy = ty - p.y;
+        const dist = Math.hypot(dx, dy);
+        if (dist > 1.2) {
+          p.x += (dx / dist) * 1.9;
+          p.y += (dy / dist) * 1.9;
+          p._walking = true;
+          p._phase = (p._phase || 0) + 0.22;
+        }
+        p._working = p === carrier;
+      }
+
+      // Переброс волейбольного мяча через сетку на сторону соперника
+      const targetX = blueTurn ? 525 : 205;
+      const targetY = 340 + Math.sin(bTick * 0.045) * 65;
+      room._ball.x = carrier.x + (targetX - carrier.x) * t;
+      room._ball.y = carrier.y + (targetY - carrier.y) * t;
+      room._ball.z = 16 + Math.sin(t * Math.PI) * 72;
+      if (bTick % cycle === cycle - 1) {
+        if (blueTurn) room._score.blue += 1;
+        else room._score.orange += 1;
+      }
+    } else if (mode === 'futsal') {
+      room._ball.visible = true;
+      room._ball.color = '#f8fafc';
+      for (const p of players) {
+        const isAtt = (blueTurn && p.team === 'blue') || (!blueTurn && p.team === 'orange');
+        let tx = p.homeX + (isAtt ? dir * 75 : dir * 45) + Math.sin(bTick * 0.055 + p.homeY * 0.03) * 26;
+        let ty = p.homeY + Math.cos(bTick * 0.06 + p.homeX * 0.02) * 24;
+        if (p === carrier) {
+          tx = blueTurn ? 560 + Math.cos(bTick * 0.07) * 22 : 165 + Math.cos(bTick * 0.07) * 22;
+          ty = 340 + Math.sin(bTick * 0.06) * 42;
+        }
+        tx = Math.max(115, Math.min(615, tx));
+        ty = Math.max(140, Math.min(540, ty));
+        const dx = tx - p.x;
+        const dy = ty - p.y;
+        const dist = Math.hypot(dx, dy);
+        if (dist > 1.2) {
+          p.x += (dx / dist) * 2.35;
+          p.y += (dy / dist) * 2.35;
+          p._walking = true;
+          p._phase = (p._phase || 0) + 0.28;
+        }
+        p._working = p === carrier;
+      }
+
+      // Низовой пас/ведение по полу и удар по воротам мини-футбола
+      const gateX = blueTurn ? 635 : 95;
+      const gateY = 340;
+      if (t < 0.72) {
+        room._ball.x = carrier.x + dir * 12;
+        room._ball.y = carrier.y + 4;
+        room._ball.z = Math.abs(Math.sin(bTick * 0.22)) * 4;
+      } else {
+        const st = (t - 0.72) / 0.28;
+        room._ball.x = carrier.x + (gateX - carrier.x) * st;
+        room._ball.y = carrier.y + (gateY - carrier.y) * st;
+        room._ball.z = Math.abs(Math.sin(st * Math.PI)) * 10;
+        if (bTick % cycle === cycle - 1) {
+          if (blueTurn) room._score.blue += 1;
+          else room._score.orange += 1;
+        }
+      }
+    } else {
+      // Функционал / ОФП: работа по круговым станциям, мяч убран
+      room._ball.visible = false;
+      const stations = [
+        [210, 210], [365, 185], [520, 210],
+        [545, 340], [520, 470], [365, 495],
+        [210, 470], [185, 340]
+      ];
+      players.forEach((p, idx) => {
+        const stIdx = (idx + Math.floor(bTick / 160)) % stations.length;
+        const tx = stations[stIdx][0] + Math.sin(bTick * 0.04 + idx) * 14;
+        const ty = stations[stIdx][1] + Math.cos(bTick * 0.04 + idx) * 14;
+        const dx = tx - p.x;
+        const dy = ty - p.y;
+        const dist = Math.hypot(dx, dy);
+        if (dist > 1.2) {
+          p.x += (dx / dist) * 1.65;
+          p.y += (dy / dist) * 1.65;
+          p._walking = true;
+          p._phase = (p._phase || 0) + 0.2;
+        } else {
+          p._walking = false;
+        }
+        p._working = dist <= 1.2;
+      });
+    }
+  }
+
+  function tickLoop() {
+    stepSportsBehavior();
+    requestAnimationFrame(tickLoop);
+  }
+  requestAnimationFrame(tickLoop);
+})();
+// === SPORT SPECIFIC BALL & PLAYER BEHAVIOR END ===
