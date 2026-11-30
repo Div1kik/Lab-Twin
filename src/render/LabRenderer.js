@@ -457,9 +457,11 @@ export class LabRenderer {
       if (typeof eq.depthBias === 'number') depthKey += eq.depthBias;
       drawables.push({ kind: 'eq', depthKey, data: eq });
     }
-    for (const npc of staffList) {
-      const depthKey = isLeftCorner ? (npc.y - npc.x) : (npc.x + npc.y);
-      drawables.push({ kind: 'npc', depthKey, data: npc });
+    if (!room.isBasketballCourt) {
+      for (const npc of staffList) {
+        const depthKey = isLeftCorner ? (npc.y - npc.x) : (npc.x + npc.y);
+        drawables.push({ kind: 'npc', depthKey, data: npc });
+      }
     }
     drawables.sort((a, b) => a.depthKey - b.depthKey);
 
@@ -582,7 +584,7 @@ export class LabRenderer {
             ? 0.22 + (idx % 3) * 0.1 + Math.sin(tPhase + idx * 1.3) * 0.05
             : 0.78 - (idx % 3) * 0.1 + Math.cos(tPhase + idx * 1.1) * 0.05;
           const fracY = 0.22 + ((idx * 0.17 + t * 0.08) % 0.58) + Math.sin(tPhase * 0.8 + idx) * 0.05;
-          const wx = x0 + 48 + Math.max(0.08, Math.min(0.92, fracX)) * ((x1 - x0) - 96);
+          const wx = x0 + 90 + Math.max(0.1, Math.min(0.9, fracX)) * ((x1 - x0) - 140);
           const wy = y0 + 42 + Math.max(0.1, Math.min(0.9, fracY)) * ((y1 - y0) - 84);
           const p = this.worldToScreen(wx, wy, room, 4);
 
@@ -1345,7 +1347,7 @@ export class LabRenderer {
             ? 0.22 + (idx % 3) * 0.1 + Math.sin(tPhase + idx * 1.3) * 0.05
             : 0.78 - (idx % 3) * 0.1 + Math.cos(tPhase + idx * 1.1) * 0.05;
           const fracY = 0.22 + ((idx * 0.17 + t * 0.08) % 0.58) + Math.sin(tPhase * 0.8 + idx) * 0.05;
-          const wx = x0 + 48 + Math.max(0.08, Math.min(0.92, fracX)) * ((x1 - x0) - 96);
+          const wx = x0 + 90 + Math.max(0.1, Math.min(0.9, fracX)) * ((x1 - x0) - 140);
           const wy = y0 + 42 + Math.max(0.1, Math.min(0.9, fracY)) * ((y1 - y0) - 84);
           const p = this.worldToScreen(wx, wy, room, 4);
 
