@@ -58,19 +58,20 @@ mobileStyle.textContent = `
     min-height: 36px;
     touch-action: manipulation;
   }
-  @media (max-width: 768px) {
+    @media (max-width: 768px) {
     .editor-bar {
-      bottom: calc(8px + env(safe-area-inset-bottom)) !important;
-      padding: 6px 8px !important;
-      gap: 4px !important;
-      max-width: 98vw !important;
-      font-size: 11px !important;
+      top: calc(6px + env(safe-area-inset-top)) !important;
+      bottom: auto !important;
+      padding: 3px 6px !important;
+      gap: 3px !important;
+      max-width: 96vw !important;
+      font-size: 10px !important;
     }
     .editor-bar button {
-      padding: 6px 8px !important;
-      font-size: 11px !important;
-    }
-    #edInfo {
+      padding: 3px 6px !important;
+      font-size: 10px !important;
+      min-height: 26px !important;
+    }#edInfo {
       max-width: 100% !important;
       width: 100%;
       font-size: 11px !important;
@@ -94,9 +95,9 @@ if (!document.getElementById('labtwin-mobile-style')) {
 }
 const editorBar = document.createElement('div');
 editorBar.className = 'editor-bar';
-editorBar.style.cssText = 'position:fixed;bottom:52px;left:50%;transform:translateX(-50%);z-index:900;background:rgba(15,23,42,0.96);border:1px solid #38bdf8;border-radius:10px;padding:8px 12px;display:flex;gap:6px;flex-wrap:wrap;align-items:center;max-width:96vw;font-family:sans-serif;font-size:12px;color:#f8fafc;box-shadow:0 8px 24px rgba(0,0,0,0.45);';
+editorBar.style.cssText = 'position:fixed;top:10px;left:50%;transform:translateX(-50%);z-index:900;background:rgba(15,23,42,0.92);border:1px solid rgba(56,189,248,0.65);border-radius:8px;padding:4px 8px;display:flex;gap:4px;flex-wrap:wrap;align-items:center;max-width:96vw;font-family:sans-serif;font-size:10.5px;color:#f8fafc;box-shadow:0 6px 18px rgba(0,0,0,0.35);';
 editorBar.innerHTML = `
-  <button id="edToggle" style="background:#0284c7;color:#fff;border:none;border-radius:6px;padding:6px 10px;font-weight:700;cursor:pointer;">🛠 Редактор: ВЫКЛ</button>
+  <button id="edToggle" style="background:#0284c7;color:#fff;border:none;border-radius:5px;padding:3px 7px;font-size:10.5px;font-weight:700;cursor:pointer;line-height:1.2;">🛠 Редактор: ВЫКЛ</button>
   <button id="edModeEq" style="display:none;background:#1e293b;color:#e2e8f0;border:1px solid #475569;border-radius:6px;padding:5px 8px;cursor:pointer;">Приборы/Люди</button>
   <button id="edModeWall" style="display:none;background:#1e293b;color:#e2e8f0;border:1px solid #475569;border-radius:6px;padding:5px 8px;cursor:pointer;">Стены</button>
   <button id="edModeDoor" style="display:none;background:#1e293b;color:#e2e8f0;border:1px solid #475569;border-radius:6px;padding:5px 8px;cursor:pointer;">Двери/Роллеты</button>
