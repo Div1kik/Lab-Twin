@@ -1695,3 +1695,411 @@ function openStaffProfileModal(npc) {
   }, { passive: false });
 })();
 // === LABTWIN MOBILE & STAFF TAP PATCH END ===
+// === FINAL SPORTS HALL RUNTIME START ===
+(function initFinalSportsHallRuntime() {
+  if (typeof SPORTS_MODES === 'undefined') {
+    window.SPORTS_MODES = {
+      basketball: {
+        id: 'basketball',
+        label: 'Баскетбол 5×5',
+        subtitle: 'Матч 5×5 • Команды «Геотехника» и «Аналитика»',
+        coach: 'Артём Волков (тренер по баскетболу)',
+        vibe: 'Динамичный игровой темп, открытые слоты для знакомства с командой и разбор комбинаций.'
+      },
+      volleyball: {
+        id: 'volleyball',
+        label: 'Волейбол 6×6',
+        subtitle: 'Игра 6×6 • Сетка по центру и командный приём',
+        coach: 'Елена Морозова (тренер игровых видов)',
+        vibe: 'Командная сыгранность, страховка и дружеские микс-игры после основной тренировки.'
+      },
+      futsal: {
+        id: 'futsal',
+        label: 'Мини-футбол 5×5',
+        subtitle: 'Мини-футбол 5×5 • Быстрые атаки и ворота на площадке',
+        coach: 'Денис Соколов (тренер по мини-футболу)',
+        vibe: 'Интенсивная кардио-нагрузка, розыгрыши в пас и регулярные вечерние составы.'
+      },
+      fitness: {
+        id: 'fitness',
+        label: 'Функционал / ОФП',
+        subtitle: 'Групповая ОФП • Выносливость, взрывная сила и мобильность',
+        coach: 'Максим Орлов (инструктор ОФП и восстановления)',
+        vibe: 'Круговые станции, работа в парах и комфортный вход для новичков любого уровня.'
+      }
+    };
+  }
+
+  if (typeof currentSportMode === 'undefined') {
+    window.currentSportMode = 'basketball';
+  }
+
+  function getMode() {
+    return (typeof currentSportMode !== 'undefined' && SPORTS_MODES[currentSportMode])
+      ? currentSportMode
+      : 'basketball';
+  }
+
+  function applySportMode(modeId) {
+    if (!SPORTS_MODES[modeId]) return;
+    currentSportMode = modeId;
+    const room = ROOMS && ROOMS.sports_hall;
+    if (room) {
+      room.sportMode = modeId;
+      room.isBasketballCourt = true;
+      room.floorId = 'floor_2';
+      room.subtitle = '2 этаж • ' + SPORTS_MODES[modeId].subtitle;
+      const subEl = document.getElementById('roomSubtitle');
+      if (subEl && currentRoomId === 'sports_hall') subEl.textContent = room.subtitle;
+    }
+    ensurePlayersAndHub(true);
+  }
+
+  function showTrainingWindow() {
+    const mode = getMode();
+    const sp = SPORTS_MODES[mode];
+    const chips = Object.values(SPORTS_MODES).map((m) => {
+      const act = m.id === mode;
+      return `<button type="button" data-tr-mode="${m.id}" style="padding:6px 10px;border-radius:7px;border:1px solid ${act ? '#38bdf8' : '#475569'};background:${act ? '#0284c7' : '#1e293b'};color:#fff;font-size:12px;font-weight:${act ? '700' : '500'};cursor:pointer;">${m.label}</button>`;
+    }).join('');
+
+    openModal(`
+      <div class="modal-header">
+        <div>
+          <div class="modal-title">Записаться на тренировку</div>
+          <div class="modal-tag">Живая группа, тренер и знакомство с составом</div>
+        </div>
+        <button id="mClose">✕</button>
+      </div>
+      <div class="modal-body" style="display:flex;flex-direction:column;gap:10px;">
+        <div style="display:flex;gap:6px;flex-wrap:wrap;">${chips}</div>
+        <div style="background:rgba(15,23,42,0.65);border:1px solid #334155;border-radius:8px;padding:10px;font-size:12px;line-height:1.45;">
+          <div><strong>Направление:</strong> ${sp.label}</div>
+          <div><strong>Тренер:</strong> ${sp.coach}</div>
+          <div style="color:#cbd5e1;margin-top:4px;">${sp.vibe}</div>
+        </div>
+        <label style="display:flex;flex-direction:column;gap:4px;font-size:12px;">
+          <span>Время тренировки</span>
+          <select id="trSlot" style="background:#0f172a;color:#f8fafc;border:1px solid #475569;border-radius:6px;padding:7px 8px;">
+            <option>Сегодня • 19:00</option>
+            <option>Сегодня • 20:30</option>
+            <option>Завтра • 18:30</option>
+            <option>Суббота • 11:00</option>
+          </select>
+        </label>
+        <label style="display:flex;flex-direction:column;gap:4px;font-size:12px;">
+          <span>Ваше имя и уровень</span>
+          <input id="trUser" type="text" placeholder="Например: Владислав, средний уровень" style="background:#0f172a;color:#f8fafc;border:1px solid #475569;border-radius:6px;padding:7px 8px;" />
+        </label>
+      </div>
+      <div class="modal-actions">
+        <button id="mCancel">Отмена</button>
+        <button class="primary" id="mSendTrain">Записаться</button>
+      </div>
+    `);
+
+    modalContent.querySelector('#mClose').onclick = closeModal;
+    modalContent.querySelector('#mCancel').onclick = closeModal;
+    modalContent.querySelectorAll('[data-tr-mode]').forEach((b) => {
+      b.onclick = () => {
+        applySportMode(b.dataset.trMode);
+        showTrainingWindow();
+      };
+    });
+    modalContent.querySelector('#mSendTrain').onclick = () => {
+      const slot = modalContent.querySelector('#trSlot').value;
+      const who = (modalContent.querySelector('#trUser').value || 'Участник').trim();
+      alert(`Вы записаны на тренировку!\nНаправление: ${sp.label}\nВремя: ${slot}\nУчастник: ${who}`);
+      closeModal();
+    };
+  }
+
+  function showBookingWindow() {
+    const mode = getMode();
+    const sp = SPORTS_MODES[mode];
+    let hrs = 1;
+
+    const redraw = () => {
+      const chips = Object.values(SPORTS_MODES).map((m) => {
+        const act = m.id === mode;
+        return `<button type="button" data-bk-mode="${m.id}" style="padding:6px 10px;border-radius:7px;border:1px solid ${act ? '#f59e0b' : '#475569'};background:${act ? '#d97706' : '#1e293b'};color:#fff;font-size:12px;font-weight:${act ? '700' : '500'};cursor:pointer;">${m.label}</button>`;
+      }).join('');
+
+      const durBtns = [1, 1.5, 2].map((h) => {
+        const act = hrs === h;
+        return `<button type="button" data-bk-h="${h}" style="padding:6px 10px;border-radius:7px;border:1px solid ${act ? '#38bdf8' : '#475569'};background:${act ? '#0369a1' : '#1e293b'};color:#fff;font-size:12px;cursor:pointer;">${h} ч</button>`;
+      }).join('');
+
+      openModal(`
+        <div class="modal-header">
+          <div>
+            <div class="modal-title">Забронировать зал</div>
+            <div class="modal-tag">Свободное окно под игру, спарринг или свою команду</div>
+          </div>
+          <button id="mClose">✕</button>
+        </div>
+        <div class="modal-body" style="display:flex;flex-direction:column;gap:10px;">
+          <div style="display:flex;gap:6px;flex-wrap:wrap;">${chips}</div>
+          <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+            <span style="font-size:12px;color:#cbd5e1;">Длительность:</span>
+            ${durBtns}
+          </div>
+          <div style="background:rgba(15,23,42,0.65);border:1px solid #334155;border-radius:8px;padding:10px;font-size:12px;line-height:1.45;">
+            <div><strong>Режим площадки:</strong> ${sp.label}</div>
+            <div><strong>Длительность:</strong> ${hrs} ч</div>
+          </div>
+          <label style="display:flex;flex-direction:column;gap:4px;font-size:12px;">
+            <span>Время начала и комментарий</span>
+            <input id="bkComment" type="text" placeholder="Например: 21:00, берём мячи и манишки" style="background:#0f172a;color:#f8fafc;border:1px solid #475569;border-radius:6px;padding:7px 8px;" />
+          </label>
+        </div>
+        <div class="modal-actions">
+          <button id="mCancel">Отмена</button>
+          <button class="primary" id="mSendBook">Забронировать</button>
+        </div>
+      `);
+
+      modalContent.querySelector('#mClose').onclick = closeModal;
+      modalContent.querySelector('#mCancel').onclick = closeModal;
+      modalContent.querySelectorAll('[data-bk-mode]').forEach((b) => {
+        b.onclick = () => {
+          applySportMode(b.dataset.bkMode);
+          showBookingWindow();
+        };
+      });
+      modalContent.querySelectorAll('[data-bk-h]').forEach((b) => {
+        b.onclick = () => {
+          hrs = Number(b.dataset.bkH);
+          redraw();
+        };
+      });
+      modalContent.querySelector('#mSendBook').onclick = () => {
+        const note = (modalContent.querySelector('#bkComment').value || 'Стандартная подготовка зала').trim();
+        alert(`Зал забронирован!\nРежим: ${sp.label}\nДлительность: ${hrs} ч\nКомментарий: ${note}`);
+        closeModal();
+      };
+    };
+
+    redraw();
+  }
+
+  let tick = 0;
+
+  function ensurePlayersAndHub(forcePos = false) {
+    const room = ROOMS && ROOMS.sports_hall;
+    if (room) {
+      room.floorId = 'floor_2';
+      room.isBasketballCourt = true;
+      room.sportMode = getMode();
+      if (!room.isoCorner) room.isoCorner = 'bottom_right';
+      if (!room._score) room._score = { blue: 12, orange: 10 };
+      if (!room._ball) room._ball = { x: 380, y: 340, z: 0 };
+    }
+
+    const inSports = (typeof currentRoomId !== 'undefined' && currentRoomId === 'sports_hall');
+    let hub = document.getElementById('finalSportsHub');
+
+    if (!inSports) {
+      if (hub) hub.style.display = 'none';
+      return;
+    }
+
+    const mode = getMode();
+    const count = mode === 'volleyball' ? 6 : 5;
+    const blueSpots = [
+      [180, 340], [260, 210], [270, 470], [330, 250], [340, 420], [300, 340]
+    ];
+    const orangeSpots = [
+      [560, 340], [480, 210], [470, 470], [420, 250], [415, 420], [450, 340]
+    ];
+
+    for (let i = 1; i <= 6; i++) {
+      const bId = 'bball_blue_' + i;
+      let bp = npcState.find((n) => n.id === bId);
+      if (!bp) {
+        bp = {
+          id: bId,
+          name: 'Игрок ' + i + ' (Синие)',
+          role: SPORTS_MODES[mode].label + ' • Синие',
+          status: 'На площадке',
+          color: '#0284c7',
+          avatar: { hair: '#1e293b', shirt: '#0284c7', skin: '#f1c29b', pants: '#1e3a8a', skinId: 'sport' },
+          waypoints: [],
+          wpIndex: 0,
+          waitTimer: 0
+        };
+        npcState.push(bp);
+      }
+      bp.roomId = i <= count ? 'sports_hall' : '_bench_sports_hall';
+      bp.team = 'blue';
+      bp.homeX = blueSpots[i - 1][0];
+      bp.homeY = blueSpots[i - 1][1];
+      if (forcePos || typeof bp.x !== 'number' || Number.isNaN(bp.x)) bp.x = bp.homeX;
+      if (forcePos || typeof bp.y !== 'number' || Number.isNaN(bp.y)) bp.y = bp.homeY;
+
+      const oId = 'bball_orange_' + i;
+      let op = npcState.find((n) => n.id === oId);
+      if (!op) {
+        op = {
+          id: oId,
+          name: 'Игрок ' + i + ' (Оранж.)',
+          role: SPORTS_MODES[mode].label + ' • Оранжевые',
+          status: 'На площадке',
+          color: '#ea580c',
+          avatar: { hair: '#0f172a', shirt: '#ea580c', skin: '#e6b891', pants: '#7c2d12', skinId: 'sport' },
+          waypoints: [],
+          wpIndex: 0,
+          waitTimer: 0
+        };
+        npcState.push(op);
+      }
+      op.roomId = i <= count ? 'sports_hall' : '_bench_sports_hall';
+      op.team = 'orange';
+      op.homeX = orangeSpots[i - 1][0];
+      op.homeY = orangeSpots[i - 1][1];
+      if (forcePos || typeof op.x !== 'number' || Number.isNaN(op.x)) op.x = op.homeX;
+      if (forcePos || typeof op.y !== 'number' || Number.isNaN(op.y)) op.y = op.homeY;
+    }
+
+    // Движение игроков и мяча
+    tick++;
+    const active = npcState.filter((n) => n.roomId === 'sports_hall' && (n.team === 'blue' || n.team === 'orange'));
+    const cycle = 240;
+    const poss = Math.floor(tick / cycle);
+    const phase = (tick % cycle) / cycle;
+    const blueAtt = poss % 2 === 0;
+    const dir = blueAtt ? 1 : -1;
+    const attTeam = active.filter((p) => (blueAtt ? p.team === 'blue' : p.team === 'orange'));
+    const carrier = attTeam[poss % Math.max(1, attTeam.length)] || active[0];
+
+    for (const p of active) {
+      let tx = p.homeX;
+      let ty = p.homeY;
+      if (mode === 'volleyball') {
+        const minX = p.team === 'blue' ? 90 : 410;
+        const maxX = p.team === 'blue' ? 360 : 660;
+        tx = Math.max(minX, Math.min(maxX, p.homeX + Math.sin(tick * 0.04 + p.homeY * 0.02) * 26));
+        ty = Math.max(120, Math.min(560, p.homeY + Math.cos(tick * 0.05 + p.homeX * 0.02) * 28));
+      } else if (mode === 'fitness') {
+        const a = tick * 0.025 + (p.homeX + p.homeY) * 0.01;
+        tx = 380 + Math.cos(a) * 140;
+        ty = 340 + Math.sin(a) * 110;
+      } else {
+        const isAtt = (blueAtt && p.team === 'blue') || (!blueAtt && p.team === 'orange');
+        tx = Math.max(90, Math.min(660, p.homeX + (isAtt ? dir * 70 : dir * 45) + Math.sin(tick * 0.045 + p.homeY * 0.03) * 24));
+        ty = Math.max(120, Math.min(560, p.homeY + Math.cos(tick * 0.055 + p.homeX * 0.02) * 24));
+        if (p === carrier) {
+          tx = blueAtt ? 540 + Math.sin(tick * 0.06) * 18 : 190 + Math.sin(tick * 0.06) * 18;
+          ty = 340 + Math.cos(tick * 0.05) * 45;
+        }
+      }
+      const dx = tx - p.x;
+      const dy = ty - p.y;
+      const dist = Math.hypot(dx, dy);
+      if (dist > 1.5) {
+        p.x += (dx / dist) * 2.0;
+        p.y += (dy / dist) * 2.0;
+        p._walking = true;
+        p._phase = (p._phase || 0) + 0.24;
+      }
+      p._working = p === carrier;
+    }
+
+    if (room && room._ball && carrier) {
+      if (mode === 'volleyball') {
+        const targetX = blueAtt ? 540 : 210;
+        const targetY = 340 + Math.sin(tick * 0.04) * 65;
+        room._ball.x = carrier.x + (targetX - carrier.x) * phase;
+        room._ball.y = carrier.y + (targetY - carrier.y) * phase;
+        room._ball.z = Math.sin(phase * Math.PI) * 54;
+        if (tick % cycle === cycle - 1) {
+          if (blueAtt) room._score.blue += 1;
+          else room._score.orange += 1;
+        }
+      } else if (mode === 'fitness') {
+        room._ball.x = 380 + Math.cos(tick * 0.03) * 80;
+        room._ball.y = 340 + Math.sin(tick * 0.03) * 55;
+        room._ball.z = Math.abs(Math.sin(tick * 0.12)) * 16;
+      } else {
+        const goalX = blueAtt ? 650 : 95;
+        const goalY = 340;
+        if (phase < 0.78) {
+          room._ball.x = carrier.x + dir * 10;
+          room._ball.y = carrier.y - 4;
+          room._ball.z = mode === 'futsal' ? 2 : Math.abs(Math.sin(tick * 0.28)) * 12;
+        } else {
+          const st = (phase - 0.78) / 0.22;
+          room._ball.x = carrier.x + (goalX - carrier.x) * st;
+          room._ball.y = carrier.y + (goalY - carrier.y) * st;
+          room._ball.z = mode === 'futsal' ? Math.sin(st * Math.PI) * 14 : Math.sin(st * Math.PI) * 52;
+          if (tick % cycle === cycle - 1) {
+            if (blueAtt) room._score.blue += mode === 'futsal' ? 1 : 2;
+            else room._score.orange += mode === 'futsal' ? 1 : 2;
+          }
+        }
+      }
+    }
+
+    if (!hub) {
+      hub = document.createElement('div');
+      hub.id = 'finalSportsHub';
+      hub.style.cssText = 'position:fixed;top:46px;right:14px;z-index:1500;background:rgba(15,23,42,0.96);border:1px solid #38bdf8;border-radius:10px;padding:8px 10px;display:flex;flex-direction:column;gap:6px;max-width:320px;font-family:sans-serif;color:#f8fafc;box-shadow:0 10px 24px rgba(0,0,0,0.5);pointer-events:auto;';
+      document.body.appendChild(hub);
+
+      const list = [
+        ['basketball', 'Баскетбол 5×5'],
+        ['volleyball', 'Волейбол 6×6'],
+        ['futsal', 'Мини-футбол 5×5'],
+        ['fitness', 'Функционал / ОФП']
+      ];
+      hub.innerHTML = `
+        <div id="fshTitle" style="font-size:11.5px;font-weight:700;color:#38bdf8;">Баскетбол 5×5</div>
+        <div style="display:flex;gap:4px;flex-wrap:wrap;">
+          ${list.map(([id, lbl]) => `<button type="button" data-fsh-mode="${id}" style="padding:4px 7px;border-radius:6px;border:1px solid #334155;background:#1e293b;color:#fff;font-size:10.5px;cursor:pointer;">${lbl}</button>`).join('')}
+        </div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;">
+          <button type="button" id="fshTrain" style="flex:1 1 120px;background:#16a34a;color:#fff;border:none;border-radius:6px;padding:6px 8px;font-size:11px;font-weight:700;cursor:pointer;">🏋️ Записаться на тренировку</button>
+          <button type="button" id="fshBook" style="flex:1 1 120px;background:#d97706;color:#fff;border:none;border-radius:6px;padding:6px 8px;font-size:11px;font-weight:700;cursor:pointer;">🏟 Забронировать зал</button>
+        </div>
+      `;
+
+      hub.addEventListener('click', (e) => {
+        const mBtn = e.target.closest('[data-fsh-mode]');
+        if (mBtn) {
+          e.preventDefault();
+          e.stopPropagation();
+          applySportMode(mBtn.dataset.fshMode);
+          return;
+        }
+        if (e.target.closest('#fshTrain')) {
+          e.preventDefault();
+          e.stopPropagation();
+          showTrainingWindow();
+          return;
+        }
+        if (e.target.closest('#fshBook')) {
+          e.preventDefault();
+          e.stopPropagation();
+          showBookingWindow();
+        }
+      });
+    }
+
+    hub.style.display = 'flex';
+    const titleEl = hub.querySelector('#fshTitle');
+    if (titleEl) titleEl.textContent = SPORTS_MODES[mode].label;
+    hub.querySelectorAll('[data-fsh-mode]').forEach((b) => {
+      const act = b.dataset.fshMode === mode;
+      b.style.background = act ? '#0284c7' : '#1e293b';
+      b.style.borderColor = act ? '#38bdf8' : '#334155';
+      b.style.fontWeight = act ? '700' : '500';
+    });
+  }
+
+  function frameStep() {
+    ensurePlayersAndHub(false);
+    requestAnimationFrame(frameStep);
+  }
+  requestAnimationFrame(frameStep);
+})();
+// === FINAL SPORTS HALL RUNTIME END ===

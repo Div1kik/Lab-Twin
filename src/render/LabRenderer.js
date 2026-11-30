@@ -487,6 +487,39 @@ export class LabRenderer {
       const cyCourt = (y0 + y1) * 0.5;
       const courtTopCol = mode === 'fitness' ? '#4d7c0f' : '#c88a4b';
       this._drawIsoPrism(ctx, room, x0 + 24, y0 + 20, (x1 - x0) - 48, (y1 - y0) - 40, 0, 3, courtTopCol, '#78350f', '#451a03', 'rgba(255,255,255,0.35)');
+      const cMinX = x0 + 44, cMaxX = x1 - 44;
+      const cMinY = y0 + 36, cMaxY = y1 - 36;
+      const cMidX = (cMinX + cMaxX) * 0.5;
+      const cMidY = (cMinY + cMaxY) * 0.5;
+      const drawLine3D = (ax, ay, bx, by) => {
+        const pA = this.worldToScreen(ax, ay, room, 3.5);
+        const pB = this.worldToScreen(bx, by, room, 3.5);
+        ctx.beginPath(); ctx.moveTo(pA.x, pA.y); ctx.lineTo(pB.x, pB.y); ctx.stroke();
+      };
+      ctx.save();
+      ctx.strokeStyle = 'rgba(255,255,255,0.88)';
+      ctx.lineWidth = 2.2;
+      drawLine3D(cMinX, cMinY, cMaxX, cMinY);
+      drawLine3D(cMaxX, cMinY, cMaxX, cMaxY);
+      drawLine3D(cMaxX, cMaxY, cMinX, cMaxY);
+      drawLine3D(cMinX, cMaxY, cMinX, cMinY);
+      drawLine3D(cMidX, cMinY, cMidX, cMaxY);
+      drawLine3D(cMinX + 110, cMidY - 55, cMinX + 110, cMidY + 55);
+      drawLine3D(cMinX, cMidY - 55, cMinX + 110, cMidY - 55);
+      drawLine3D(cMinX, cMidY + 55, cMinX + 110, cMidY + 55);
+      drawLine3D(cMaxX - 110, cMidY - 55, cMaxX - 110, cMidY + 55);
+      drawLine3D(cMaxX - 110, cMidY - 55, cMaxX, cMidY - 55);
+      drawLine3D(cMaxX - 110, cMidY + 55, cMaxX, cMidY + 55);
+      ctx.beginPath();
+      for (let k = 0; k <= 32; k++) {
+        const ang = (k / 32) * Math.PI * 2;
+        const pt = this.worldToScreen(cMidX + Math.cos(ang) * 48, cMidY + Math.sin(ang) * 48, room, 3.5);
+        if (k === 0) ctx.moveTo(pt.x, pt.y);
+        else ctx.lineTo(pt.x, pt.y);
+      }
+      ctx.closePath();
+      ctx.stroke();
+      ctx.restore();
 
       if (mode === 'volleyball') {
         this._drawIsoPrism(ctx, room, cxCourt - 3, y0 + 18, 6, (y1 - y0) - 36, 3, 28, '#f8fafc', '#cbd5e1', '#94a3b8');
@@ -1123,6 +1156,39 @@ export class LabRenderer {
       const cyCourt = (y0 + y1) * 0.5;
       const courtTopCol = mode === 'fitness' ? '#4d7c0f' : '#c88a4b';
       this._drawIsoPrism(ctx, room, x0 + 24, y0 + 20, (x1 - x0) - 48, (y1 - y0) - 40, 0, 3, courtTopCol, '#78350f', '#451a03', 'rgba(255,255,255,0.35)');
+      const cMinX = x0 + 44, cMaxX = x1 - 44;
+      const cMinY = y0 + 36, cMaxY = y1 - 36;
+      const cMidX = (cMinX + cMaxX) * 0.5;
+      const cMidY = (cMinY + cMaxY) * 0.5;
+      const drawLine3D = (ax, ay, bx, by) => {
+        const pA = this.worldToScreen(ax, ay, room, 3.5);
+        const pB = this.worldToScreen(bx, by, room, 3.5);
+        ctx.beginPath(); ctx.moveTo(pA.x, pA.y); ctx.lineTo(pB.x, pB.y); ctx.stroke();
+      };
+      ctx.save();
+      ctx.strokeStyle = 'rgba(255,255,255,0.88)';
+      ctx.lineWidth = 2.2;
+      drawLine3D(cMinX, cMinY, cMaxX, cMinY);
+      drawLine3D(cMaxX, cMinY, cMaxX, cMaxY);
+      drawLine3D(cMaxX, cMaxY, cMinX, cMaxY);
+      drawLine3D(cMinX, cMaxY, cMinX, cMinY);
+      drawLine3D(cMidX, cMinY, cMidX, cMaxY);
+      drawLine3D(cMinX + 110, cMidY - 55, cMinX + 110, cMidY + 55);
+      drawLine3D(cMinX, cMidY - 55, cMinX + 110, cMidY - 55);
+      drawLine3D(cMinX, cMidY + 55, cMinX + 110, cMidY + 55);
+      drawLine3D(cMaxX - 110, cMidY - 55, cMaxX - 110, cMidY + 55);
+      drawLine3D(cMaxX - 110, cMidY - 55, cMaxX, cMidY - 55);
+      drawLine3D(cMaxX - 110, cMidY + 55, cMaxX, cMidY + 55);
+      ctx.beginPath();
+      for (let k = 0; k <= 32; k++) {
+        const ang = (k / 32) * Math.PI * 2;
+        const pt = this.worldToScreen(cMidX + Math.cos(ang) * 48, cMidY + Math.sin(ang) * 48, room, 3.5);
+        if (k === 0) ctx.moveTo(pt.x, pt.y);
+        else ctx.lineTo(pt.x, pt.y);
+      }
+      ctx.closePath();
+      ctx.stroke();
+      ctx.restore();
 
       if (mode === 'volleyball') {
         this._drawIsoPrism(ctx, room, cxCourt - 3, y0 + 18, 6, (y1 - y0) - 36, 3, 28, '#f8fafc', '#cbd5e1', '#94a3b8');
