@@ -3144,8 +3144,8 @@ function openStaffProfileModal(npc) {
 // === FLOOR PLAN OVERLAY, BLOCK LETTER, CUTAWAY ROOMS & WALL DRAW END ===
 
 // === COMPLETE FLOOR 1 ARCHITECTURAL SCHEME START ===
-(function mountFloor1SchemeClean() {
-  const STORAGE_KEY = 'labtwin_floor1_scheme_v3';
+(function mountFloor1SchemeFixed() {
+  const STORAGE_KEY = 'labtwin_floor1_scheme_v4';
 
   const defaultData = {
     blockLetter: 'Б',
@@ -3207,6 +3207,7 @@ function openStaffProfileModal(npc) {
 
   const data = loadData();
   let planImg = null;
+  let lastRoomSeen = null;
 
   function setPlanSrc(src) {
     if (!src) { planImg = null; return; }
@@ -3231,12 +3232,11 @@ function openStaffProfileModal(npc) {
   }
 
   function layoutTopControlsCleanly() {
-    // Удаляем старые дублирующиеся кнопки "План и стены"
-    document.querySelectorAll('[data-plan-wall-btn]').forEach((el, idx) => {
+    const allPlanBtns = Array.from(document.querySelectorAll('[data-plan-wall-btn]'));
+    allPlanBtns.forEach((el, idx) => {
       if (idx > 0) el.remove();
     });
 
-    // Бейдж этажа и литеры блока ставим аккуратно под шапкой комнаты слева, чтобы не перекрывать топ
     let badge = document.getElementById('blockLetterBadge');
     if (!badge) {
       badge = document.createElement('button');
@@ -3258,8 +3258,7 @@ function openStaffProfileModal(npc) {
       : null;
     badge.textContent = `${fl ? fl.name : 'Этаж'} • Блок ${data.blockLetter || 'Б'}`;
 
-    // Кнопка "Мой профиль" ставим компактно рядом с редактором сверху
-    let prof = document.getElementById('btnMyProfileClean');
+    const prof = document.getElementById('btnMyProfileClean');
     if (prof) {
       prof.style.cssText = 'position:fixed;top:10px;right:12px;z-index:1250;background:#0f766e;color:#fff;border:1px solid #2dd4bf;border-radius:6px;padding:3px 8px;font-family:sans-serif;font-size:10.5px;font-weight:700;cursor:pointer;line-height:1.25;';
     }
@@ -3475,13 +3474,19 @@ function openStaffProfileModal(npc) {
     layoutTopControlsCleanly();
     ensureSinglePlanButton();
 
-    if (currentRoomId !== 'floor1_corridor' || !ctx) return;
-    if (typeof viewMode !== 'undefined') viewMode = '2d';
-    if (typeof renderer !== 'undefined' && renderer) renderer.viewMode = '2d';
+    // Работаем строго только в комнате floor1_corridor, не трогая 2 этаж и остальные залы
+    if (currentRoomId !== 'floor1_corridor' || !ctx) {
+      lastRoomSeen = currentRoomId;
+      return;
+    }
+
+    if (lastRoomSeen !== 'floor1_corridor') {
+      if (typeof viewMode !== 'undefined') viewMode = '2d';
+      if (typeof renderer !== 'undefined' && renderer) renderer.viewMode = '2d';
+      lastRoomSeen = 'floor1_corridor';
+    }
 
     ctx.save();
-    ctx.fillStyle = '#0f172a';
-    ctx.fillRect(0, 0, canvas.width, canvas.height);
 
     if (planImg) {
       ctx.globalAlpha = 0.28;
