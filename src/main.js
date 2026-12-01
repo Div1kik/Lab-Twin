@@ -3141,3 +3141,462 @@ function openStaffProfileModal(npc) {
   requestAnimationFrame(planLoop);
 })();
 // === FLOOR PLAN OVERLAY, BLOCK LETTER, CUTAWAY ROOMS & WALL DRAW END ===
+
+// === COMPLETE FLOOR 1 ARCHITECTURAL SCHEME START ===
+(function attachCompleteFloor1ArchitecturalScheme() {
+  const SCHEME_KEY = 'labtwin_floor1_full_scheme_v2';
+
+  const initialScheme = {
+    blockLetter: 'Б',
+    planImageUrl: '',
+    selectedRoomId: 'room_k_suite',
+    hoveredRoomId: null,
+    wallDrawEnabled: false,
+    wallStartPoint: null,
+    cursor: { x: 0, y: 0 },
+    // Полная схема этажа: коридор по центру, двери, лестница, отсечённые кабинеты, узлы «К» и «М»
+    rooms: [
+      { id: 'room_k_suite', num: '106-107 (К)', title: 'Блок + Кухонька (К)', desc: 'Лестница вниз в прессовый зал, лобби 2×2 с кофемашиной, кабинеты 3×3 и 2×3 + кухонька', x: 110, y: 395, w: 250, h: 155, targetRoomId: 'floor1_suite', badge: 'К' },
+      { id: 'room_104', num: '104', title: 'Каб. 104', desc: 'Лабораторный архив и камеральная обработка', x: 370, y: 395, w: 120, h: 155, targetRoomId: 'floor1_suite', badge: '' },
+      { id: 'room_105', num: '105', title: 'Каб. 105', desc: 'Рабочая зона инженеров и документация', x: 500, y: 395, w: 120, h: 155, targetRoomId: 'floor1_suite', badge: '' },
+      { id: 'room_101', num: '101', title: 'Каб. 101', desc: 'Кабинет руководителя группы и приём проб', x: 150, y: 105, w: 130, h: 120, targetRoomId: 'floor1_suite', badge: '' },
+      { id: 'room_102', num: '102', title: 'Каб. 102', desc: 'Аналитический кабинет и расчёты', x: 290, y: 105, w: 130, h: 120, targetRoomId: 'floor1_suite', badge: '' },
+      { id: 'room_103', num: '103', title: 'Каб. 103', desc: 'Переговорная и совещания', x: 430, y: 105, w: 130, h: 120, targetRoomId: 'floor1_suite', badge: '' },
+      { id: 'room_m_lab', num: '108 (М)', title: 'Микроскопия (М)', desc: 'Кабинет радиомикроскопа (точка «М») и анализ микротекстур', x: 670, y: 105, w: 220, h: 120, targetRoomId: 'xray_lab', badge: 'М' }
+    ],
+    walls: [
+      // Стены коридора сверху и снизу
+      { x1: 90, y1: 235, x2: 910, y2: 235 },
+      { x1: 90, y1: 385, x2: 910, y2: 385 },
+      // Торцы коридора
+      { x1: 90, y1: 235, x2: 90, y2: 385 },
+      { x1: 910, y1: 235, x2: 910, y2: 385 }
+    ],
+    doors: [
+      { x: 195, y: 231, w: 42, h: 8, label: 'Дверь 101' },
+      { x: 335, y: 231, w: 42, h: 8, label: 'Дверь 102' },
+      { x: 475, y: 231, w: 42, h: 8, label: 'Дверь 103' },
+      { x: 755, y: 231, w: 48, h: 8, label: 'Дверь М' },
+      { x: 215, y: 381, w: 48, h: 8, label: 'Дверь К' },
+      { x: 410, y: 381, w: 42, h: 8, label: 'Дверь 104' },
+      { x: 540, y: 381, w: 42, h: 8, label: 'Дверь 105' }
+    ],
+    stairsDown: { x: 265, y: 420, w: 68, h: 48, label: 'Лестница вниз' }
+  };
+
+  function loadScheme() {
+    try {
+      const raw = localStorage.getItem(SCHEME_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        return {
+          ...initialScheme,
+          ...parsed,
+          rooms: Array.isArray(parsed.rooms) && parsed.rooms.length ? parsed.rooms : initialScheme.rooms,
+          walls: Array.isArray(parsed.walls) && parsed.walls.length ? parsed.walls : initialScheme.walls,
+          doors: Array.isArray(parsed.doors) && parsed.doors.length ? parsed.doors : initialScheme.doors,
+          stairsDown: parsed.stairsDown || initialScheme.stairsDown
+        };
+      }
+    } catch (_) {}
+    return { ...initialScheme, rooms: initialScheme.rooms.map((r) => ({ ...r })), walls: initialScheme.walls.map((w) => ({ ...w })), doors: initialScheme.doors.map((d) => ({ ...d })) };
+  }
+
+  const sch = loadScheme();
+  let bgImage = null;
+
+  function applyBgImage(url) {
+    if (!url) { bgImage = null; return; }
+    const img = new Image();
+    img.onload = () => { bgImage = img; };
+    img.src = url;
+  }
+  if (sch.planImageUrl) applyBgImage(sch.planImageUrl);
+
+  function saveScheme() {
+    try {
+      localStorage.setItem(SCHEME_KEY, JSON.stringify({
+        blockLetter: sch.blockLetter,
+        planImageUrl: sch.planImageUrl && sch.planImageUrl.length < 1800000 ? sch.planImageUrl : '',
+        selectedRoomId: sch.selectedRoomId,
+        rooms: sch.rooms,
+        walls: sch.walls,
+        doors: sch.doors,
+        stairsDown: sch.stairsDown
+      }));
+    } catch (_) {}
+  }
+
+  function syncBlockLetterTop() {
+    let badge = document.getElementById('blockLetterBadge');
+    if (!badge) {
+      badge = document.createElement('button');
+      badge.id = 'blockLetterBadge';
+      badge.type = 'button';
+      document.body.appendChild(badge);
+    }
+    badge.style.cssText = 'position:fixed;top:10px;left:14px;z-index:1300;background:#1e293b;color:#facc15;border:1px solid #facc15;border-radius:6px;padding:4px 9px;font-family:sans-serif;font-size:11px;font-weight:700;cursor:pointer;';
+    badge.title = 'Нажми, чтобы задать литеру блока';
+    badge.onclick = () => {
+      const val = prompt('Укажите литеру блока (например: А, Б, В):', sch.blockLetter || 'Б');
+      if (val && val.trim()) {
+        sch.blockLetter = val.trim().slice(0, 8);
+        saveScheme();
+        syncBlockLetterTop();
+      }
+    };
+    const floorObj = (typeof FLOORS !== 'undefined' && Array.isArray(FLOORS))
+      ? FLOORS.find((f) => f.id === currentFloorId)
+      : null;
+    badge.textContent = `${floorObj ? floorObj.name : 'Этаж'} • Блок ${sch.blockLetter || 'Б'}`;
+  }
+
+  function openFloor1SchemeEditor() {
+    const active = sch.rooms.find((r) => r.id === sch.selectedRoomId) || sch.rooms[0];
+    openModal(`
+      <div class="modal-header">
+        <div>
+          <div class="modal-title">План этажа, кабинеты и стены (Блок ${sch.blockLetter})</div>
+          <div class="modal-tag">Номер и название кабинета, описание при наведении, двери, лестница и рисование стен</div>
+        </div>
+        <button id="mClose">✕</button>
+      </div>
+      <div class="modal-body" style="display:flex;flex-direction:column;gap:9px;font-size:12px;">
+        <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
+          <label>Литера блока: <input id="scBlock" type="text" value="${sch.blockLetter}" style="width:64px;background:#0f172a;color:#fff;border:1px solid #475569;border-radius:5px;padding:4px 6px;" /></label>
+          <label style="cursor:pointer;background:#0369a1;color:#fff;padding:5px 9px;border-radius:6px;font-weight:700;">
+            Загрузить план (PNG/JPG)
+            <input id="scPlanFile" type="file" accept="image/*" style="display:none;" />
+          </label>
+          <button type="button" id="scWallToggle" style="background:${sch.wallDrawEnabled ? '#dc2626' : '#0f766e'};color:#fff;border:none;border-radius:6px;padding:5px 9px;font-weight:700;cursor:pointer;">
+            ${sch.wallDrawEnabled ? '✏ Рисование стен: ВКЛ (кликни 2 точки)' : '✏ Рисовать стену'}
+          </button>
+          <button type="button" id="scAddRoom" style="background:#7e22ce;color:#fff;border:none;border-radius:6px;padding:5px 9px;font-weight:700;cursor:pointer;">+ Кабинет</button>
+        </div>
+
+        <div style="display:flex;gap:5px;flex-wrap:wrap;">
+          ${sch.rooms.map((rm) => `<button type="button" data-pick-rm="${rm.id}" style="padding:4px 8px;border-radius:6px;border:1px solid ${active && active.id === rm.id ? '#facc15' : '#475569'};background:${active && active.id === rm.id ? '#0284c7' : '#1e293b'};color:#fff;font-size:11px;cursor:pointer;">№ ${rm.num} • ${rm.title}</button>`).join('')}
+        </div>
+
+        ${active ? `
+          <div style="background:#0f172a;border:1px solid #334155;border-radius:8px;padding:8px;display:flex;flex-direction:column;gap:6px;">
+            <div style="display:flex;gap:6px;flex-wrap:wrap;">
+              <label>Номер: <input id="scNum" type="text" value="${active.num}" style="width:88px;background:#1e293b;color:#fff;border:1px solid #475569;border-radius:5px;padding:4px 6px;" /></label>
+              <label>Название: <input id="scTitle" type="text" value="${active.title}" style="width:155px;background:#1e293b;color:#fff;border:1px solid #475569;border-radius:5px;padding:4px 6px;" /></label>
+              <label>Помещение:
+                <select id="scTarget" style="background:#1e293b;color:#fff;border:1px solid #475569;border-radius:5px;padding:4px 6px;">
+                  ${Object.entries(ROOMS || {}).map(([k, r]) => `<option value="${k}" ${active.targetRoomId === k ? 'selected' : ''}>${r.name}</option>`).join('')}
+                </select>
+              </label>
+            </div>
+            <label>Описание деятельности (при наведении):
+              <input id="scDesc" type="text" value="${active.desc}" style="width:100%;background:#1e293b;color:#fff;border:1px solid #475569;border-radius:5px;padding:4px 6px;" />
+            </label>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;">
+              <button type="button" id="scEnterRoom" style="background:#16a34a;color:#fff;border:none;border-radius:5px;padding:4px 9px;font-weight:700;cursor:pointer;">Зайти внутрь</button>
+              <button type="button" id="scDeleteRoom" style="background:#991b1b;color:#fff;border:none;border-radius:5px;padding:4px 9px;cursor:pointer;">Удалить кабинет</button>
+            </div>
+          </div>
+        ` : ''}
+      </div>
+      <div class="modal-actions">
+        <button id="mCancel">Закрыть</button>
+        <button class="primary" id="mSaveSch">Сохранить</button>
+      </div>
+    `);
+
+    modalContent.querySelector('#mClose').onclick = closeModal;
+    modalContent.querySelector('#mCancel').onclick = closeModal;
+
+    modalContent.querySelectorAll('[data-pick-rm]').forEach((btn) => {
+      btn.onclick = () => {
+        sch.selectedRoomId = btn.dataset.pickRm;
+        saveScheme();
+        openFloor1SchemeEditor();
+      };
+    });
+
+    const fInp = modalContent.querySelector('#scPlanFile');
+    if (fInp) {
+      fInp.onchange = (ev) => {
+        const file = ev.target.files && ev.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          sch.planImageUrl = String(reader.result || '');
+          applyBgImage(sch.planImageUrl);
+          saveScheme();
+        };
+        reader.readAsDataURL(file);
+      };
+    }
+
+    const wBtn = modalContent.querySelector('#scWallToggle');
+    if (wBtn) {
+      wBtn.onclick = () => {
+        sch.wallDrawEnabled = !sch.wallDrawEnabled;
+        sch.wallStartPoint = null;
+        saveScheme();
+        closeModal();
+      };
+    }
+
+    const addBtn = modalContent.querySelector('#scAddRoom');
+    if (addBtn) {
+      addBtn.onclick = () => {
+        const idx = sch.rooms.length + 1;
+        const nr = {
+          id: 'rm_' + Date.now().toString().slice(-4),
+          num: String(110 + idx),
+          title: 'Каб. ' + (110 + idx),
+          desc: 'Новый кабинет на схеме этажа',
+          x: 160 + ((idx * 135) % 620),
+          y: 105,
+          w: 125,
+          h: 120,
+          targetRoomId: 'floor1_suite',
+          badge: ''
+        };
+        sch.rooms.push(nr);
+        sch.selectedRoomId = nr.id;
+        saveScheme();
+        openFloor1SchemeEditor();
+      };
+    }
+
+    if (active) {
+      modalContent.querySelector('#scEnterRoom').onclick = () => {
+        const t = modalContent.querySelector('#scTarget').value || active.targetRoomId;
+        closeModal();
+        if (t && ROOMS[t]) setRoom(t);
+      };
+      modalContent.querySelector('#scDeleteRoom').onclick = () => {
+        sch.rooms = sch.rooms.filter((r) => r.id !== active.id);
+        sch.selectedRoomId = sch.rooms[0]?.id || null;
+        saveScheme();
+        openFloor1SchemeEditor();
+      };
+    }
+
+    modalContent.querySelector('#mSaveSch').onclick = () => {
+      const bVal = modalContent.querySelector('#scBlock')?.value;
+      if (bVal && bVal.trim()) sch.blockLetter = bVal.trim().slice(0, 8);
+      if (active) {
+        active.num = (modalContent.querySelector('#scNum')?.value || active.num).trim();
+        active.title = (modalContent.querySelector('#scTitle')?.value || active.title).trim();
+        active.desc = (modalContent.querySelector('#scDesc')?.value || active.desc).trim();
+        active.targetRoomId = modalContent.querySelector('#scTarget')?.value || active.targetRoomId;
+      }
+      saveScheme();
+      syncBlockLetterTop();
+      closeModal();
+    };
+  }
+
+  canvas.addEventListener('mousemove', (e) => {
+    sch.cursor = getCanvasPos(e);
+    if (currentRoomId !== 'floor1_corridor') {
+      sch.hoveredRoomId = null;
+      return;
+    }
+    const hit = sch.rooms.find((r) =>
+      sch.cursor.x >= r.x && sch.cursor.x <= r.x + r.w && sch.cursor.y >= r.y && sch.cursor.y <= r.y + r.h
+    );
+    sch.hoveredRoomId = hit ? hit.id : null;
+  });
+
+  canvas.addEventListener('click', (e) => {
+    if (currentRoomId !== 'floor1_corridor') return;
+    const pt = getCanvasPos(e);
+
+    if (sch.wallDrawEnabled) {
+      const sx = Math.round(pt.x / 10) * 10;
+      const sy = Math.round(pt.y / 10) * 10;
+      if (!sch.wallStartPoint) {
+        sch.wallStartPoint = { x: sx, y: sy };
+      } else {
+        sch.walls.push({ x1: sch.wallStartPoint.x, y1: sch.wallStartPoint.y, x2: sx, y2: sy });
+        sch.wallStartPoint = null;
+        saveScheme();
+      }
+      return;
+    }
+
+    // Клик по лестнице вниз — переход в прессовый зал
+    if (sch.stairsDown && pt.x >= sch.stairsDown.x && pt.x <= sch.stairsDown.x + sch.stairsDown.w && pt.y >= sch.stairsDown.y && pt.y <= sch.stairsDown.y + sch.stairsDown.h) {
+      if (ROOMS.press_hall) setRoom('press_hall');
+      return;
+    }
+
+    const hit = sch.rooms.find((r) =>
+      pt.x >= r.x && pt.x <= r.x + r.w && pt.y >= r.y && pt.y <= r.y + r.h
+    );
+    if (hit) {
+      sch.selectedRoomId = hit.id;
+      saveScheme();
+      if (editMode) {
+        openFloor1SchemeEditor();
+      } else if (hit.targetRoomId && ROOMS[hit.targetRoomId]) {
+        setRoom(hit.targetRoomId);
+      }
+    }
+  });
+
+  function renderFullFloor1Scheme() {
+    syncBlockLetterTop();
+
+    const edBar = document.querySelector('.editor-bar');
+    if (edBar && !edBar.dataset.schemeBtnReady) {
+      edBar.dataset.schemeBtnReady = '1';
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.textContent = '📐 План и стены';
+      btn.style.cssText = 'background:#0284c7;color:#fff;border:none;border-radius:5px;padding:3px 7px;font-size:10.5px;font-weight:700;cursor:pointer;';
+      btn.onclick = openFloor1SchemeEditor;
+      edBar.appendChild(btn);
+    }
+
+    if (currentRoomId !== 'floor1_corridor' || !ctx) return;
+    if (typeof viewMode !== 'undefined') viewMode = '2d';
+    if (typeof renderer !== 'undefined' && renderer) renderer.viewMode = '2d';
+
+    ctx.save();
+    ctx.fillStyle = '#0f172a';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+    if (bgImage) {
+      ctx.globalAlpha = 0.28;
+      ctx.drawImage(bgImage, 70, 95, 860, 470);
+      ctx.globalAlpha = 1;
+    }
+
+    // Коридор по центру этажа
+    ctx.fillStyle = 'rgba(30, 41, 59, 0.85)';
+    ctx.fillRect(90, 235, 820, 150);
+    ctx.fillStyle = '#94a3b8';
+    ctx.font = 'bold 12px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText(`КОРИДОР • 1 ЭТАЖ • БЛОК ${sch.blockLetter}`, 500, 314);
+
+    // Отсечённые кабинеты с подписью номера и названия над кабинетом и кнопкой входа
+    for (const r of sch.rooms) {
+      const isHov = sch.hoveredRoomId === r.id;
+      const isSel = sch.selectedRoomId === r.id;
+      ctx.fillStyle = isHov ? 'rgba(2, 132, 199, 0.45)' : 'rgba(51, 65, 85, 0.72)';
+      ctx.fillRect(r.x, r.y, r.w, r.h);
+      ctx.strokeStyle = isSel ? '#facc15' : '#e2e8f0';
+      ctx.lineWidth = isSel ? 2.5 : 1.8;
+      ctx.strokeRect(r.x, r.y, r.w, r.h);
+
+      // Подпись над кабинетом: номер и краткое наименование
+      ctx.fillStyle = '#facc15';
+      ctx.font = 'bold 11px sans-serif';
+      ctx.textAlign = 'left';
+      ctx.fillText(`№ ${r.num} • ${r.title}`, r.x + 2, Math.max(20, r.y - 5), r.w - 4);
+
+      // Метка «К» или «М» внутри соответствующего кабинета
+      if (r.badge) {
+        ctx.fillStyle = r.badge === 'М' ? '#38bdf8' : '#f97316';
+        ctx.beginPath();
+        ctx.arc(r.x + r.w - 18, r.y + 18, 12, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#0f172a';
+        ctx.font = 'bold 12px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(r.badge, r.x + r.w - 18, r.y + 18.5);
+        ctx.textBaseline = 'alphabetic';
+      }
+
+      // Кнопка входа внутрь
+      const bw = 64, bh = 20;
+      const bx = r.x + r.w * 0.5 - bw * 0.5;
+      const by = r.y + r.h - bh - 8;
+      ctx.fillStyle = '#16a34a';
+      ctx.fillRect(bx, by, bw, bh);
+      ctx.fillStyle = '#ffffff';
+      ctx.font = 'bold 10.5px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('Войти', bx + bw * 0.5, by + 13.5);
+    }
+
+    // Лестница вниз в кабинете «К»
+    if (sch.stairsDown) {
+      const st = sch.stairsDown;
+      ctx.fillStyle = '#b45309';
+      ctx.fillRect(st.x, st.y, st.w, st.h);
+      ctx.strokeStyle = '#fde68a';
+      ctx.lineWidth = 1.6;
+      ctx.strokeRect(st.x, st.y, st.w, st.h);
+      for (let s = 1; s < 6; s++) {
+        const sy = st.y + (st.h / 6) * s;
+        ctx.beginPath();
+        ctx.moveTo(st.x, sy);
+        ctx.lineTo(st.x + st.w, sy);
+        ctx.stroke();
+      }
+      ctx.fillStyle = '#ffffff';
+      ctx.font = 'bold 9.5px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(st.label || 'Лестница вниз', st.x + st.w * 0.5, st.y + st.h + 12);
+    }
+
+    // Двери по стенам коридора
+    for (const d of sch.doors) {
+      ctx.fillStyle = '#38bdf8';
+      ctx.fillRect(d.x, d.y, d.w, d.h);
+      ctx.strokeStyle = '#0f172a';
+      ctx.lineWidth = 1;
+      ctx.strokeRect(d.x, d.y, d.w, d.h);
+    }
+
+    // Стены коридора и нарисованные пользователем стены
+    ctx.strokeStyle = '#f8fafc';
+    ctx.lineWidth = 4;
+    for (const w of sch.walls) {
+      ctx.beginPath();
+      ctx.moveTo(w.x1, w.y1);
+      ctx.lineTo(w.x2, w.y2);
+      ctx.stroke();
+    }
+    if (sch.wallDrawEnabled && sch.wallStartPoint) {
+      ctx.strokeStyle = '#38bdf8';
+      ctx.setLineDash([6, 4]);
+      ctx.beginPath();
+      ctx.moveTo(sch.wallStartPoint.x, sch.wallStartPoint.y);
+      ctx.lineTo(sch.cursor.x, sch.cursor.y);
+      ctx.stroke();
+      ctx.setLineDash([]);
+    }
+
+    // Всплывающая подсказка с описанием деятельности при наведении на кабинет
+    const hov = sch.rooms.find((r) => r.id === sch.hoveredRoomId);
+    if (hov && hov.desc) {
+      const text = `№ ${hov.num} (${hov.title}): ${hov.desc}`;
+      ctx.font = '12px sans-serif';
+      const w = Math.min(560, ctx.measureText(text).width + 22);
+      const x = Math.max(12, Math.min(canvas.width - w - 12, sch.cursor.x + 12));
+      const y = Math.max(54, sch.cursor.y - 34);
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.96)';
+      ctx.fillRect(x, y, w, 26);
+      ctx.strokeStyle = '#38bdf8';
+      ctx.lineWidth = 1.2;
+      ctx.strokeRect(x, y, w, 26);
+      ctx.fillStyle = '#f8fafc';
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(text, x + 11, y + 13, w - 22);
+    }
+
+    ctx.restore();
+  }
+
+  window.__renderFullFloor1Scheme = renderFullFloor1Scheme;
+
+  function schemeLoop() {
+    renderFullFloor1Scheme();
+    requestAnimationFrame(schemeLoop);
+  }
+  requestAnimationFrame(schemeLoop);
+})();
+// === COMPLETE FLOOR 1 ARCHITECTURAL SCHEME END ===
