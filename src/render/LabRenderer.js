@@ -762,7 +762,7 @@ export class LabRenderer {
       ctx.closePath(); ctx.fill();
     }
 
-    if (this.editMode) {
+    if (this.editMode && this.routeEditStaff) {
       (room.walls || []).forEach((w, idx) => {
         const isSel = idx === this.selectedWallIndex;
         const a = this.worldToScreen(w.x1, w.y1, room, 24);
@@ -1738,7 +1738,7 @@ export class LabRenderer {
 
     ctx.shadowBlur = 0;
 
-    if (this.editMode) {
+    if (this.editMode && this.routeEditStaff) {
       const isSelected = this.selectedId === eq.id;
       ctx.strokeStyle = isSelected ? '#facc15' : 'rgba(56, 189, 248, 0.55)';
       ctx.lineWidth = isSelected ? 2 : 1;

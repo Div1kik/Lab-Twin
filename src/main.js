@@ -1612,7 +1612,7 @@ updateBasketballMatch(ROOMS[currentRoomId], npcState);
   const visibleStaff = npcState.filter((n) => n.roomId === currentRoomId);
   renderer.render(room, visibleEq, visibleStaff, hoveredItem);
 
-  if (typeof window.renderFloor1SchemeOverCanvas === 'function') window.renderFloor1SchemeOverCanvas();
+  if (typeof window.renderStableExtensionsOverlay === 'function') window.renderStableExtensionsOverlay();
   requestAnimationFrame(loop);
 }
 
@@ -1696,1458 +1696,19 @@ function openStaffProfileModal(npc) {
   }, { passive: false });
 })();
 // === LABTWIN MOBILE & STAFF TAP PATCH END ===
-// === FINAL SPORTS HALL RUNTIME START ===
-(function initFinalSportsHallRuntime() {
-  if (typeof SPORTS_MODES === 'undefined') {
-    window.SPORTS_MODES = {
-      basketball: {
-        id: 'basketball',
-        label: 'Баскетбол 5×5',
-        subtitle: 'Матч 5×5 • Команды «Геотехника» и «Аналитика»',
-        coach: 'Артём Волков (тренер по баскетболу)',
-        vibe: 'Динамичный игровой темп, открытые слоты для знакомства с командой и разбор комбинаций.'
-      },
-      volleyball: {
-        id: 'volleyball',
-        label: 'Волейбол 6×6',
-        subtitle: 'Игра 6×6 • Сетка по центру и командный приём',
-        coach: 'Елена Морозова (тренер игровых видов)',
-        vibe: 'Командная сыгранность, страховка и дружеские микс-игры после основной тренировки.'
-      },
-      futsal: {
-        id: 'futsal',
-        label: 'Мини-футбол 5×5',
-        subtitle: 'Мини-футбол 5×5 • Быстрые атаки и ворота на площадке',
-        coach: 'Денис Соколов (тренер по мини-футболу)',
-        vibe: 'Интенсивная кардио-нагрузка, розыгрыши в пас и регулярные вечерние составы.'
-      },
-      fitness: {
-        id: 'fitness',
-        label: 'Функционал / ОФП',
-        subtitle: 'Групповая ОФП • Выносливость, взрывная сила и мобильность',
-        coach: 'Максим Орлов (инструктор ОФП и восстановления)',
-        vibe: 'Круговые станции, работа в парах и комфортный вход для новичков любого уровня.'
-      }
-    };
-  }
-
-  if (typeof currentSportMode === 'undefined') {
-    window.currentSportMode = 'basketball';
-  }
-
-  function getMode() {
-    return (typeof currentSportMode !== 'undefined' && SPORTS_MODES[currentSportMode])
-      ? currentSportMode
-      : 'basketball';
-  }
-
-  function applySportMode(modeId) {
-    if (!SPORTS_MODES[modeId]) return;
-    currentSportMode = modeId;
-    const room = ROOMS && ROOMS.sports_hall;
-    if (room) {
-      room.sportMode = modeId;
-      room.isBasketballCourt = true;
-      room.floorId = 'floor_2';
-      room.subtitle = '2 этаж • ' + SPORTS_MODES[modeId].subtitle;
-      const subEl = document.getElementById('roomSubtitle');
-      if (subEl && currentRoomId === 'sports_hall') subEl.textContent = room.subtitle;
-    }
-    ensurePlayersAndHub(true);
-  }
-
-  function showTrainingWindow() {
-    const mode = getMode();
-    const sp = SPORTS_MODES[mode];
-    const chips = Object.values(SPORTS_MODES).map((m) => {
-      const act = m.id === mode;
-      return `<button type="button" data-tr-mode="${m.id}" style="padding:6px 10px;border-radius:7px;border:1px solid ${act ? '#38bdf8' : '#475569'};background:${act ? '#0284c7' : '#1e293b'};color:#fff;font-size:12px;font-weight:${act ? '700' : '500'};cursor:pointer;">${m.label}</button>`;
-    }).join('');
-
-    openModal(`
-      <div class="modal-header">
-        <div>
-          <div class="modal-title">Записаться на тренировку</div>
-          <div class="modal-tag">Живая группа, тренер и знакомство с составом</div>
-        </div>
-        <button id="mClose">✕</button>
-      </div>
-      <div class="modal-body" style="display:flex;flex-direction:column;gap:10px;">
-        <div style="display:flex;gap:6px;flex-wrap:wrap;">${chips}</div>
-        <div style="background:rgba(15,23,42,0.65);border:1px solid #334155;border-radius:8px;padding:10px;font-size:12px;line-height:1.45;">
-          <div><strong>Направление:</strong> ${sp.label}</div>
-          <div><strong>Тренер:</strong> ${sp.coach}</div>
-          <div style="color:#cbd5e1;margin-top:4px;">${sp.vibe}</div>
-        </div>
-        <label style="display:flex;flex-direction:column;gap:4px;font-size:12px;">
-          <span>Время тренировки</span>
-          <select id="trSlot" style="background:#0f172a;color:#f8fafc;border:1px solid #475569;border-radius:6px;padding:7px 8px;">
-            <option>Сегодня • 19:00</option>
-            <option>Сегодня • 20:30</option>
-            <option>Завтра • 18:30</option>
-            <option>Суббота • 11:00</option>
-          </select>
-        </label>
-        <label style="display:flex;flex-direction:column;gap:4px;font-size:12px;">
-          <span>Ваше имя и уровень</span>
-          <input id="trUser" type="text" placeholder="Например: Владислав, средний уровень" style="background:#0f172a;color:#f8fafc;border:1px solid #475569;border-radius:6px;padding:7px 8px;" />
-        </label>
-      </div>
-      <div class="modal-actions">
-        <button id="mCancel">Отмена</button>
-        <button class="primary" id="mSendTrain">Записаться</button>
-      </div>
-    `);
-
-    modalContent.querySelector('#mClose').onclick = closeModal;
-    modalContent.querySelector('#mCancel').onclick = closeModal;
-    modalContent.querySelectorAll('[data-tr-mode]').forEach((b) => {
-      b.onclick = () => {
-        applySportMode(b.dataset.trMode);
-        showTrainingWindow();
-      };
-    });
-    modalContent.querySelector('#mSendTrain').onclick = () => {
-      const slot = modalContent.querySelector('#trSlot').value;
-      const who = (modalContent.querySelector('#trUser').value || 'Участник').trim();
-      alert(`Вы записаны на тренировку!\nНаправление: ${sp.label}\nВремя: ${slot}\nУчастник: ${who}`);
-      closeModal();
-    };
-  }
-
-  function showBookingWindow() {
-    const mode = getMode();
-    const sp = SPORTS_MODES[mode];
-    let hrs = 1;
-
-    const redraw = () => {
-      const chips = Object.values(SPORTS_MODES).map((m) => {
-        const act = m.id === mode;
-        return `<button type="button" data-bk-mode="${m.id}" style="padding:6px 10px;border-radius:7px;border:1px solid ${act ? '#f59e0b' : '#475569'};background:${act ? '#d97706' : '#1e293b'};color:#fff;font-size:12px;font-weight:${act ? '700' : '500'};cursor:pointer;">${m.label}</button>`;
-      }).join('');
-
-      const durBtns = [1, 1.5, 2].map((h) => {
-        const act = hrs === h;
-        return `<button type="button" data-bk-h="${h}" style="padding:6px 10px;border-radius:7px;border:1px solid ${act ? '#38bdf8' : '#475569'};background:${act ? '#0369a1' : '#1e293b'};color:#fff;font-size:12px;cursor:pointer;">${h} ч</button>`;
-      }).join('');
-
-      openModal(`
-        <div class="modal-header">
-          <div>
-            <div class="modal-title">Забронировать зал</div>
-            <div class="modal-tag">Свободное окно под игру, спарринг или свою команду</div>
-          </div>
-          <button id="mClose">✕</button>
-        </div>
-        <div class="modal-body" style="display:flex;flex-direction:column;gap:10px;">
-          <div style="display:flex;gap:6px;flex-wrap:wrap;">${chips}</div>
-          <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
-            <span style="font-size:12px;color:#cbd5e1;">Длительность:</span>
-            ${durBtns}
-          </div>
-          <div style="background:rgba(15,23,42,0.65);border:1px solid #334155;border-radius:8px;padding:10px;font-size:12px;line-height:1.45;">
-            <div><strong>Режим площадки:</strong> ${sp.label}</div>
-            <div><strong>Длительность:</strong> ${hrs} ч</div>
-          </div>
-          <label style="display:flex;flex-direction:column;gap:4px;font-size:12px;">
-            <span>Время начала и комментарий</span>
-            <input id="bkComment" type="text" placeholder="Например: 21:00, берём мячи и манишки" style="background:#0f172a;color:#f8fafc;border:1px solid #475569;border-radius:6px;padding:7px 8px;" />
-          </label>
-        </div>
-        <div class="modal-actions">
-          <button id="mCancel">Отмена</button>
-          <button class="primary" id="mSendBook">Забронировать</button>
-        </div>
-      `);
-
-      modalContent.querySelector('#mClose').onclick = closeModal;
-      modalContent.querySelector('#mCancel').onclick = closeModal;
-      modalContent.querySelectorAll('[data-bk-mode]').forEach((b) => {
-        b.onclick = () => {
-          applySportMode(b.dataset.bkMode);
-          showBookingWindow();
-        };
-      });
-      modalContent.querySelectorAll('[data-bk-h]').forEach((b) => {
-        b.onclick = () => {
-          hrs = Number(b.dataset.bkH);
-          redraw();
-        };
-      });
-      modalContent.querySelector('#mSendBook').onclick = () => {
-        const note = (modalContent.querySelector('#bkComment').value || 'Стандартная подготовка зала').trim();
-        alert(`Зал забронирован!\nРежим: ${sp.label}\nДлительность: ${hrs} ч\nКомментарий: ${note}`);
-        closeModal();
-      };
-    };
-
-    redraw();
-  }
-
-  let tick = 0;
-
-  function ensurePlayersAndHub(forcePos = false) {
-    const room = ROOMS && ROOMS.sports_hall;
-    if (room) {
-      room.floorId = 'floor_2';
-      room.isBasketballCourt = true;
-      room.sportMode = getMode();
-      if (!room.isoCorner) room.isoCorner = 'bottom_right';
-      if (!room._score) room._score = { blue: 12, orange: 10 };
-      if (!room._ball) room._ball = { x: 380, y: 340, z: 0 };
-    }
-
-    const inSports = (typeof currentRoomId !== 'undefined' && currentRoomId === 'sports_hall');
-    let hub = document.getElementById('finalSportsHub');
-
-    if (!inSports) {
-      if (hub) hub.style.display = 'none';
-      return;
-    }
-
-    const mode = getMode();
-    const count = mode === 'volleyball' ? 6 : 5;
-    const blueSpots = [
-      [180, 340], [260, 210], [270, 470], [330, 250], [340, 420], [300, 340]
-    ];
-    const orangeSpots = [
-      [560, 340], [480, 210], [470, 470], [420, 250], [415, 420], [450, 340]
-    ];
-
-    for (let i = 1; i <= 6; i++) {
-      const bId = 'bball_blue_' + i;
-      let bp = npcState.find((n) => n.id === bId);
-      if (!bp) {
-        bp = {
-          id: bId,
-          name: 'Игрок ' + i + ' (Синие)',
-          role: SPORTS_MODES[mode].label + ' • Синие',
-          status: 'На площадке',
-          color: '#0284c7',
-          avatar: { hair: '#1e293b', shirt: '#0284c7', skin: '#f1c29b', pants: '#1e3a8a', skinId: 'sport' },
-          waypoints: [],
-          wpIndex: 0,
-          waitTimer: 0
-        };
-        npcState.push(bp);
-      }
-      bp.roomId = i <= count ? 'sports_hall' : '_bench_sports_hall';
-      bp.team = 'blue';
-      bp.homeX = blueSpots[i - 1][0];
-      bp.homeY = blueSpots[i - 1][1];
-      if (forcePos || typeof bp.x !== 'number' || Number.isNaN(bp.x)) bp.x = bp.homeX;
-      if (forcePos || typeof bp.y !== 'number' || Number.isNaN(bp.y)) bp.y = bp.homeY;
-
-      const oId = 'bball_orange_' + i;
-      let op = npcState.find((n) => n.id === oId);
-      if (!op) {
-        op = {
-          id: oId,
-          name: 'Игрок ' + i + ' (Оранж.)',
-          role: SPORTS_MODES[mode].label + ' • Оранжевые',
-          status: 'На площадке',
-          color: '#ea580c',
-          avatar: { hair: '#0f172a', shirt: '#ea580c', skin: '#e6b891', pants: '#7c2d12', skinId: 'sport' },
-          waypoints: [],
-          wpIndex: 0,
-          waitTimer: 0
-        };
-        npcState.push(op);
-      }
-      op.roomId = i <= count ? 'sports_hall' : '_bench_sports_hall';
-      op.team = 'orange';
-      op.homeX = orangeSpots[i - 1][0];
-      op.homeY = orangeSpots[i - 1][1];
-      if (forcePos || typeof op.x !== 'number' || Number.isNaN(op.x)) op.x = op.homeX;
-      if (forcePos || typeof op.y !== 'number' || Number.isNaN(op.y)) op.y = op.homeY;
-    }
-
-    // Движение игроков и мяча
-    tick++;
-    const active = npcState.filter((n) => n.roomId === 'sports_hall' && (n.team === 'blue' || n.team === 'orange'));
-    const cycle = 240;
-    const poss = Math.floor(tick / cycle);
-    const phase = (tick % cycle) / cycle;
-    const blueAtt = poss % 2 === 0;
-    const dir = blueAtt ? 1 : -1;
-    const attTeam = active.filter((p) => (blueAtt ? p.team === 'blue' : p.team === 'orange'));
-    const carrier = attTeam[poss % Math.max(1, attTeam.length)] || active[0];
-
-    for (const p of active) {
-      let tx = p.homeX;
-      let ty = p.homeY;
-      if (mode === 'volleyball') {
-        const minX = p.team === 'blue' ? 90 : 410;
-        const maxX = p.team === 'blue' ? 360 : 660;
-        tx = Math.max(minX, Math.min(maxX, p.homeX + Math.sin(tick * 0.04 + p.homeY * 0.02) * 26));
-        ty = Math.max(120, Math.min(560, p.homeY + Math.cos(tick * 0.05 + p.homeX * 0.02) * 28));
-      } else if (mode === 'fitness') {
-        const a = tick * 0.025 + (p.homeX + p.homeY) * 0.01;
-        tx = 380 + Math.cos(a) * 140;
-        ty = 340 + Math.sin(a) * 110;
-      } else {
-        const isAtt = (blueAtt && p.team === 'blue') || (!blueAtt && p.team === 'orange');
-        tx = Math.max(90, Math.min(660, p.homeX + (isAtt ? dir * 70 : dir * 45) + Math.sin(tick * 0.045 + p.homeY * 0.03) * 24));
-        ty = Math.max(120, Math.min(560, p.homeY + Math.cos(tick * 0.055 + p.homeX * 0.02) * 24));
-        if (p === carrier) {
-          tx = blueAtt ? 540 + Math.sin(tick * 0.06) * 18 : 190 + Math.sin(tick * 0.06) * 18;
-          ty = 340 + Math.cos(tick * 0.05) * 45;
-        }
-      }
-      const dx = tx - p.x;
-      const dy = ty - p.y;
-      const dist = Math.hypot(dx, dy);
-      if (dist > 1.5) {
-        p.x += (dx / dist) * 2.0;
-        p.y += (dy / dist) * 2.0;
-        p._walking = true;
-        p._phase = (p._phase || 0) + 0.24;
-      }
-      p._working = p === carrier;
-    }
-
-    if (room && room._ball && carrier) {
-      if (mode === 'volleyball') {
-        const targetX = blueAtt ? 540 : 210;
-        const targetY = 340 + Math.sin(tick * 0.04) * 65;
-        room._ball.x = carrier.x + (targetX - carrier.x) * phase;
-        room._ball.y = carrier.y + (targetY - carrier.y) * phase;
-        room._ball.z = Math.sin(phase * Math.PI) * 54;
-        if (tick % cycle === cycle - 1) {
-          if (blueAtt) room._score.blue += 1;
-          else room._score.orange += 1;
-        }
-      } else if (mode === 'fitness') {
-        room._ball.x = 380 + Math.cos(tick * 0.03) * 80;
-        room._ball.y = 340 + Math.sin(tick * 0.03) * 55;
-        room._ball.z = Math.abs(Math.sin(tick * 0.12)) * 16;
-      } else {
-        const goalX = blueAtt ? 650 : 95;
-        const goalY = 340;
-        if (phase < 0.78) {
-          room._ball.x = carrier.x + dir * 10;
-          room._ball.y = carrier.y - 4;
-          room._ball.z = mode === 'futsal' ? 2 : Math.abs(Math.sin(tick * 0.28)) * 12;
-        } else {
-          const st = (phase - 0.78) / 0.22;
-          room._ball.x = carrier.x + (goalX - carrier.x) * st;
-          room._ball.y = carrier.y + (goalY - carrier.y) * st;
-          room._ball.z = mode === 'futsal' ? Math.sin(st * Math.PI) * 14 : Math.sin(st * Math.PI) * 52;
-          if (tick % cycle === cycle - 1) {
-            if (blueAtt) room._score.blue += mode === 'futsal' ? 1 : 2;
-            else room._score.orange += mode === 'futsal' ? 1 : 2;
-          }
-        }
-      }
-    }
-
-    if (!hub) {
-      hub = document.createElement('div');
-      hub.id = 'finalSportsHub';
-      hub.style.cssText = 'position:fixed;top:46px;right:14px;z-index:1500;background:rgba(15,23,42,0.96);border:1px solid #38bdf8;border-radius:10px;padding:8px 10px;display:flex;flex-direction:column;gap:6px;max-width:320px;font-family:sans-serif;color:#f8fafc;box-shadow:0 10px 24px rgba(0,0,0,0.5);pointer-events:auto;';
-      document.body.appendChild(hub);
-
-      const list = [
-        ['basketball', 'Баскетбол 5×5'],
-        ['volleyball', 'Волейбол 6×6'],
-        ['futsal', 'Мини-футбол 5×5'],
-        ['fitness', 'Функционал / ОФП']
-      ];
-      hub.innerHTML = `
-        <div id="fshTitle" style="font-size:11.5px;font-weight:700;color:#38bdf8;">Баскетбол 5×5</div>
-        <div style="display:flex;gap:4px;flex-wrap:wrap;">
-          ${list.map(([id, lbl]) => `<button type="button" data-fsh-mode="${id}" style="padding:4px 7px;border-radius:6px;border:1px solid #334155;background:#1e293b;color:#fff;font-size:10.5px;cursor:pointer;">${lbl}</button>`).join('')}
-        </div>
-        <div style="display:flex;gap:6px;flex-wrap:wrap;">
-          <button type="button" id="fshTrain" style="flex:1 1 120px;background:#16a34a;color:#fff;border:none;border-radius:6px;padding:6px 8px;font-size:11px;font-weight:700;cursor:pointer;">🏋️ Записаться на тренировку</button>
-          <button type="button" id="fshBook" style="flex:1 1 120px;background:#d97706;color:#fff;border:none;border-radius:6px;padding:6px 8px;font-size:11px;font-weight:700;cursor:pointer;">🏟 Забронировать зал</button>
-        </div>
-      `;
-
-      hub.addEventListener('click', (e) => {
-        const mBtn = e.target.closest('[data-fsh-mode]');
-        if (mBtn) {
-          e.preventDefault();
-          e.stopPropagation();
-          applySportMode(mBtn.dataset.fshMode);
-          return;
-        }
-        if (e.target.closest('#fshTrain')) {
-          e.preventDefault();
-          e.stopPropagation();
-          showTrainingWindow();
-          return;
-        }
-        if (e.target.closest('#fshBook')) {
-          e.preventDefault();
-          e.stopPropagation();
-          showBookingWindow();
-        }
-      });
-    }
-
-    hub.style.display = 'flex';
-    const titleEl = hub.querySelector('#fshTitle');
-    if (titleEl) titleEl.textContent = SPORTS_MODES[mode].label;
-    hub.querySelectorAll('[data-fsh-mode]').forEach((b) => {
-      const act = b.dataset.fshMode === mode;
-      b.style.background = act ? '#0284c7' : '#1e293b';
-      b.style.borderColor = act ? '#38bdf8' : '#334155';
-      b.style.fontWeight = act ? '700' : '500';
-    });
-  }
-
-  function frameStep() {
-    ensurePlayersAndHub(false);
-    requestAnimationFrame(frameStep);
-  }
-  requestAnimationFrame(frameStep);
-})();
-// === FINAL SPORTS HALL RUNTIME END ===
-
-// === SPORT SPECIFIC BALL & PLAYER BEHAVIOR START ===
-(function attachSportSpecificBehavior() {
-  let bTick = 0;
-
-  function stepSportsBehavior() {
-    if (typeof currentRoomId === 'undefined' || currentRoomId !== 'sports_hall') return;
-    const room = ROOMS && ROOMS.sports_hall;
-    if (!room) return;
-
-    const mode = (typeof currentSportMode !== 'undefined' && currentSportMode) ? currentSportMode : 'basketball';
-    room.sportMode = mode;
-    if (!room._score) room._score = { blue: 12, orange: 10 };
-    if (!room._ball) room._ball = { x: 380, y: 340, z: 0, color: '#f97316', visible: true };
-
-    bTick++;
-    const players = npcState.filter((n) => n.roomId === 'sports_hall' && (n.team === 'blue' || n.team === 'orange'));
-    if (!players.length) return;
-
-    const cycle = 220;
-    const poss = Math.floor(bTick / cycle);
-    const t = (bTick % cycle) / cycle;
-    const blueTurn = poss % 2 === 0;
-    const dir = blueTurn ? 1 : -1;
-    const activeSide = players.filter((p) => (blueTurn ? p.team === 'blue' : p.team === 'orange'));
-    const carrier = activeSide[poss % Math.max(1, activeSide.length)] || players[0];
-
-    if (mode === 'basketball') {
-      room._ball.visible = true;
-      room._ball.color = '#f97316';
-      for (const p of players) {
-        const isAtt = (blueTurn && p.team === 'blue') || (!blueTurn && p.team === 'orange');
-        let tx = p.homeX + (isAtt ? dir * 65 : dir * 40) + Math.sin(bTick * 0.05 + p.homeY * 0.03) * 24;
-        let ty = p.homeY + Math.cos(bTick * 0.055 + p.homeX * 0.02) * 26;
-        if (p === carrier) {
-          tx = blueTurn ? 520 + Math.sin(bTick * 0.07) * 20 : 210 + Math.sin(bTick * 0.07) * 20;
-          ty = 340 + Math.cos(bTick * 0.06) * 48;
-        }
-        tx = Math.max(110, Math.min(620, tx));
-        ty = Math.max(135, Math.min(545, ty));
-        const dx = tx - p.x;
-        const dy = ty - p.y;
-        const dist = Math.hypot(dx, dy);
-        if (dist > 1.2) {
-          p.x += (dx / dist) * 2.2;
-          p.y += (dy / dist) * 2.2;
-          p._walking = true;
-          p._phase = (p._phase || 0) + 0.25;
-        }
-        p._working = p === carrier;
-      }
-
-      const hoopX = blueTurn ? 625 : 105;
-      const hoopY = 340;
-      if (t < 0.75) {
-        // Дриблинг с частым отскоком от паркета
-        room._ball.x = carrier.x + dir * 11;
-        room._ball.y = carrier.y - 3;
-        room._ball.z = Math.abs(Math.sin(bTick * 0.34)) * 15;
-      } else {
-        // Высокий бросок по дуге в баскетбольное кольцо
-        const st = (t - 0.75) / 0.25;
-        room._ball.x = carrier.x + (hoopX - carrier.x) * st;
-        room._ball.y = carrier.y + (hoopY - carrier.y) * st;
-        room._ball.z = 12 + Math.sin(st * Math.PI) * 68;
-        if (bTick % cycle === cycle - 1) {
-          if (blueTurn) room._score.blue += 2;
-          else room._score.orange += 2;
-        }
-      }
-    } else if (mode === 'volleyball') {
-      room._ball.visible = true;
-      room._ball.color = '#fef08a';
-      const netX = 365;
-      for (const p of players) {
-        const minX = p.team === 'blue' ? 115 : netX + 26;
-        const maxX = p.team === 'blue' ? netX - 26 : 625;
-        const tx = Math.max(minX, Math.min(maxX, p.homeX + Math.sin(bTick * 0.045 + p.homeY * 0.025) * 28));
-        const ty = Math.max(135, Math.min(545, p.homeY + Math.cos(bTick * 0.05 + p.homeX * 0.02) * 30));
-        const dx = tx - p.x;
-        const dy = ty - p.y;
-        const dist = Math.hypot(dx, dy);
-        if (dist > 1.2) {
-          p.x += (dx / dist) * 1.9;
-          p.y += (dy / dist) * 1.9;
-          p._walking = true;
-          p._phase = (p._phase || 0) + 0.22;
-        }
-        p._working = p === carrier;
-      }
-
-      // Переброс волейбольного мяча через сетку на сторону соперника
-      const targetX = blueTurn ? 525 : 205;
-      const targetY = 340 + Math.sin(bTick * 0.045) * 65;
-      room._ball.x = carrier.x + (targetX - carrier.x) * t;
-      room._ball.y = carrier.y + (targetY - carrier.y) * t;
-      room._ball.z = 16 + Math.sin(t * Math.PI) * 72;
-      if (bTick % cycle === cycle - 1) {
-        if (blueTurn) room._score.blue += 1;
-        else room._score.orange += 1;
-      }
-    } else if (mode === 'futsal') {
-      room._ball.visible = true;
-      room._ball.color = '#f8fafc';
-      for (const p of players) {
-        const isAtt = (blueTurn && p.team === 'blue') || (!blueTurn && p.team === 'orange');
-        let tx = p.homeX + (isAtt ? dir * 75 : dir * 45) + Math.sin(bTick * 0.055 + p.homeY * 0.03) * 26;
-        let ty = p.homeY + Math.cos(bTick * 0.06 + p.homeX * 0.02) * 24;
-        if (p === carrier) {
-          tx = blueTurn ? 560 + Math.cos(bTick * 0.07) * 22 : 165 + Math.cos(bTick * 0.07) * 22;
-          ty = 340 + Math.sin(bTick * 0.06) * 42;
-        }
-        tx = Math.max(115, Math.min(615, tx));
-        ty = Math.max(140, Math.min(540, ty));
-        const dx = tx - p.x;
-        const dy = ty - p.y;
-        const dist = Math.hypot(dx, dy);
-        if (dist > 1.2) {
-          p.x += (dx / dist) * 2.35;
-          p.y += (dy / dist) * 2.35;
-          p._walking = true;
-          p._phase = (p._phase || 0) + 0.28;
-        }
-        p._working = p === carrier;
-      }
-
-      // Низовой пас/ведение по полу и удар по воротам мини-футбола
-      const gateX = blueTurn ? 635 : 95;
-      const gateY = 340;
-      if (t < 0.72) {
-        room._ball.x = carrier.x + dir * 12;
-        room._ball.y = carrier.y + 4;
-        room._ball.z = Math.abs(Math.sin(bTick * 0.22)) * 4;
-      } else {
-        const st = (t - 0.72) / 0.28;
-        room._ball.x = carrier.x + (gateX - carrier.x) * st;
-        room._ball.y = carrier.y + (gateY - carrier.y) * st;
-        room._ball.z = Math.abs(Math.sin(st * Math.PI)) * 10;
-        if (bTick % cycle === cycle - 1) {
-          if (blueTurn) room._score.blue += 1;
-          else room._score.orange += 1;
-        }
-      }
-    } else {
-      // Функционал / ОФП: работа по круговым станциям, мяч убран
-      room._ball.visible = false;
-      const stations = [
-        [210, 210], [365, 185], [520, 210],
-        [545, 340], [520, 470], [365, 495],
-        [210, 470], [185, 340]
-      ];
-      players.forEach((p, idx) => {
-        const stIdx = (idx + Math.floor(bTick / 160)) % stations.length;
-        const tx = stations[stIdx][0] + Math.sin(bTick * 0.04 + idx) * 14;
-        const ty = stations[stIdx][1] + Math.cos(bTick * 0.04 + idx) * 14;
-        const dx = tx - p.x;
-        const dy = ty - p.y;
-        const dist = Math.hypot(dx, dy);
-        if (dist > 1.2) {
-          p.x += (dx / dist) * 1.65;
-          p.y += (dy / dist) * 1.65;
-          p._walking = true;
-          p._phase = (p._phase || 0) + 0.2;
-        } else {
-          p._walking = false;
-        }
-        p._working = dist <= 1.2;
-      });
-    }
-  }
-
-  function tickLoop() {
-    stepSportsBehavior();
-    requestAnimationFrame(tickLoop);
-  }
-  requestAnimationFrame(tickLoop);
-})();
-// === SPORT SPECIFIC BALL & PLAYER BEHAVIOR END ===
 
 
+// === STABLE FLOOR 1 SCHEME, SPORTS HUB, PROFILE & WAYPOINTS START ===
+(function initStableLabTwinExtensions() {
+  if (window.__stableLabTwinExtMounted) return;
+  window.__stableLabTwinExtMounted = true;
 
-
-
-
-
-// === CLEAN EDITOR, FLOOR 1 2D MAP & ROUTE WAYPOINTS START ===
-(function initCleanEditorAndFloor1Map() {
+  const SCHEME_KEY = 'labtwin_floor1_scheme_stable_v1';
   const PROFILE_KEY = 'labtwin_custom_player_profile_v1';
   const PRESET_KEY = 'labtwin_custom_eq_presets_v1';
   const CUSTOM_NPC_ID = 'emp_player_custom';
 
-  const ARCHETYPES = [
-    { id: 'geotech_pro', label: 'Геотехник', role: 'Инженер-испытатель', status: 'Проводит испытания', shirt: '#0284c7', pants: '#1e293b', hair: '#1e293b', skin: '#f1c29b', isLabCoat: false },
-    { id: 'lab_coat', label: 'В белом халате', role: 'Специалист анализа', status: 'Работает у микроскопа', shirt: '#f8fafc', pants: '#e2e8f0', hair: '#78350f', skin: '#f5cba7', isLabCoat: true },
-    { id: 'prep_pro', label: 'Пробоподготовка', role: 'Специалист по керну', status: 'Готовит образцы', shirt: '#16a34a', pants: '#0f172a', hair: '#292524', skin: '#e6b891', isLabCoat: false },
-    { id: 'sport_pro', label: 'Спортзал', role: 'Участник тренировок', status: 'На тренировке', shirt: '#ea580c', pants: '#1e3a8a', hair: '#0f172a', skin: '#f1c29b', isLabCoat: false }
-  ];
-
-  const BUILTIN_PRESETS = [
-    { key: 'press', title: 'Пресс (РФ)', keywords: 'пресс сжатие рф', item: { id: 'press_russia', name: 'Пресс (РФ)', w: 96, h: 68, rot: 0, color: '#2563eb', interactive: true, gost: 'ГОСТ 21153.2-84', method: 'Одноосное сжатие.', gameType: 'uniaxial_compression', gameTitle: 'Одноосное сжатие' } },
-    { key: 'microscope', title: 'Радиомикроскоп', keywords: 'микроскоп шлиф текстура', item: { id: 'radio_microscope', name: 'Радиомикроскоп (2.0 м)', w: 150, h: 150, rot: 0, color: '#38bdf8', interactive: true, gost: 'Микротекстуры', method: 'Анализ микротекстур.', gameType: 'texture_match', gameTitle: 'Микротекстуры' } },
-    { key: 'saw', title: 'Камнерезный станок', keywords: 'пила распил керн', item: { id: 'saw_1', name: 'Камнерезный станок', w: 68, h: 52, rot: 0, color: '#16a34a', interactive: true, gost: 'Распил керна', method: 'Резка керна.', gameType: 'core_cutting', gameTitle: 'Распил керна' } },
-    { key: 'coffee', title: 'Кофемашина', keywords: 'кофе кофемашина лобби', item: { id: 'suite_coffee_machine', name: 'Кофемашина', w: 48, h: 36, rot: 0, color: '#0284c7', interactive: false } },
-    { key: 'kitchen', title: 'Кухонька', keywords: 'кухня кухонька стол', item: { id: 'suite_kitchen_counter', name: 'Кухонька', w: 110, h: 52, rot: 0, color: '#f59e0b', interactive: false } }
-  ];
-
-  function loadProfile() {
-    try {
-      const raw = localStorage.getItem(PROFILE_KEY);
-      if (raw) return JSON.parse(raw);
-    } catch (_) {}
-    return { name: 'Мой сотрудник', role: ARCHETYPES[0].role, status: ARCHETYPES[0].status, shirt: ARCHETYPES[0].shirt, pants: ARCHETYPES[0].pants, hair: ARCHETYPES[0].hair, skin: ARCHETYPES[0].skin, isLabCoat: false, roomId: 'floor1_corridor' };
-  }
-
-  function saveProfile(p) {
-    try { localStorage.setItem(PROFILE_KEY, JSON.stringify(p)); } catch (_) {}
-  }
-
-  function applyProfile(p) {
-    if (!Array.isArray(npcState)) return;
-    const roomId = (p.roomId && ROOMS[p.roomId]) ? p.roomId : 'floor1_corridor';
-    let npc = npcState.find((n) => n.id === CUSTOM_NPC_ID);
-    if (!npc) {
-      npc = {
-        id: CUSTOM_NPC_ID,
-        name: p.name || 'Мой сотрудник',
-        role: p.role || 'Сотрудник',
-        status: p.status || 'На смене',
-        color: p.shirt || '#0284c7',
-        isLabCoat: Boolean(p.isLabCoat),
-        avatar: { hair: p.hair || '#1e293b', shirt: p.shirt || '#0284c7', skin: p.skin || '#f1c29b', pants: p.pants || '#0f172a', skinId: 'custom_player' },
-        roomId,
-        x: 340,
-        y: 330,
-        waypoints: [{ roomId, x: 340, y: 330 }],
-        wpIndex: 0,
-        waitTimer: 50
-      };
-      npcState.push(npc);
-    } else {
-      npc.name = p.name || npc.name;
-      npc.role = p.role || npc.role;
-      npc.status = p.status || npc.status;
-      npc.color = p.shirt || npc.color;
-      npc.isLabCoat = Boolean(p.isLabCoat);
-      npc.roomId = roomId;
-      npc.avatar = { hair: p.hair || '#1e293b', shirt: p.shirt || '#0284c7', skin: p.skin || '#f1c29b', pants: p.pants || '#0f172a', skinId: 'custom_player' };
-    }
-    if (typeof selectedStaff !== 'undefined') selectedStaff = npc;
-    if (typeof saveEditorState === 'function') saveEditorState();
-  }
-
-  function openProfileCreator() {
-    const draft = { ...loadProfile() };
-    const roomOpts = Object.values(ROOMS || {}).map((r) => `<option value="${r.id}" ${draft.roomId === r.id ? 'selected' : ''}>${r.name}</option>`).join('');
-
-    const render = () => {
-      const archHtml = ARCHETYPES.map((a) => `<button type="button" data-arch="${a.id}" style="padding:5px 8px;border-radius:6px;border:1px solid #475569;background:#1e293b;color:#fff;font-size:11px;cursor:pointer;">${a.label}</button>`).join('');
-      openModal(`
-        <div class="modal-header">
-          <div>
-            <div class="modal-title">Сборка профиля сотрудника</div>
-            <div class="modal-tag">Настрой внешность, роль и помещение</div>
-          </div>
-          <button id="mClose">✕</button>
-        </div>
-        <div class="modal-body" style="display:flex;flex-direction:column;gap:10px;">
-          <div style="display:flex;gap:6px;flex-wrap:wrap;">${archHtml}</div>
-          <label style="display:flex;flex-direction:column;gap:3px;font-size:12px;">
-            <span>Имя</span>
-            <input id="prName" type="text" value="${draft.name || ''}" style="background:#0f172a;color:#fff;border:1px solid #475569;border-radius:6px;padding:6px 8px;" />
-          </label>
-          <label style="display:flex;flex-direction:column;gap:3px;font-size:12px;">
-            <span>Должность</span>
-            <input id="prRole" type="text" value="${draft.role || ''}" style="background:#0f172a;color:#fff;border:1px solid #475569;border-radius:6px;padding:6px 8px;" />
-          </label>
-          <label style="display:flex;flex-direction:column;gap:3px;font-size:12px;">
-            <span>Статус / задача</span>
-            <input id="prStatus" type="text" value="${draft.status || ''}" style="background:#0f172a;color:#fff;border:1px solid #475569;border-radius:6px;padding:6px 8px;" />
-          </label>
-          <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px;font-size:11px;">
-            <label>Форма<input id="prShirt" type="color" value="${draft.shirt || '#0284c7'}" style="width:100%;height:26px;background:none;border:none;cursor:pointer;" /></label>
-            <label>Брюки<input id="prPants" type="color" value="${draft.pants || '#0f172a'}" style="width:100%;height:26px;background:none;border:none;cursor:pointer;" /></label>
-            <label>Волосы<input id="prHair" type="color" value="${draft.hair || '#1e293b'}" style="width:100%;height:26px;background:none;border:none;cursor:pointer;" /></label>
-            <label>Кожа<input id="prSkin" type="color" value="${draft.skin || '#f1c29b'}" style="width:100%;height:26px;background:none;border:none;cursor:pointer;" /></label>
-          </div>
-          <label style="display:flex;flex-direction:column;gap:3px;font-size:12px;">
-            <span>Помещение</span>
-            <select id="prRoom" style="background:#0f172a;color:#fff;border:1px solid #475569;border-radius:6px;padding:6px 8px;">${roomOpts}</select>
-          </label>
-        </div>
-        <div class="modal-actions">
-          <button id="mCancel">Отмена</button>
-          <button class="primary" id="mSavePr">Сохранить</button>
-        </div>
-      `);
-
-      modalContent.querySelector('#mClose').onclick = closeModal;
-      modalContent.querySelector('#mCancel').onclick = closeModal;
-      modalContent.querySelectorAll('[data-arch]').forEach((b) => {
-        b.onclick = () => {
-          const found = ARCHETYPES.find((a) => a.id === b.dataset.arch);
-          if (!found) return;
-          Object.assign(draft, found);
-          render();
-        };
-      });
-      modalContent.querySelector('#mSavePr').onclick = () => {
-        draft.name = (modalContent.querySelector('#prName').value || 'Мой сотрудник').trim();
-        draft.role = (modalContent.querySelector('#prRole').value || 'Сотрудник').trim();
-        draft.status = (modalContent.querySelector('#prStatus').value || 'На смене').trim();
-        draft.shirt = modalContent.querySelector('#prShirt').value;
-        draft.pants = modalContent.querySelector('#prPants').value;
-        draft.hair = modalContent.querySelector('#prHair').value;
-        draft.skin = modalContent.querySelector('#prSkin').value;
-        draft.roomId = modalContent.querySelector('#prRoom').value;
-        saveProfile(draft);
-        applyProfile(draft);
-        if (draft.roomId && ROOMS[draft.roomId] && currentRoomId !== draft.roomId) setRoom(draft.roomId);
-        else closeModal();
-      };
-    };
-    render();
-  }
-
-  function getPresets() {
-    try {
-      const extra = JSON.parse(localStorage.getItem(PRESET_KEY) || '[]');
-      return [...BUILTIN_PRESETS, ...(Array.isArray(extra) ? extra : [])];
-    } catch (_) {
-      return [...BUILTIN_PRESETS];
-    }
-  }
-
-  function insertByKey(rawKw) {
-    const q = (rawKw || '').trim().toLowerCase();
-    const list = getPresets();
-    const hit = q
-      ? list.find((p) => (p.title || '').toLowerCase().includes(q) || (p.keywords || '').toLowerCase().includes(q) || (p.key || '').toLowerCase().includes(q))
-      : list[0];
-    if (!hit || !hit.item) return false;
-    const eq = {
-      ...hit.item,
-      id: `${hit.item.id}_${Date.now().toString().slice(-4)}`,
-      roomId: currentRoomId,
-      x: 240 + ((EQUIPMENT.length * 24) % 280),
-      y: 250 + ((EQUIPMENT.length * 18) % 180)
-    };
-    EQUIPMENT.push(eq);
-    selectedEq = eq;
-    if (typeof syncRendererEditorState === 'function') syncRendererEditorState();
-    if (typeof updateEdInfo === 'function') updateEdInfo();
-    if (typeof saveEditorState === 'function') saveEditorState();
-    return true;
-  }
-
-  function openHubModal() {
-    const list = getPresets();
-    openModal(`
-      <div class="modal-header">
-        <div>
-          <div class="modal-title">Хаб оборудования</div>
-          <div class="modal-tag">Вставка по ключевому слову или из списка в текущий зал</div>
-        </div>
-        <button id="mClose">✕</button>
-      </div>
-      <div class="modal-body" style="display:flex;flex-direction:column;gap:8px;">
-        <div style="display:flex;gap:6px;">
-          <input id="hbKw" type="text" placeholder="Ключ: пресс, микроскоп, пила, кофе, кухня" style="flex:1;background:#0f172a;color:#fff;border:1px solid #38bdf8;border-radius:6px;padding:6px 8px;font-size:12px;" />
-          <button type="button" class="primary" id="hbGo">Вставить</button>
-        </div>
-        <div style="display:flex;flex-direction:column;gap:6px;max-height:220px;overflow-y:auto;">
-          ${list.map((p, i) => `<div style="display:flex;justify-content:space-between;align-items:center;background:#0f172a;border:1px solid #334155;border-radius:7px;padding:7px 9px;"><div><div style="font-size:12px;font-weight:700;">${p.title}</div><div style="font-size:10.5px;color:#94a3b8;">${p.keywords || p.key}</div></div><button type="button" data-pick="${i}" style="background:#0284c7;color:#fff;border:none;border-radius:6px;padding:5px 9px;font-size:11px;font-weight:700;cursor:pointer;">Добавить</button></div>`).join('')}
-        </div>
-      </div>
-    `);
-    modalContent.querySelector('#mClose').onclick = closeModal;
-    modalContent.querySelector('#hbGo').onclick = () => {
-      if (insertByKey(modalContent.querySelector('#hbKw').value)) closeModal();
-    };
-    modalContent.querySelectorAll('[data-pick]').forEach((b) => {
-      b.onclick = () => {
-        const p = list[Number(b.dataset.pick)];
-        if (p && insertByKey(p.key)) closeModal();
-      };
-    });
-  }
-
-  function addFloorClean() {
-    const title = prompt('Название нового этажа:', `Этаж ${FLOORS.length + 1}`);
-    if (!title || !title.trim()) return;
-    const fId = `floor_${Date.now().toString().slice(-5)}`;
-    const rId = `room_${Date.now().toString().slice(-5)}`;
-    ROOMS[rId] = {
-      id: rId,
-      floorId: fId,
-      name: `${title.trim()} • Зал`,
-      subtitle: `${title.trim()} • Новое помещение`,
-      width: 980,
-      height: 680,
-      isoCorner: 'bottom_right',
-      zones: [],
-      walls: [],
-      exits: [{ targetRoomId: 'floor1_corridor', label: '1 этаж • Коридор', hint: 'В коридор 1 этажа' }]
-    };
-    FLOORS.push({ id: fId, name: title.trim(), department: 'Пользовательский этаж', unlocked: true, defaultRoom: rId });
-    if (typeof saveEditorState === 'function') saveEditorState();
-    setRoom(rId);
-  }
-
-  function addRoomClean() {
-    const title = prompt('Название нового кабинета/помещения:', `Кабинет ${Object.keys(ROOMS).length + 1}`);
-    if (!title || !title.trim()) return;
-    const fId = currentFloorId || 'floor_1';
-    const rId = `room_${Date.now().toString().slice(-5)}`;
-    const idx = Object.keys(ROOMS).length;
-    ROOMS[rId] = {
-      id: rId,
-      floorId: fId,
-      name: title.trim(),
-      subtitle: `${fId === 'floor_1' ? '1 этаж' : 'Помещение'} • ${title.trim()}`,
-      width: 980,
-      height: 680,
-      isoCorner: 'bottom_right',
-      _mapX: 140 + ((idx * 210) % 620),
-      _mapY: 455 + Math.floor((idx * 210) / 620) * 115,
-      _mapW: 190,
-      _mapH: 95,
-      zones: [],
-      walls: [],
-      exits: [
-        { targetRoomId: 'floor1_corridor', label: '1 этаж • Коридор', hint: 'Вернуться в коридор 1 этажа' },
-        { targetRoomId: currentRoomId, label: 'Назад', hint: 'Вернуться назад' }
-      ]
-    };
-    if (ROOMS[currentRoomId] && Array.isArray(ROOMS[currentRoomId].exits)) {
-      ROOMS[currentRoomId].exits.push({ targetRoomId: rId, label: title.trim(), hint: 'Открыть помещение' });
-    }
-    if (typeof saveEditorState === 'function') saveEditorState();
-    // Оставляем пользователя на карте коридора 1 этажа, чтобы было видно куда добавился кабинет, и открываем его по клику
-    if (currentRoomId === 'floor1_corridor') {
-      alert(`Помещение «${title.trim()}» добавлено на 1 этаж и отображено на карте коридора. Нажмите по его карточке, чтобы войти.`);
-    } else {
-      setRoom(rId);
-    }
-  }
-
-  // Настраиваем карточки помещений на 2D-макете коридора 1 этажа
-  if (ROOMS.floor1_suite) {
-    ROOMS.floor1_suite._mapX = 135;
-    ROOMS.floor1_suite._mapY = 455;
-    ROOMS.floor1_suite._mapW = 310;
-    ROOMS.floor1_suite._mapH = 120;
-  }
-  if (ROOMS.xray_lab) {
-    ROOMS.xray_lab._mapX = 485;
-    ROOMS.xray_lab._mapY = 455;
-    ROOMS.xray_lab._mapW = 290;
-    ROOMS.xray_lab._mapH = 120;
-  }
-
-  // Статичный 2D-вид коридора 1 этажа без изометрии и движения
-  function enforceStaticFloor12D() {
-    if (currentRoomId === 'floor1_corridor') {
-      if (typeof viewMode !== 'undefined') viewMode = '2d';
-      if (typeof renderer !== 'undefined' && renderer) renderer.viewMode = '2d';
-    }
-  }
-
-  // Отрисовка статичного 2D-макета коридора 1 этажа и маячков маршрута
-  function drawClean2DOverlay() {
-    if (!ctx) return;
-
-    // 1. Маячки прокладки маршрута (работают в 2D и 3D при редактировании маршрута)
-    if (editMode && editTool === 'waypoint' && selectedStaff && Array.isArray(selectedStaff.waypoints)) {
-      const pts = selectedStaff.waypoints.filter((w) => w.roomId === currentRoomId);
-      if (pts.length > 0) {
-        ctx.save();
-        ctx.strokeStyle = '#38bdf8';
-        ctx.lineWidth = 2.5;
-        ctx.setLineDash([6, 4]);
-        ctx.beginPath();
-        pts.forEach((wp, idx) => {
-          const sp = (viewMode === 'iso' && renderer && typeof renderer.worldToScreen === 'function')
-            ? renderer.worldToScreen(wp.x, wp.y, ROOMS[currentRoomId], 4)
-            : { x: wp.x, y: wp.y };
-          if (idx === 0) ctx.moveTo(sp.x, sp.y);
-          else ctx.lineTo(sp.x, sp.y);
-        });
-        ctx.stroke();
-        ctx.setLineDash([]);
-
-        pts.forEach((wp, idx) => {
-          const sp = (viewMode === 'iso' && renderer && typeof renderer.worldToScreen === 'function')
-            ? renderer.worldToScreen(wp.x, wp.y, ROOMS[currentRoomId], 4)
-            : { x: wp.x, y: wp.y };
-          ctx.fillStyle = '#0284c7';
-          ctx.beginPath();
-          ctx.arc(sp.x, sp.y, 11, 0, Math.PI * 2);
-          ctx.fill();
-          ctx.strokeStyle = '#ffffff';
-          ctx.lineWidth = 2;
-          ctx.stroke();
-
-          ctx.fillStyle = '#ffffff';
-          ctx.font = 'bold 11px sans-serif';
-          ctx.textAlign = 'center';
-          ctx.textBaseline = 'middle';
-          ctx.fillText(String(idx + 1), sp.x, sp.y + 0.5);
-        });
-        ctx.restore();
-      }
-    }
-
-    // 2. Статичный 2D-макет коридора 1 этажа сверху
-    if (currentRoomId === 'floor1_corridor') {
-      ctx.save();
-      ctx.fillStyle = '#0f172a';
-      ctx.fillRect(0, 0, canvas.width, canvas.height);
-
-      // Коридор сверху по центру
-      const corX = 135, corY = 155, corW = 640, corH = 140;
-      ctx.fillStyle = '#1e293b';
-      ctx.fillRect(corX, corY, corW, corH);
-      ctx.strokeStyle = '#94a3b8';
-      ctx.lineWidth = 4;
-      ctx.strokeRect(corX, corY, corW, corH);
-
-      ctx.fillStyle = '#e2e8f0';
-      ctx.font = 'bold 14px sans-serif';
-      ctx.textAlign = 'center';
-      ctx.fillText('КОРИДОР 1 ЭТАЖА (2D-ПЛАН СВЕРХУ • ДВЕРИ ПО ОБЕИМ СТЕНАМ)', corX + corW * 0.5, corY + 26);
-
-      // Двери на верхней и нижней стенах коридора
-      [250, 530].forEach((dx) => {
-        ctx.fillStyle = '#38bdf8';
-        ctx.fillRect(dx, corY - 5, 56, 10);
-      });
-      [250, 530].forEach((dx) => {
-        ctx.fillStyle = '#f59e0b';
-        ctx.fillRect(dx, corY + corH - 5, 56, 10);
-      });
-
-      // Карточки помещений 1 этажа ниже коридора (клик по карточке открывает помещение)
-      const floor1Rooms = Object.entries(ROOMS || {}).filter(([k, r]) => k !== 'floor1_corridor' && r.floorId === 'floor_1');
-      floor1Rooms.forEach(([k, r], idx) => {
-        const bx = typeof r._mapX === 'number' ? r._mapX : (135 + (idx % 3) * 220);
-        const by = typeof r._mapY === 'number' ? r._mapY : (455 + Math.floor(idx / 3) * 110);
-        const bw = typeof r._mapW === 'number' ? r._mapW : 195;
-        const bh = typeof r._mapH === 'number' ? r._mapH : 92;
-
-        // Линия связи от двери коридора к помещению
-        ctx.strokeStyle = 'rgba(148, 163, 184, 0.45)';
-        ctx.setLineDash([5, 5]);
-        ctx.beginPath();
-        ctx.moveTo(bx + bw * 0.5, corY + corH);
-        ctx.lineTo(bx + bw * 0.5, by);
-        ctx.stroke();
-        ctx.setLineDash([]);
-
-        ctx.fillStyle = k === 'xray_lab' ? '#0369a1' : (k === 'floor1_suite' ? '#b45309' : '#334155');
-        ctx.fillRect(bx, by, bw, bh);
-        ctx.strokeStyle = '#f8fafc';
-        ctx.lineWidth = 2;
-        ctx.strokeRect(bx, by, bw, bh);
-
-        ctx.fillStyle = '#ffffff';
-        ctx.font = 'bold 12px sans-serif';
-        ctx.textAlign = 'center';
-        ctx.fillText(r.name, bx + bw * 0.5, by + 28, bw - 16);
-
-        ctx.fillStyle = '#e2e8f0';
-        ctx.font = '11px sans-serif';
-        ctx.fillText('Нажмите, чтобы открыть', bx + bw * 0.5, by + bh - 18, bw - 16);
-      });
-
-      ctx.restore();
-    }
-  }
-
-  // Клик по карточке помещения на 2D-макете коридора 1 этажа
-  canvas.addEventListener('click', (e) => {
-    if (editMode || currentRoomId !== 'floor1_corridor') return;
-    const { x, y } = getCanvasPos(e);
-    const floor1Rooms = Object.entries(ROOMS || {}).filter(([k, r]) => k !== 'floor1_corridor' && r.floorId === 'floor_1');
-    for (let idx = 0; idx < floor1Rooms.length; idx++) {
-      const [k, r] = floor1Rooms[idx];
-      const bx = typeof r._mapX === 'number' ? r._mapX : (135 + (idx % 3) * 220);
-      const by = typeof r._mapY === 'number' ? r._mapY : (455 + Math.floor(idx / 3) * 110);
-      const bw = typeof r._mapW === 'number' ? r._mapW : 195;
-      const bh = typeof r._mapH === 'number' ? r._mapH : 92;
-      if (x >= bx && x <= bx + bw && y >= by && y <= by + bh) {
-        setRoom(k);
-        return;
-      }
-    }
-  });
-
-  // Аккуратно размещаем кнопку "Мой профиль" рядом с редактором и встроенные действия в редакторе без наложений
-  function syncSingleRowEditorAndProfile() {
-    enforceStaticFloor12D();
-
-    let profBtn = document.getElementById('btnMyProfileClean');
-    if (!profBtn) {
-      profBtn = document.createElement('button');
-      profBtn.id = 'btnMyProfileClean';
-      profBtn.type = 'button';
-      profBtn.textContent = '👤 Мой профиль';
-      profBtn.style.cssText = 'position:fixed;top:10px;right:14px;z-index:1300;background:#0f766e;color:#fff;border:1px solid #2dd4bf;border-radius:6px;padding:4px 9px;font-family:sans-serif;font-size:11px;font-weight:700;cursor:pointer;';
-      profBtn.onclick = openProfileCreator;
-      document.body.appendChild(profBtn);
-    }
-
-    const edBar = document.querySelector('.editor-bar');
-    if (edBar && !edBar.dataset.cleanExtras) {
-      edBar.dataset.cleanExtras = '1';
-      const bFloor = document.createElement('button');
-      bFloor.type = 'button';
-      bFloor.textContent = '+ Этаж';
-      bFloor.style.cssText = 'background:#0369a1;color:#fff;border:none;border-radius:5px;padding:3px 7px;font-size:10.5px;font-weight:700;cursor:pointer;';
-      bFloor.onclick = addFloorClean;
-
-      const bRoom = document.createElement('button');
-      bRoom.type = 'button';
-      bRoom.textContent = '+ Помещение';
-      bRoom.style.cssText = 'background:#0f766e;color:#fff;border:none;border-radius:5px;padding:3px 7px;font-size:10.5px;font-weight:700;cursor:pointer;';
-      bRoom.onclick = addRoomClean;
-
-      const bHub = document.createElement('button');
-      bHub.type = 'button';
-      bHub.textContent = '🧰 Хаб';
-      bHub.style.cssText = 'background:#7e22ce;color:#fff;border:none;border-radius:5px;padding:3px 7px;font-size:10.5px;font-weight:700;cursor:pointer;';
-      bHub.onclick = openHubModal;
-
-      edBar.appendChild(bFloor);
-      edBar.appendChild(bRoom);
-      edBar.appendChild(bHub);
-    }
-  }
-
-  applyProfile(loadProfile());
-
-  function cleanLoop() {
-    syncSingleRowEditorAndProfile();
-    drawClean2DOverlay();
-    requestAnimationFrame(cleanLoop);
-  }
-  requestAnimationFrame(cleanLoop);
-})();
-// === CLEAN EDITOR, FLOOR 1 2D MAP & ROUTE WAYPOINTS END ===
-
-// === FLOOR PLAN OVERLAY, BLOCK LETTER, CUTAWAY ROOMS & WALL DRAW START ===
-(function initFloorPlanAndCutawayRooms() {
-  const STORAGE_KEY = 'labtwin_floor1_cutaway_plan_v1';
-
-  const defaultState = {
-    blockLetter: 'Б',
-    planImageUrl: '',
-    planX: 80,
-    planY: 110,
-    planW: 860,
-    planH: 430,
-    planAlpha: 0.35,
-    markerK: { x: 215, y: 455, label: 'К • Кухонька / блок с лестницей' },
-    markerM: { x: 785, y: 175, label: 'М • Радиомикроскоп' },
-    cutawayRooms: [
-      { id: 'c1', num: '101', name: 'Каб. 1', desc: 'Рабочий кабинет и координация испытаний', x: 180, y: 120, w: 150, h: 110, targetRoomId: 'floor1_suite' },
-      { id: 'c2', num: '102', name: 'Каб. 2', desc: 'Анализ данных и документация', x: 330, y: 120, w: 150, h: 110, targetRoomId: 'floor1_suite' },
-      { id: 'c3', num: '103', name: 'Каб. 3', desc: 'Переговорная / архив материалов', x: 480, y: 120, w: 150, h: 110, targetRoomId: 'floor1_suite' },
-      { id: 'c_micro', num: '108 (М)', name: 'Микроскопия (М)', desc: 'Двухметровый радиомикроскоп и шлифы (Юлия)', x: 650, y: 120, w: 180, h: 110, targetRoomId: 'xray_lab' },
-      { id: 'c_suite_k', num: '106-107 (К)', name: 'Блок + Кухонька (К)', desc: 'Лестница вниз в прессовый зал, лобби 2×2 с кофемашиной, 3×3, 2×3 и кухонька', x: 180, y: 390, w: 260, h: 120, targetRoomId: 'floor1_suite' }
-    ],
-    customWalls: [
-      { x1: 140, y1: 230, x2: 860, y2: 230 },
-      { x1: 140, y1: 390, x2: 860, y2: 390 },
-      { x1: 330, y1: 120, x2: 330, y2: 230 },
-      { x1: 480, y1: 120, x2: 480, y2: 230 },
-      { x1: 630, y1: 120, x2: 630, y2: 230 }
-    ]
-  };
-
-  function loadState() {
-    try {
-      const raw = localStorage.getItem(STORAGE_KEY);
-      if (raw) return { ...defaultState, ...JSON.parse(raw) };
-    } catch (_) {}
-    return { ...defaultState };
-  }
-
-  const st = loadState();
-  let planImg = null;
-  let hoveredRoom = null;
-  let selectedCutId = st.cutawayRooms[0]?.id || null;
-  let drawWallMode = false;
-  let pendingWallStart = null;
-  let mousePt = { x: 0, y: 0 };
-
-  function saveSt() {
-    try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify({
-        ...st,
-        planImageUrl: st.planImageUrl && st.planImageUrl.length < 1800000 ? st.planImageUrl : ''
-      }));
-    } catch (_) {}
-  }
-
-  function loadPlanImage(src) {
-    if (!src) { planImg = null; return; }
-    const img = new Image();
-    img.onload = () => { planImg = img; };
-    img.src = src;
-  }
-  if (st.planImageUrl) loadPlanImage(st.planImageUrl);
-
-  function updateTopBlockBadge() {
-    const floorLabel = document.getElementById('floorBadge') || document.getElementById('currentFloorLabel');
-    let badge = document.getElementById('blockLetterBadge');
-    if (!badge) {
-      badge = document.createElement('button');
-      badge.id = 'blockLetterBadge';
-      badge.type = 'button';
-      badge.title = 'Нажми, чтобы изменить литеру блока';
-      badge.style.cssText = 'position:fixed;top:10px;left:14px;z-index:1300;background:#1e293b;color:#facc15;border:1px solid #facc15;border-radius:6px;padding:4px 9px;font-family:sans-serif;font-size:11px;font-weight:700;cursor:pointer;';
-      badge.onclick = () => {
-        const next = prompt('Введите литеру блока (например: А, Б, В):', st.blockLetter || 'Б');
-        if (next && next.trim()) {
-          st.blockLetter = next.trim().slice(0, 8);
-          saveSt();
-          updateTopBlockBadge();
-        }
-      };
-      document.body.appendChild(badge);
-    }
-    const fName = (typeof FLOORS !== 'undefined' && Array.isArray(FLOORS))
-      ? (FLOORS.find((f) => f.id === currentFloorId)?.name || 'Этаж')
-      : 'Этаж';
-    badge.textContent = `${fName} • Блок ${st.blockLetter || 'Б'}`;
-    if (floorLabel && !floorLabel.dataset.blockSynced) {
-      floorLabel.dataset.blockSynced = '1';
-    }
-  }
-
-  function openPlanAndRoomsModal() {
-    const cur = st.cutawayRooms.find((r) => r.id === selectedCutId) || st.cutawayRooms[0];
-    openModal(`
-      <div class="modal-header">
-        <div>
-          <div class="modal-title">План этажа, кабинеты и стены (Блок ${st.blockLetter})</div>
-          <div class="modal-tag">Номер кабинета, название, подложка плана, точки «К» и «М», отрисовка стен</div>
-        </div>
-        <button id="mClose">✕</button>
-      </div>
-      <div class="modal-body" style="display:flex;flex-direction:column;gap:9px;font-size:12px;">
-        <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
-          <label>Литера блока: <input id="pmBlock" type="text" value="${st.blockLetter}" style="width:60px;background:#0f172a;color:#fff;border:1px solid #475569;border-radius:5px;padding:4px 6px;" /></label>
-          <label style="cursor:pointer;background:#0369a1;color:#fff;padding:5px 9px;border-radius:6px;font-weight:700;">
-            Загрузить план (PNG/JPG)
-            <input id="pmFile" type="file" accept="image/*" style="display:none;" />
-          </label>
-          <button type="button" id="pmToggleWallDraw" style="background:${drawWallMode ? '#dc2626' : '#0f766e'};color:#fff;border:none;border-radius:6px;padding:5px 9px;font-weight:700;cursor:pointer;">
-            ${drawWallMode ? '✏ Рисование стен: ВКЛ (кликни 2 точки)' : '✏ Рисовать стену'}
-          </button>
-          <button type="button" id="pmAddCutRoom" style="background:#7e22ce;color:#fff;border:none;border-radius:6px;padding:5px 9px;font-weight:700;cursor:pointer;">+ Кабинет</button>
-        </div>
-
-        ${cur ? `
-          <div style="background:#0f172a;border:1px solid #334155;border-radius:8px;padding:8px;display:flex;flex-direction:column;gap:6px;">
-            <div style="font-weight:700;color:#38bdf8;">Редактирование кабинета:</div>
-            <div style="display:flex;gap:6px;flex-wrap:wrap;">
-              <label>Номер: <input id="pmNum" type="text" value="${cur.num}" style="width:80px;background:#1e293b;color:#fff;border:1px solid #475569;border-radius:5px;padding:4px 6px;" /></label>
-              <label>Название: <input id="pmName" type="text" value="${cur.name}" style="width:150px;background:#1e293b;color:#fff;border:1px solid #475569;border-radius:5px;padding:4px 6px;" /></label>
-              <label>Комната:
-                <select id="pmTarget" style="background:#1e293b;color:#fff;border:1px solid #475569;border-radius:5px;padding:4px 6px;">
-                  ${Object.entries(ROOMS || {}).map(([k, r]) => `<option value="${k}" ${cur.targetRoomId === k ? 'selected' : ''}>${r.name}</option>`).join('')}
-                </select>
-              </label>
-            </div>
-            <label>Описание при наведении:
-              <input id="pmDesc" type="text" value="${cur.desc}" style="width:100%;background:#1e293b;color:#fff;border:1px solid #475569;border-radius:5px;padding:4px 6px;" />
-            </label>
-            <div style="display:flex;gap:6px;flex-wrap:wrap;">
-              <button type="button" id="pmEnterNow" style="background:#16a34a;color:#fff;border:none;border-radius:5px;padding:4px 9px;font-weight:700;cursor:pointer;">Зайти в кабинет</button>
-              <button type="button" id="pmDelCut" style="background:#991b1b;color:#fff;border:none;border-radius:5px;padding:4px 9px;cursor:pointer;">Удалить кабинет</button>
-            </div>
-          </div>
-        ` : ''}
-      </div>
-      <div class="modal-actions">
-        <button id="mCancel">Закрыть</button>
-        <button class="primary" id="mSavePlan">Сохранить</button>
-      </div>
-    `);
-
-    modalContent.querySelector('#mClose').onclick = closeModal;
-    modalContent.querySelector('#mCancel').onclick = closeModal;
-
-    const fileInp = modalContent.querySelector('#pmFile');
-    if (fileInp) {
-      fileInp.onchange = (ev) => {
-        const f = ev.target.files && ev.target.files[0];
-        if (!f) return;
-        const reader = new FileReader();
-        reader.onload = () => {
-          st.planImageUrl = String(reader.result || '');
-          loadPlanImage(st.planImageUrl);
-          saveSt();
-        };
-        reader.readAsDataURL(f);
-      };
-    }
-
-    const wallBtn = modalContent.querySelector('#pmToggleWallDraw');
-    if (wallBtn) {
-      wallBtn.onclick = () => {
-        drawWallMode = !drawWallMode;
-        pendingWallStart = null;
-        closeModal();
-      };
-    }
-
-    const addCutBtn = modalContent.querySelector('#pmAddCutRoom');
-    if (addCutBtn) {
-      addCutBtn.onclick = () => {
-        const n = st.cutawayRooms.length + 1;
-        const nr = {
-          id: 'c_' + Date.now().toString().slice(-4),
-          num: String(100 + n),
-          name: 'Каб. ' + n,
-          desc: 'Новый кабинет на плане этажа',
-          x: 200 + ((n * 130) % 520),
-          y: 120,
-          w: 130,
-          h: 105,
-          targetRoomId: 'floor1_suite'
-        };
-        st.cutawayRooms.push(nr);
-        selectedCutId = nr.id;
-        saveSt();
-        openPlanAndRoomsModal();
-      };
-    }
-
-    if (cur) {
-      modalContent.querySelector('#pmEnterNow').onclick = () => {
-        const tId = modalContent.querySelector('#pmTarget').value || cur.targetRoomId;
-        closeModal();
-        if (tId && ROOMS[tId]) setRoom(tId);
-      };
-      modalContent.querySelector('#pmDelCut').onclick = () => {
-        st.cutawayRooms = st.cutawayRooms.filter((r) => r.id !== cur.id);
-        selectedCutId = st.cutawayRooms[0]?.id || null;
-        saveSt();
-        openPlanAndRoomsModal();
-      };
-    }
-
-    modalContent.querySelector('#mSavePlan').onclick = () => {
-      const bVal = modalContent.querySelector('#pmBlock')?.value;
-      if (bVal && bVal.trim()) st.blockLetter = bVal.trim().slice(0, 8);
-      if (cur) {
-        cur.num = (modalContent.querySelector('#pmNum')?.value || cur.num).trim();
-        cur.name = (modalContent.querySelector('#pmName')?.value || cur.name).trim();
-        cur.desc = (modalContent.querySelector('#pmDesc')?.value || cur.desc).trim();
-        cur.targetRoomId = modalContent.querySelector('#pmTarget')?.value || cur.targetRoomId;
-      }
-      saveSt();
-      updateTopBlockBadge();
-      closeModal();
-    };
-  }
-
-  // Клик по холсту: рисование стены в режиме отрисовки стен или вход в кабинет по клику
-  canvas.addEventListener('mousemove', (e) => {
-    mousePt = getCanvasPos(e);
-    if (currentRoomId !== 'floor1_corridor') { hoveredRoom = null; return; }
-    hoveredRoom = st.cutawayRooms.find((r) =>
-      mousePt.x >= r.x && mousePt.x <= r.x + r.w && mousePt.y >= r.y && mousePt.y <= r.y + r.h
-    ) || null;
-  });
-
-  canvas.addEventListener('click', (e) => {
-    if (currentRoomId !== 'floor1_corridor') return;
-    const pt = getCanvasPos(e);
-
-    if (drawWallMode) {
-      if (!pendingWallStart) {
-        pendingWallStart = { x: Math.round(pt.x / 10) * 10, y: Math.round(pt.y / 10) * 10 };
-      } else {
-        const endPt = { x: Math.round(pt.x / 10) * 10, y: Math.round(pt.y / 10) * 10 };
-        st.customWalls.push({ x1: pendingWallStart.x, y1: pendingWallStart.y, x2: endPt.x, y2: endPt.y });
-        pendingWallStart = null;
-        saveSt();
-      }
-      return;
-    }
-
-    const hit = st.cutawayRooms.find((r) =>
-      pt.x >= r.x && pt.x <= r.x + r.w && pt.y >= r.y && pt.y <= r.y + r.h
-    );
-    if (hit) {
-      selectedCutId = hit.id;
-      if (editMode) {
-        openPlanAndRoomsModal();
-      } else if (hit.targetRoomId && ROOMS[hit.targetRoomId]) {
-        setRoom(hit.targetRoomId);
-      }
-    }
-  });
-
-  function drawCutawayFloor1Plan() {
-    if (!ctx || currentRoomId !== 'floor1_corridor') return;
-    if (typeof viewMode !== 'undefined') viewMode = '2d';
-    if (typeof renderer !== 'undefined' && renderer) renderer.viewMode = '2d';
-
-    ctx.save();
-    ctx.fillStyle = '#0f172a';
-    ctx.fillRect(0, 0, canvas.width, canvas.height);
-
-    // Подложка плана этажа (если загружена)
-    if (planImg) {
-      ctx.globalAlpha = st.planAlpha || 0.35;
-      ctx.drawImage(planImg, st.planX, st.planY, st.planW, st.planH);
-      ctx.globalAlpha = 1;
-    }
-
-    // Коридор по центру
-    ctx.fillStyle = 'rgba(30, 41, 59, 0.75)';
-    ctx.fillRect(140, 230, 720, 160);
-
-    // Отсечённые кабинеты с подписью номера и краткого наименования над кабинетом
-    for (const r of st.cutawayRooms) {
-      const isHov = hoveredRoom && hoveredRoom.id === r.id;
-      const isSel = selectedCutId === r.id;
-      ctx.fillStyle = isHov ? 'rgba(2, 132, 199, 0.42)' : 'rgba(51, 65, 85, 0.65)';
-      ctx.fillRect(r.x, r.y, r.w, r.h);
-      ctx.strokeStyle = isSel ? '#facc15' : '#e2e8f0';
-      ctx.lineWidth = isSel ? 2.5 : 1.8;
-      ctx.strokeRect(r.x, r.y, r.w, r.h);
-
-      // Подпись над кабинетом: номер + краткое наименование
-      ctx.fillStyle = '#facc15';
-      ctx.font = 'bold 11.5px sans-serif';
-      ctx.textAlign = 'left';
-      ctx.fillText(`№ ${r.num} • ${r.name}`, r.x + 4, Math.max(22, r.y - 6), r.w - 8);
-
-      // Кнопка "Войти" внутри кабинета
-      const btnW = 68, btnH = 22;
-      const btnX = r.x + r.w * 0.5 - btnW * 0.5;
-      const btnY = r.y + r.h - btnH - 8;
-      ctx.fillStyle = '#16a34a';
-      ctx.fillRect(btnX, btnY, btnW, btnH);
-      ctx.fillStyle = '#ffffff';
-      ctx.font = 'bold 11px sans-serif';
-      ctx.textAlign = 'center';
-      ctx.fillText('Войти', btnX + btnW * 0.5, btnY + 15);
-    }
-
-    // Пользовательские стены кабинетов и коридоров
-    ctx.strokeStyle = '#f8fafc';
-    ctx.lineWidth = 4;
-    for (const w of st.customWalls) {
-      ctx.beginPath();
-      ctx.moveTo(w.x1, w.y1);
-      ctx.lineTo(w.x2, w.y2);
-      ctx.stroke();
-    }
-    if (drawWallMode && pendingWallStart) {
-      ctx.strokeStyle = '#38bdf8';
-      ctx.setLineDash([6, 4]);
-      ctx.beginPath();
-      ctx.moveTo(pendingWallStart.x, pendingWallStart.y);
-      ctx.lineTo(mousePt.x, mousePt.y);
-      ctx.stroke();
-      ctx.setLineDash([]);
-    }
-
-    // Метки «К» и «М» с плана этажа
-    const drawPin = (pin, col) => {
-      if (!pin) return;
-      ctx.fillStyle = col;
-      ctx.beginPath();
-      ctx.arc(pin.x, pin.y, 12, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.strokeStyle = '#ffffff';
-      ctx.lineWidth = 2;
-      ctx.stroke();
-      ctx.fillStyle = '#ffffff';
-      ctx.font = 'bold 11px sans-serif';
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.fillText(pin.label.slice(0, 1), pin.x, pin.y + 0.5);
-    };
-    drawPin(st.markerK, '#ea580c');
-    drawPin(st.markerM, '#0284c7');
-
-    // Всплывающая подсказка с кратким описанием деятельности при наведении
-    if (hoveredRoom && hoveredRoom.desc) {
-      const tip = `№ ${hoveredRoom.num} (${hoveredRoom.name}): ${hoveredRoom.desc}`;
-      ctx.font = '12px sans-serif';
-      const tw = Math.min(540, ctx.measureText(tip).width + 20);
-      const tx = Math.max(12, Math.min(canvas.width - tw - 12, mousePt.x + 12));
-      const ty = Math.max(54, mousePt.y - 34);
-      ctx.fillStyle = 'rgba(15, 23, 42, 0.96)';
-      ctx.fillRect(tx, ty, tw, 26);
-      ctx.strokeStyle = '#38bdf8';
-      ctx.lineWidth = 1.2;
-      ctx.strokeRect(tx, ty, tw, 26);
-      ctx.fillStyle = '#f8fafc';
-      ctx.textAlign = 'left';
-      ctx.textBaseline = 'middle';
-      ctx.fillText(tip, tx + 10, ty + 13, tw - 20);
-    }
-
-    ctx.restore();
-  }
-
-  function ensurePlanButtonInEditor() {
-    const edBar = document.querySelector('.editor-bar');
-    if (edBar && !edBar.dataset.planBtnAdded) {
-      edBar.dataset.planBtnAdded = '1';
-      const bPlan = document.createElement('button');
-      bPlan.type = 'button';
-      bPlan.textContent = '📐 План и стены';
-      bPlan.style.cssText = 'background:#0284c7;color:#fff;border:none;border-radius:5px;padding:3px 7px;font-size:10.5px;font-weight:700;cursor:pointer;';
-      bPlan.onclick = openPlanAndRoomsModal;
-      edBar.appendChild(bPlan);
-    }
-  }
-
-  function planLoop() {
-    updateTopBlockBadge();
-    ensurePlanButtonInEditor();
-    drawCutawayFloor1Plan();
-    requestAnimationFrame(planLoop);
-  }
-  requestAnimationFrame(planLoop);
-})();
-// === FLOOR PLAN OVERLAY, BLOCK LETTER, CUTAWAY ROOMS & WALL DRAW END ===
-
-// === COMPLETE FLOOR 1 ARCHITECTURAL SCHEME START ===
-(function mountFloor1SchemeFixed() {
-  const STORAGE_KEY = 'labtwin_floor1_scheme_v4';
-
-  const defaultData = {
+  const defaultScheme = {
     blockLetter: 'Б',
     planImageUrl: '',
     selectedRoomId: 'room_k_suite',
@@ -3182,428 +1743,520 @@ function openStaffProfileModal(npc) {
     stairs: { x: 275, y: 418, w: 72, h: 46, label: 'Лестница вниз' }
   };
 
-  function loadData() {
+  function loadScheme() {
     try {
-      const raw = localStorage.getItem(STORAGE_KEY);
+      const raw = localStorage.getItem(SCHEME_KEY);
       if (raw) {
         const p = JSON.parse(raw);
         return {
-          ...defaultData,
+          ...defaultScheme,
           ...p,
-          rooms: Array.isArray(p.rooms) && p.rooms.length ? p.rooms : defaultData.rooms,
-          walls: Array.isArray(p.walls) && p.walls.length ? p.walls : defaultData.walls,
-          doors: Array.isArray(p.doors) && p.doors.length ? p.doors : defaultData.doors,
-          stairs: p.stairs || defaultData.stairs
+          rooms: Array.isArray(p.rooms) && p.rooms.length ? p.rooms : defaultScheme.rooms,
+          walls: Array.isArray(p.walls) && p.walls.length ? p.walls : defaultScheme.walls,
+          doors: Array.isArray(p.doors) && p.doors.length ? p.doors : defaultScheme.doors,
+          stairs: p.stairs || defaultScheme.stairs
         };
       }
     } catch (_) {}
     return {
-      ...defaultData,
-      rooms: defaultData.rooms.map((r) => ({ ...r })),
-      walls: defaultData.walls.map((w) => ({ ...w })),
-      doors: defaultData.doors.map((d) => ({ ...d }))
+      ...defaultScheme,
+      rooms: defaultScheme.rooms.map((r) => ({ ...r })),
+      walls: defaultScheme.walls.map((w) => ({ ...w })),
+      doors: defaultScheme.doors.map((d) => ({ ...d }))
     };
   }
 
-  const data = loadData();
-  let planImg = null;
-  let lastRoomSeen = null;
+  const sch = loadScheme();
+  let bgImg = null;
 
-  function setPlanSrc(src) {
-    if (!src) { planImg = null; return; }
+  function applyBg(src) {
+    if (!src) { bgImg = null; return; }
     const im = new Image();
-    im.onload = () => { planImg = im; };
+    im.onload = () => { bgImg = im; };
     im.src = src;
   }
-  if (data.planImageUrl) setPlanSrc(data.planImageUrl);
+  if (sch.planImageUrl) applyBg(sch.planImageUrl);
 
-  function saveData() {
+  function saveSch() {
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify({
-        blockLetter: data.blockLetter,
-        planImageUrl: data.planImageUrl && data.planImageUrl.length < 1800000 ? data.planImageUrl : '',
-        selectedRoomId: data.selectedRoomId,
-        rooms: data.rooms,
-        walls: data.walls,
-        doors: data.doors,
-        stairs: data.stairs
+      localStorage.setItem(SCHEME_KEY, JSON.stringify({
+        blockLetter: sch.blockLetter,
+        planImageUrl: sch.planImageUrl && sch.planImageUrl.length < 1500000 ? sch.planImageUrl : '',
+        selectedRoomId: sch.selectedRoomId,
+        rooms: sch.rooms,
+        walls: sch.walls,
+        doors: sch.doors,
+        stairs: sch.stairs
       }));
     } catch (_) {}
   }
 
-  function layoutTopControlsCleanly() {
-    const allPlanBtns = Array.from(document.querySelectorAll('[data-plan-wall-btn]'));
-    allPlanBtns.forEach((el, idx) => {
-      if (idx > 0) el.remove();
-    });
+  // Профиль сотрудника ("Мой профиль")
+  const ARCHETYPES = [
+    { id: 'geotech', label: 'Геотехник', role: 'Инженер-испытатель', status: 'Проводит испытания', shirt: '#0284c7', pants: '#1e293b', hair: '#1e293b', skin: '#f1c29b', isLabCoat: false },
+    { id: 'labcoat', label: 'В белом халате', role: 'Специалист анализа', status: 'Работает у микроскопа', shirt: '#f8fafc', pants: '#e2e8f0', hair: '#78350f', skin: '#f5cba7', isLabCoat: true },
+    { id: 'prep', label: 'Пробоподготовка', role: 'Специалист по керну', status: 'Готовит образцы', shirt: '#16a34a', pants: '#0f172a', hair: '#292524', skin: '#e6b891', isLabCoat: false },
+    { id: 'sport', label: 'Спортзал', role: 'Участник тренировок', status: 'На тренировке', shirt: '#ea580c', pants: '#1e3a8a', hair: '#0f172a', skin: '#f1c29b', isLabCoat: false }
+  ];
 
-    let badge = document.getElementById('blockLetterBadge');
-    if (!badge) {
-      badge = document.createElement('button');
-      badge.id = 'blockLetterBadge';
-      badge.type = 'button';
-      document.body.appendChild(badge);
-    }
-    badge.style.cssText = 'position:fixed;top:64px;left:14px;z-index:1200;background:#1e293b;color:#facc15;border:1px solid #facc15;border-radius:6px;padding:3px 8px;font-family:sans-serif;font-size:10.5px;font-weight:700;cursor:pointer;';
-    badge.onclick = () => {
-      const next = prompt('Литера блока (например: А, Б, В):', data.blockLetter || 'Б');
-      if (next && next.trim()) {
-        data.blockLetter = next.trim().slice(0, 8);
-        saveData();
-        layoutTopControlsCleanly();
-      }
-    };
-    const fl = (typeof FLOORS !== 'undefined' && Array.isArray(FLOORS))
-      ? FLOORS.find((f) => f.id === currentFloorId)
-      : null;
-    badge.textContent = `${fl ? fl.name : 'Этаж'} • Блок ${data.blockLetter || 'Б'}`;
-
-    const prof = document.getElementById('btnMyProfileClean');
-    if (prof) {
-      prof.style.cssText = 'position:fixed;top:10px;right:12px;z-index:1250;background:#0f766e;color:#fff;border:1px solid #2dd4bf;border-radius:6px;padding:3px 8px;font-family:sans-serif;font-size:10.5px;font-weight:700;cursor:pointer;line-height:1.25;';
-    }
+  function loadProf() {
+    try {
+      const raw = localStorage.getItem(PROFILE_KEY);
+      if (raw) return JSON.parse(raw);
+    } catch (_) {}
+    return { name: 'Мой сотрудник', role: ARCHETYPES[0].role, status: ARCHETYPES[0].status, shirt: ARCHETYPES[0].shirt, pants: ARCHETYPES[0].pants, hair: ARCHETYPES[0].hair, skin: ARCHETYPES[0].skin, isLabCoat: false, roomId: currentRoomId || 'press_hall' };
   }
 
-  function openSchemeEditorModal() {
-    const cur = data.rooms.find((r) => r.id === data.selectedRoomId) || data.rooms[0];
+  function applyProfToNpc(p) {
+    if (!Array.isArray(npcState)) return;
+    const rid = (p.roomId && ROOMS[p.roomId]) ? p.roomId : (currentRoomId || 'press_hall');
+    let npc = npcState.find((n) => n.id === CUSTOM_NPC_ID);
+    if (!npc) {
+      npc = {
+        id: CUSTOM_NPC_ID,
+        name: p.name || 'Мой сотрудник',
+        role: p.role || 'Сотрудник',
+        status: p.status || 'На смене',
+        color: p.shirt || '#0284c7',
+        isLabCoat: Boolean(p.isLabCoat),
+        avatar: { hair: p.hair || '#1e293b', shirt: p.shirt || '#0284c7', skin: p.skin || '#f1c29b', pants: p.pants || '#0f172a', skinId: 'custom_player' },
+        roomId: rid,
+        x: 340,
+        y: 360,
+        waypoints: [{ roomId: rid, x: 340, y: 360 }],
+        wpIndex: 0,
+        waitTimer: 50
+      };
+      npcState.push(npc);
+    } else {
+      npc.name = p.name || npc.name;
+      npc.role = p.role || npc.role;
+      npc.status = p.status || npc.status;
+      npc.color = p.shirt || npc.color;
+      npc.isLabCoat = Boolean(p.isLabCoat);
+      npc.roomId = rid;
+      npc.avatar = { hair: p.hair || '#1e293b', shirt: p.shirt || '#0284c7', skin: p.skin || '#f1c29b', pants: p.pants || '#0f172a', skinId: 'custom_player' };
+    }
+    saveEditorState();
+  }
+
+  function openProfModal() {
+    const draft = { ...loadProf() };
+    const roomOpts = Object.values(ROOMS || {}).map((r) => `<option value="${r.id}" ${draft.roomId === r.id ? 'selected' : ''}>${r.name}</option>`).join('');
+    const renderForm = () => {
+      openModal(`
+        <div class="modal-header">
+          <div>
+            <div class="modal-title">Сборка профиля сотрудника</div>
+            <div class="modal-tag">Внешность, должность, статус и зал размещения</div>
+          </div>
+          <button id="mClose">✕</button>
+        </div>
+        <div class="modal-body" style="display:flex;flex-direction:column;gap:9px;font-size:12px;">
+          <div style="display:flex;gap:5px;flex-wrap:wrap;">
+            ${ARCHETYPES.map((a) => `<button type="button" data-arch="${a.id}" style="padding:4px 8px;border-radius:6px;border:1px solid #475569;background:#1e293b;color:#fff;font-size:11px;cursor:pointer;">${a.label}</button>`).join('')}
+          </div>
+          <label>Имя<input id="prN" type="text" value="${draft.name || ''}" style="width:100%;background:#0f172a;color:#fff;border:1px solid #475569;border-radius:6px;padding:6px 8px;margin-top:3px;" /></label>
+          <label>Должность<input id="prR" type="text" value="${draft.role || ''}" style="width:100%;background:#0f172a;color:#fff;border:1px solid #475569;border-radius:6px;padding:6px 8px;margin-top:3px;" /></label>
+          <label>Статус<input id="prS" type="text" value="${draft.status || ''}" style="width:100%;background:#0f172a;color:#fff;border:1px solid #475569;border-radius:6px;padding:6px 8px;margin-top:3px;" /></label>
+          <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px;font-size:11px;">
+            <label>Форма<input id="prSh" type="color" value="${draft.shirt || '#0284c7'}" style="width:100%;height:26px;background:none;border:none;cursor:pointer;" /></label>
+            <label>Брюки<input id="prPa" type="color" value="${draft.pants || '#0f172a'}" style="width:100%;height:26px;background:none;border:none;cursor:pointer;" /></label>
+            <label>Волосы<input id="prHa" type="color" value="${draft.hair || '#1e293b'}" style="width:100%;height:26px;background:none;border:none;cursor:pointer;" /></label>
+            <label>Кожа<input id="prSk" type="color" value="${draft.skin || '#f1c29b'}" style="width:100%;height:26px;background:none;border:none;cursor:pointer;" /></label>
+          </div>
+          <label>Помещение<select id="prRm" style="width:100%;background:#0f172a;color:#fff;border:1px solid #475569;border-radius:6px;padding:6px 8px;margin-top:3px;">${roomOpts}</select></label>
+        </div>
+        <div class="modal-actions">
+          <button id="mCancel">Отмена</button>
+          <button class="primary" id="mSaveP">Сохранить</button>
+        </div>
+      `);
+      modalContent.querySelector('#mClose').onclick = closeModal;
+      modalContent.querySelector('#mCancel').onclick = closeModal;
+      modalContent.querySelectorAll('[data-arch]').forEach((b) => {
+        b.onclick = () => {
+          const found = ARCHETYPES.find((a) => a.id === b.dataset.arch);
+          if (found) { Object.assign(draft, found); renderForm(); }
+        };
+      });
+      modalContent.querySelector('#mSaveP').onclick = () => {
+        draft.name = (modalContent.querySelector('#prN').value || 'Мой сотрудник').trim();
+        draft.role = (modalContent.querySelector('#prR').value || 'Сотрудник').trim();
+        draft.status = (modalContent.querySelector('#prS').value || 'На смене').trim();
+        draft.shirt = modalContent.querySelector('#prSh').value;
+        draft.pants = modalContent.querySelector('#prPa').value;
+        draft.hair = modalContent.querySelector('#prHa').value;
+        draft.skin = modalContent.querySelector('#prSk').value;
+        draft.roomId = modalContent.querySelector('#prRm').value;
+        try { localStorage.setItem(PROFILE_KEY, JSON.stringify(draft)); } catch (_) {}
+        applyProfToNpc(draft);
+        if (draft.roomId && ROOMS[draft.roomId] && currentRoomId !== draft.roomId) setRoom(draft.roomId);
+        else closeModal();
+      };
+    };
+    renderForm();
+  }
+
+  // Хаб оборудования и вставка по ключевым словам
+  const PRESETS = [
+    { key: 'press', title: 'Пресс (РФ)', keywords: 'пресс сжатие рф', item: { id: 'press_russia', name: 'Пресс (РФ)', w: 96, h: 68, rot: 0, color: '#2563eb', interactive: true, gost: 'ГОСТ 21153.2-84', method: 'Одноосное сжатие.', gameType: 'uniaxial_compression', gameTitle: 'Одноосное сжатие' } },
+    { key: 'microscope', title: 'Радиомикроскоп', keywords: 'микроскоп шлиф текстура', item: { id: 'radio_microscope', name: 'Радиомикроскоп (2.0 м)', w: 150, h: 150, rot: 0, color: '#38bdf8', interactive: true, gost: 'Микротекстуры', method: 'Анализ микротекстур.', gameType: 'texture_match', gameTitle: 'Микротекстуры' } },
+    { key: 'saw', title: 'Камнерезный станок', keywords: 'пила распил керн', item: { id: 'saw_1', name: 'Камнерезный станок', w: 68, h: 52, rot: 0, color: '#16a34a', interactive: true, gost: 'Распил керна', method: 'Резка керна.', gameType: 'core_cutting', gameTitle: 'Распил керна' } },
+    { key: 'coffee', title: 'Кофемашина', keywords: 'кофе кофемашина лобби', item: { id: 'suite_coffee_machine', name: 'Кофемашина', w: 48, h: 36, rot: 0, color: '#0284c7', interactive: false } },
+    { key: 'kitchen', title: 'Кухонька', keywords: 'кухня кухонька стол', item: { id: 'suite_kitchen_counter', name: 'Кухонька', w: 110, h: 52, rot: 0, color: '#f59e0b', interactive: false } }
+  ];
+
+  function openHubModal() {
     openModal(`
       <div class="modal-header">
         <div>
-          <div class="modal-title">План этажа, кабинеты и стены (Блок ${data.blockLetter})</div>
+          <div class="modal-title">Хаб оборудования</div>
+          <div class="modal-tag">Вставка по ключевому слову в текущее помещение</div>
+        </div>
+        <button id="mClose">✕</button>
+      </div>
+      <div class="modal-body" style="display:flex;flex-direction:column;gap:8px;">
+        <div style="display:flex;gap:6px;">
+          <input id="hbKw" type="text" placeholder="Ключ: пресс, микроскоп, пила, кофе, кухня" style="flex:1;background:#0f172a;color:#fff;border:1px solid #38bdf8;border-radius:6px;padding:6px 8px;font-size:12px;" />
+          <button type="button" class="primary" id="hbGo">Вставить</button>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:6px;max-height:210px;overflow-y:auto;">
+          ${PRESETS.map((p, i) => `<div style="display:flex;justify-content:space-between;align-items:center;background:#0f172a;border:1px solid #334155;border-radius:7px;padding:7px 9px;"><div><div style="font-size:12px;font-weight:700;">${p.title}</div><div style="font-size:10.5px;color:#94a3b8;">${p.keywords}</div></div><button type="button" data-pidx="${i}" style="background:#0284c7;color:#fff;border:none;border-radius:6px;padding:5px 9px;font-size:11px;font-weight:700;cursor:pointer;">Добавить</button></div>`).join('')}
+        </div>
+      </div>
+    `);
+    const insertPreset = (p) => {
+      if (!p || !p.item) return;
+      const eq = {
+        ...p.item,
+        id: `${p.item.id}_${Date.now().toString().slice(-4)}`,
+        roomId: currentRoomId,
+        x: 240 + ((EQUIPMENT.length * 24) % 260),
+        y: 250 + ((EQUIPMENT.length * 18) % 160)
+      };
+      EQUIPMENT.push(eq);
+      selectedEq = eq;
+      syncRendererEditorState();
+      updateEdInfo();
+      saveEditorState();
+      closeModal();
+    };
+    modalContent.querySelector('#mClose').onclick = closeModal;
+    modalContent.querySelector('#hbGo').onclick = () => {
+      const q = (modalContent.querySelector('#hbKw').value || '').trim().toLowerCase();
+      const found = PRESETS.find((pr) => pr.title.toLowerCase().includes(q) || pr.keywords.toLowerCase().includes(q)) || PRESETS[0];
+      insertPreset(found);
+    };
+    modalContent.querySelectorAll('[data-pidx]').forEach((b) => {
+      b.onclick = () => insertPreset(PRESETS[Number(b.dataset.pidx)]);
+    });
+  }
+
+  function openSchemeModal() {
+    const cur = sch.rooms.find((r) => r.id === sch.selectedRoomId) || sch.rooms[0];
+    openModal(`
+      <div class="modal-header">
+        <div>
+          <div class="modal-title">План 1 этажа • Блок ${sch.blockLetter}</div>
           <div class="modal-tag">Номер и название кабинета, описание при наведении, двери, лестница и стены</div>
         </div>
         <button id="mClose">✕</button>
       </div>
       <div class="modal-body" style="display:flex;flex-direction:column;gap:9px;font-size:12px;">
         <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
-          <label>Литера блока: <input id="edBlock" type="text" value="${data.blockLetter}" style="width:62px;background:#0f172a;color:#fff;border:1px solid #475569;border-radius:5px;padding:4px 6px;" /></label>
+          <label>Литера блока: <input id="scB" type="text" value="${sch.blockLetter}" style="width:60px;background:#0f172a;color:#fff;border:1px solid #475569;border-radius:5px;padding:4px 6px;" /></label>
           <label style="cursor:pointer;background:#0369a1;color:#fff;padding:5px 9px;border-radius:6px;font-weight:700;">
-            Загрузить план
-            <input id="edPlanFile" type="file" accept="image/*" style="display:none;" />
+            План (PNG/JPG)
+            <input id="scF" type="file" accept="image/*" style="display:none;" />
           </label>
-          <button type="button" id="edWallMode" style="background:${data.wallDrawMode ? '#dc2626' : '#0f766e'};color:#fff;border:none;border-radius:6px;padding:5px 9px;font-weight:700;cursor:pointer;">
-            ${data.wallDrawMode ? '✏ Рисование стен: ВКЛ (2 клика)' : '✏ Рисовать стену'}
+          <button type="button" id="scW" style="background:${sch.wallDrawMode ? '#dc2626' : '#0f766e'};color:#fff;border:none;border-radius:6px;padding:5px 9px;font-weight:700;cursor:pointer;">
+            ${sch.wallDrawMode ? '✏ Стены: ВКЛ (2 клика)' : '✏ Стена'}
           </button>
-          <button type="button" id="edAddRoom" style="background:#7e22ce;color:#fff;border:none;border-radius:6px;padding:5px 9px;font-weight:700;cursor:pointer;">+ Кабинет</button>
+          <button type="button" id="scAdd" style="background:#7e22ce;color:#fff;border:none;border-radius:6px;padding:5px 9px;font-weight:700;cursor:pointer;">+ Кабинет</button>
         </div>
-
         <div style="display:flex;gap:5px;flex-wrap:wrap;">
-          ${data.rooms.map((rm) => `<button type="button" data-sel-rm="${rm.id}" style="padding:4px 8px;border-radius:6px;border:1px solid ${cur && cur.id === rm.id ? '#facc15' : '#475569'};background:${cur && cur.id === rm.id ? '#0284c7' : '#1e293b'};color:#fff;font-size:11px;cursor:pointer;">№ ${rm.num} • ${rm.title}</button>`).join('')}
+          ${sch.rooms.map((rm) => `<button type="button" data-rmid="${rm.id}" style="padding:4px 8px;border-radius:6px;border:1px solid ${cur && cur.id === rm.id ? '#facc15' : '#475569'};background:${cur && cur.id === rm.id ? '#0284c7' : '#1e293b'};color:#fff;font-size:11px;cursor:pointer;">№ ${rm.num} • ${rm.title}</button>`).join('')}
         </div>
-
         ${cur ? `
           <div style="background:#0f172a;border:1px solid #334155;border-radius:8px;padding:8px;display:flex;flex-direction:column;gap:6px;">
             <div style="display:flex;gap:6px;flex-wrap:wrap;">
-              <label>Номер: <input id="edNum" type="text" value="${cur.num}" style="width:86px;background:#1e293b;color:#fff;border:1px solid #475569;border-radius:5px;padding:4px 6px;" /></label>
-              <label>Название: <input id="edTitle" type="text" value="${cur.title}" style="width:155px;background:#1e293b;color:#fff;border:1px solid #475569;border-radius:5px;padding:4px 6px;" /></label>
-              <label>Комната:
-                <select id="edTarget" style="background:#1e293b;color:#fff;border:1px solid #475569;border-radius:5px;padding:4px 6px;">
+              <label>Номер: <input id="scNum" type="text" value="${cur.num}" style="width:84px;background:#1e293b;color:#fff;border:1px solid #475569;border-radius:5px;padding:4px 6px;" /></label>
+              <label>Название: <input id="scTit" type="text" value="${cur.title}" style="width:150px;background:#1e293b;color:#fff;border:1px solid #475569;border-radius:5px;padding:4px 6px;" /></label>
+              <label>Зал:
+                <select id="scTgt" style="background:#1e293b;color:#fff;border:1px solid #475569;border-radius:5px;padding:4px 6px;">
                   ${Object.entries(ROOMS || {}).map(([k, r]) => `<option value="${k}" ${cur.targetRoomId === k ? 'selected' : ''}>${r.name}</option>`).join('')}
                 </select>
               </label>
             </div>
-            <label>Описание при наведении:
-              <input id="edDesc" type="text" value="${cur.desc}" style="width:100%;background:#1e293b;color:#fff;border:1px solid #475569;border-radius:5px;padding:4px 6px;" />
-            </label>
-            <div style="display:flex;gap:6px;flex-wrap:wrap;">
-              <button type="button" id="edGoInside" style="background:#16a34a;color:#fff;border:none;border-radius:5px;padding:4px 9px;font-weight:700;cursor:pointer;">Войти в кабинет</button>
-              <button type="button" id="edRmDel" style="background:#991b1b;color:#fff;border:none;border-radius:5px;padding:4px 9px;cursor:pointer;">Удалить</button>
+            <label>Описание при наведении: <input id="scDsc" type="text" value="${cur.desc}" style="width:100%;background:#1e293b;color:#fff;border:1px solid #475569;border-radius:5px;padding:4px 6px;" /></label>
+            <div style="display:flex;gap:6px;">
+              <button type="button" id="scIn" style="background:#16a34a;color:#fff;border:none;border-radius:5px;padding:4px 9px;font-weight:700;cursor:pointer;">Войти</button>
+              <button type="button" id="scDel" style="background:#991b1b;color:#fff;border:none;border-radius:5px;padding:4px 9px;cursor:pointer;">Удалить</button>
             </div>
           </div>
         ` : ''}
       </div>
       <div class="modal-actions">
         <button id="mCancel">Закрыть</button>
-        <button class="primary" id="mSaveAll">Сохранить</button>
+        <button class="primary" id="mSaveS">Сохранить</button>
       </div>
     `);
-
     modalContent.querySelector('#mClose').onclick = closeModal;
     modalContent.querySelector('#mCancel').onclick = closeModal;
-
-    modalContent.querySelectorAll('[data-sel-rm]').forEach((b) => {
-      b.onclick = () => {
-        data.selectedRoomId = b.dataset.selRm;
-        saveData();
-        openSchemeEditorModal();
-      };
+    modalContent.querySelectorAll('[data-rmid]').forEach((b) => {
+      b.onclick = () => { sch.selectedRoomId = b.dataset.rmid; saveSch(); openSchemeModal(); };
     });
-
-    const fInp = modalContent.querySelector('#edPlanFile');
+    const fInp = modalContent.querySelector('#scF');
     if (fInp) {
       fInp.onchange = (ev) => {
-        const file = ev.target.files && ev.target.files[0];
-        if (!file) return;
+        const f = ev.target.files && ev.target.files[0];
+        if (!f) return;
         const rd = new FileReader();
-        rd.onload = () => {
-          data.planImageUrl = String(rd.result || '');
-          setPlanSrc(data.planImageUrl);
-          saveData();
-        };
-        rd.readAsDataURL(file);
+        rd.onload = () => { sch.planImageUrl = String(rd.result || ''); applyBg(sch.planImageUrl); saveSch(); };
+        rd.readAsDataURL(f);
       };
     }
-
-    const wBtn = modalContent.querySelector('#edWallMode');
+    const wBtn = modalContent.querySelector('#scW');
     if (wBtn) {
-      wBtn.onclick = () => {
-        data.wallDrawMode = !data.wallDrawMode;
-        data.wallStart = null;
-        saveData();
-        closeModal();
-      };
+      wBtn.onclick = () => { sch.wallDrawMode = !sch.wallDrawMode; sch.wallStart = null; saveSch(); closeModal(); };
     }
-
-    const addBtn = modalContent.querySelector('#edAddRoom');
+    const addBtn = modalContent.querySelector('#scAdd');
     if (addBtn) {
       addBtn.onclick = () => {
-        const n = data.rooms.length + 1;
-        const nr = {
-          id: 'rm_' + Date.now().toString().slice(-4),
-          num: String(110 + n),
-          title: 'Каб. ' + (110 + n),
-          desc: 'Новый кабинет на схеме этажа',
-          x: 150 + ((n * 140) % 620),
-          y: 95,
-          w: 125,
-          h: 115,
-          targetRoomId: 'floor1_suite',
-          badge: ''
-        };
-        data.rooms.push(nr);
-        data.selectedRoomId = nr.id;
-        saveData();
-        openSchemeEditorModal();
+        const n = sch.rooms.length + 1;
+        const nr = { id: 'rm_' + Date.now().toString().slice(-4), num: String(110 + n), title: 'Каб. ' + (110 + n), desc: 'Кабинет на схеме 1 этажа', x: 150 + ((n * 140) % 620), y: 95, w: 125, h: 115, targetRoomId: 'floor1_suite', badge: '' };
+        sch.rooms.push(nr);
+        sch.selectedRoomId = nr.id;
+        saveSch();
+        openSchemeModal();
       };
     }
-
     if (cur) {
-      modalContent.querySelector('#edGoInside').onclick = () => {
-        const t = modalContent.querySelector('#edTarget').value || cur.targetRoomId;
+      modalContent.querySelector('#scIn').onclick = () => {
+        const t = modalContent.querySelector('#scTgt').value || cur.targetRoomId;
         closeModal();
         if (t && ROOMS[t]) setRoom(t);
       };
-      modalContent.querySelector('#edRmDel').onclick = () => {
-        data.rooms = data.rooms.filter((r) => r.id !== cur.id);
-        data.selectedRoomId = data.rooms[0]?.id || null;
-        saveData();
-        openSchemeEditorModal();
+      modalContent.querySelector('#scDel').onclick = () => {
+        sch.rooms = sch.rooms.filter((r) => r.id !== cur.id);
+        sch.selectedRoomId = sch.rooms[0]?.id || null;
+        saveSch();
+        openSchemeModal();
       };
     }
-
-    modalContent.querySelector('#mSaveAll').onclick = () => {
-      const bVal = modalContent.querySelector('#edBlock')?.value;
-      if (bVal && bVal.trim()) data.blockLetter = bVal.trim().slice(0, 8);
+    modalContent.querySelector('#mSaveS').onclick = () => {
+      const bVal = modalContent.querySelector('#scB')?.value;
+      if (bVal && bVal.trim()) sch.blockLetter = bVal.trim().slice(0, 8);
       if (cur) {
-        cur.num = (modalContent.querySelector('#edNum')?.value || cur.num).trim();
-        cur.title = (modalContent.querySelector('#edTitle')?.value || cur.title).trim();
-        cur.desc = (modalContent.querySelector('#edDesc')?.value || cur.desc).trim();
-        cur.targetRoomId = modalContent.querySelector('#edTarget')?.value || cur.targetRoomId;
+        cur.num = (modalContent.querySelector('#scNum')?.value || cur.num).trim();
+        cur.title = (modalContent.querySelector('#scTit')?.value || cur.title).trim();
+        cur.desc = (modalContent.querySelector('#scDsc')?.value || cur.desc).trim();
+        cur.targetRoomId = modalContent.querySelector('#scTgt')?.value || cur.targetRoomId;
       }
-      saveData();
-      layoutTopControlsCleanly();
+      saveSch();
       closeModal();
     };
   }
 
+  // Кнопки профиля и схемы без дублей
+  let profBtn = document.getElementById('btnMyProfileClean');
+  if (!profBtn) {
+    profBtn = document.createElement('button');
+    profBtn.id = 'btnMyProfileClean';
+    profBtn.type = 'button';
+    profBtn.textContent = '👤 Мой профиль';
+    profBtn.style.cssText = 'position:fixed;top:10px;right:12px;z-index:1250;background:#0f766e;color:#fff;border:1px solid #2dd4bf;border-radius:6px;padding:3px 8px;font-family:sans-serif;font-size:10.5px;font-weight:700;cursor:pointer;';
+    profBtn.onclick = openProfModal;
+    document.body.appendChild(profBtn);
+  }
+
+  if (editorBar && !editorBar.querySelector('[data-stable-hub-btn]')) {
+    const bHub = document.createElement('button');
+    bHub.type = 'button';
+    bHub.setAttribute('data-stable-hub-btn', '1');
+    bHub.textContent = '🧰 Хаб';
+    bHub.style.cssText = 'background:#7e22ce;color:#fff;border:none;border-radius:5px;padding:3px 7px;font-size:10.5px;font-weight:700;cursor:pointer;';
+    bHub.onclick = openHubModal;
+    editorBar.appendChild(bHub);
+
+    const bPlan = document.createElement('button');
+    bPlan.type = 'button';
+    bPlan.setAttribute('data-stable-hub-btn', '1');
+    bPlan.textContent = '📐 План 1 эт.';
+    bPlan.style.cssText = 'background:#0284c7;color:#fff;border:none;border-radius:5px;padding:3px 7px;font-size:10.5px;font-weight:700;cursor:pointer;';
+    bPlan.onclick = openSchemeModal;
+    editorBar.appendChild(bPlan);
+  }
+
   canvas.addEventListener('mousemove', (e) => {
-    data.pointer = getCanvasPos(e);
-    if (currentRoomId !== 'floor1_corridor') {
-      data.hoveredRoomId = null;
-      return;
-    }
-    const hit = data.rooms.find((r) =>
-      data.pointer.x >= r.x && data.pointer.x <= r.x + r.w &&
-      data.pointer.y >= r.y && data.pointer.y <= r.y + r.h
-    );
-    data.hoveredRoomId = hit ? hit.id : null;
+    sch.pointer = getCanvasPos(e);
+    if (currentRoomId !== 'floor1_corridor') { sch.hoveredRoomId = null; return; }
+    const hit = sch.rooms.find((r) => sch.pointer.x >= r.x && sch.pointer.x <= r.x + r.w && sch.pointer.y >= r.y && sch.pointer.y <= r.y + r.h);
+    sch.hoveredRoomId = hit ? hit.id : null;
   });
 
   canvas.addEventListener('click', (e) => {
     if (currentRoomId !== 'floor1_corridor') return;
     const pt = getCanvasPos(e);
-
-    if (data.wallDrawMode) {
+    if (sch.wallDrawMode) {
       const sx = Math.round(pt.x / 10) * 10;
       const sy = Math.round(pt.y / 10) * 10;
-      if (!data.wallStart) {
-        data.wallStart = { x: sx, y: sy };
-      } else {
-        data.walls.push({ x1: data.wallStart.x, y1: data.wallStart.y, x2: sx, y2: sy });
-        data.wallStart = null;
-        saveData();
+      if (!sch.wallStart) sch.wallStart = { x: sx, y: sy };
+      else {
+        sch.walls.push({ x1: sch.wallStart.x, y1: sch.wallStart.y, x2: sx, y2: sy });
+        sch.wallStart = null;
+        saveSch();
       }
       return;
     }
-
-    if (data.stairs && pt.x >= data.stairs.x && pt.x <= data.stairs.x + data.stairs.w &&
-        pt.y >= data.stairs.y && pt.y <= data.stairs.y + data.stairs.h) {
+    if (sch.stairs && pt.x >= sch.stairs.x && pt.x <= sch.stairs.x + sch.stairs.w && pt.y >= sch.stairs.y && pt.y <= sch.stairs.y + sch.stairs.h) {
       if (ROOMS.press_hall) setRoom('press_hall');
       return;
     }
-
-    const hit = data.rooms.find((r) =>
-      pt.x >= r.x && pt.x <= r.x + r.w && pt.y >= r.y && pt.y <= r.y + r.h
-    );
+    const hit = sch.rooms.find((r) => pt.x >= r.x && pt.x <= r.x + r.w && pt.y >= r.y && pt.y <= r.y + r.h);
     if (hit) {
-      data.selectedRoomId = hit.id;
-      saveData();
-      if (editMode) {
-        openSchemeEditorModal();
-      } else if (hit.targetRoomId && ROOMS[hit.targetRoomId]) {
-        setRoom(hit.targetRoomId);
-      }
+      sch.selectedRoomId = hit.id;
+      saveSch();
+      if (editMode) openSchemeModal();
+      else if (hit.targetRoomId && ROOMS[hit.targetRoomId]) setRoom(hit.targetRoomId);
     }
   });
 
-  function ensureSinglePlanButton() {
-    const edBar = document.querySelector('.editor-bar');
-    if (!edBar) return;
-    if (!edBar.querySelector('[data-plan-wall-btn]')) {
-      const btn = document.createElement('button');
-      btn.type = 'button';
-      btn.setAttribute('data-plan-wall-btn', '1');
-      btn.textContent = '📐 План и стены';
-      btn.style.cssText = 'background:#0284c7;color:#fff;border:none;border-radius:5px;padding:3px 7px;font-size:10.5px;font-weight:700;cursor:pointer;';
-      btn.onclick = openSchemeEditorModal;
-      edBar.appendChild(btn);
-    }
-  }
+  applyProfToNpc(loadProf());
 
-  window.renderFloor1SchemeOverCanvas = function renderFloor1SchemeOverCanvas() {
-    layoutTopControlsCleanly();
-    ensureSinglePlanButton();
+  // Единый оверлей: маячки маршрута (при включённом режиме прокладки маршрута) и схема коридора 1 этажа
+  window.renderStableExtensionsOverlay = function renderStableExtensionsOverlay() {
+    if (!ctx) return;
 
-    // Работаем строго только в комнате floor1_corridor, не трогая 2 этаж и остальные залы
-    if (currentRoomId !== 'floor1_corridor' || !ctx) {
-      lastRoomSeen = currentRoomId;
-      return;
-    }
-
-    if (lastRoomSeen !== 'floor1_corridor') {
-      if (typeof viewMode !== 'undefined') viewMode = '2d';
-      if (typeof renderer !== 'undefined' && renderer) renderer.viewMode = '2d';
-      lastRoomSeen = 'floor1_corridor';
-    }
-
-    ctx.save();
-
-    if (planImg) {
-      ctx.globalAlpha = 0.28;
-      ctx.drawImage(planImg, 75, 85, 860, 470);
-      ctx.globalAlpha = 1;
-    }
-
-    // Коридор по центру этажа
-    ctx.fillStyle = 'rgba(30, 41, 59, 0.88)';
-    ctx.fillRect(95, 225, 820, 150);
-    ctx.fillStyle = '#cbd5e1';
-    ctx.font = 'bold 12px sans-serif';
-    ctx.textAlign = 'center';
-    ctx.fillText(`КОРИДОР • 1 ЭТАЖ • БЛОК ${data.blockLetter}`, 505, 304);
-
-    // Отсечённые кабинеты с подписью номера и названия над кабинетом и кнопкой входа
-    for (const r of data.rooms) {
-      const isHov = data.hoveredRoomId === r.id;
-      const isSel = data.selectedRoomId === r.id;
-      ctx.fillStyle = isHov ? 'rgba(2, 132, 199, 0.45)' : 'rgba(51, 65, 85, 0.75)';
-      ctx.fillRect(r.x, r.y, r.w, r.h);
-      ctx.strokeStyle = isSel ? '#facc15' : '#e2e8f0';
-      ctx.lineWidth = isSel ? 2.5 : 1.8;
-      ctx.strokeRect(r.x, r.y, r.w, r.h);
-
-      ctx.fillStyle = '#facc15';
-      ctx.font = 'bold 11px sans-serif';
-      ctx.textAlign = 'left';
-      ctx.fillText(`№ ${r.num} • ${r.title}`, r.x + 2, Math.max(18, r.y - 5), r.w - 4);
-
-      if (r.badge) {
-        ctx.fillStyle = r.badge === 'М' ? '#38bdf8' : '#f97316';
+    if (editMode && routeDrawingMode && selectedStaff && Array.isArray(selectedStaff.waypoints)) {
+      const pts = selectedStaff.waypoints.filter((w) => w.roomId === currentRoomId);
+      if (pts.length > 0) {
+        ctx.save();
+        ctx.strokeStyle = '#38bdf8';
+        ctx.lineWidth = 2.5;
+        ctx.setLineDash([6, 4]);
         ctx.beginPath();
-        ctx.arc(r.x + r.w - 16, r.y + 16, 11, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.fillStyle = '#0f172a';
-        ctx.font = 'bold 11.5px sans-serif';
+        pts.forEach((wp, idx) => {
+          const sp = (renderer && typeof renderer.isIsoActive === 'function' && renderer.isIsoActive(ROOMS[currentRoomId]))
+            ? renderer.worldToScreen(wp.x, wp.y, ROOMS[currentRoomId], 4)
+            : { x: wp.x, y: wp.y };
+          if (idx === 0) ctx.moveTo(sp.x, sp.y); else ctx.lineTo(sp.x, sp.y);
+        });
+        ctx.stroke();
+        ctx.setLineDash([]);
+        pts.forEach((wp, idx) => {
+          const sp = (renderer && typeof renderer.isIsoActive === 'function' && renderer.isIsoActive(ROOMS[currentRoomId]))
+            ? renderer.worldToScreen(wp.x, wp.y, ROOMS[currentRoomId], 4)
+            : { x: wp.x, y: wp.y };
+          ctx.fillStyle = '#0284c7';
+          ctx.beginPath(); ctx.arc(sp.x, sp.y, 11, 0, Math.PI * 2); ctx.fill();
+          ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.stroke();
+          ctx.fillStyle = '#fff'; ctx.font = 'bold 11px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+          ctx.fillText(String(idx + 1), sp.x, sp.y + 0.5);
+        });
+        ctx.restore();
+      }
+    }
+
+    if (currentRoomId === 'floor1_corridor') {
+      ctx.save();
+      ctx.fillStyle = '#18202c';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      if (bgImg) {
+        ctx.globalAlpha = 0.28;
+        ctx.drawImage(bgImg, 75, 85, 860, 470);
+        ctx.globalAlpha = 1;
+      }
+
+      ctx.fillStyle = 'rgba(30, 41, 59, 0.9)';
+      ctx.fillRect(95, 225, 820, 150);
+      ctx.fillStyle = '#facc15';
+      ctx.font = 'bold 12px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(`КОРИДОР • 1 ЭТАЖ • БЛОК ${sch.blockLetter}`, 505, 304);
+
+      for (const r of sch.rooms) {
+        const isHov = sch.hoveredRoomId === r.id;
+        const isSel = sch.selectedRoomId === r.id;
+        ctx.fillStyle = isHov ? 'rgba(2, 132, 199, 0.45)' : 'rgba(51, 65, 85, 0.78)';
+        ctx.fillRect(r.x, r.y, r.w, r.h);
+        ctx.strokeStyle = isSel ? '#facc15' : '#e2e8f0';
+        ctx.lineWidth = isSel ? 2.5 : 1.8;
+        ctx.strokeRect(r.x, r.y, r.w, r.h);
+
+        ctx.fillStyle = '#facc15';
+        ctx.font = 'bold 11px sans-serif';
+        ctx.textAlign = 'left';
+        ctx.fillText(`№ ${r.num} • ${r.title}`, r.x + 2, Math.max(18, r.y - 5), r.w - 4);
+
+        if (r.badge) {
+          ctx.fillStyle = r.badge === 'М' ? '#38bdf8' : '#f97316';
+          ctx.beginPath(); ctx.arc(r.x + r.w - 16, r.y + 16, 11, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = '#0f172a'; ctx.font = 'bold 11.5px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+          ctx.fillText(r.badge, r.x + r.w - 16, r.y + 16.5);
+          ctx.textBaseline = 'alphabetic';
+        }
+
+        const bw = 62, bh = 20;
+        const bx = r.x + r.w * 0.5 - bw * 0.5;
+        const by = r.y + r.h - bh - 8;
+        ctx.fillStyle = '#16a34a';
+        ctx.fillRect(bx, by, bw, bh);
+        ctx.fillStyle = '#fff';
+        ctx.font = 'bold 10.5px sans-serif';
         ctx.textAlign = 'center';
-        ctx.textBaseline = 'middle';
-        ctx.fillText(r.badge, r.x + r.w - 16, r.y + 16.5);
-        ctx.textBaseline = 'alphabetic';
+        ctx.fillText('Войти', bx + bw * 0.5, by + 13.5);
       }
 
-      const bw = 62, bh = 20;
-      const bx = r.x + r.w * 0.5 - bw * 0.5;
-      const by = r.y + r.h - bh - 8;
-      ctx.fillStyle = '#16a34a';
-      ctx.fillRect(bx, by, bw, bh);
-      ctx.fillStyle = '#ffffff';
-      ctx.font = 'bold 10.5px sans-serif';
-      ctx.textAlign = 'center';
-      ctx.fillText('Войти', bx + bw * 0.5, by + 13.5);
-    }
-
-    // Лестница вниз в кабинете «К»
-    if (data.stairs) {
-      const st = data.stairs;
-      ctx.fillStyle = '#b45309';
-      ctx.fillRect(st.x, st.y, st.w, st.h);
-      ctx.strokeStyle = '#fde68a';
-      ctx.lineWidth = 1.6;
-      ctx.strokeRect(st.x, st.y, st.w, st.h);
-      for (let i = 1; i < 6; i++) {
-        const sy = st.y + (st.h / 6) * i;
-        ctx.beginPath(); ctx.moveTo(st.x, sy); ctx.lineTo(st.x + st.w, sy); ctx.stroke();
+      if (sch.stairs) {
+        const st = sch.stairs;
+        ctx.fillStyle = '#b45309';
+        ctx.fillRect(st.x, st.y, st.w, st.h);
+        ctx.strokeStyle = '#fde68a'; ctx.lineWidth = 1.6; ctx.strokeRect(st.x, st.y, st.w, st.h);
+        for (let i = 1; i < 6; i++) {
+          const sy = st.y + (st.h / 6) * i;
+          ctx.beginPath(); ctx.moveTo(st.x, sy); ctx.lineTo(st.x + st.w, sy); ctx.stroke();
+        }
+        ctx.fillStyle = '#fff'; ctx.font = 'bold 9.5px sans-serif'; ctx.textAlign = 'center';
+        ctx.fillText(st.label || 'Лестница вниз', st.x + st.w * 0.5, st.y + st.h + 12);
       }
-      ctx.fillStyle = '#ffffff';
-      ctx.font = 'bold 9.5px sans-serif';
-      ctx.textAlign = 'center';
-      ctx.fillText(st.label || 'Лестница вниз', st.x + st.w * 0.5, st.y + st.h + 12);
-    }
 
-    // Двери по стенам коридора
-    for (const d of data.doors) {
-      ctx.fillStyle = '#38bdf8';
-      ctx.fillRect(d.x, d.y, d.w, d.h);
-      ctx.strokeStyle = '#0f172a';
-      ctx.lineWidth = 1;
-      ctx.strokeRect(d.x, d.y, d.w, d.h);
-    }
+      for (const d of sch.doors) {
+        ctx.fillStyle = '#38bdf8';
+        ctx.fillRect(d.x, d.y, d.w, d.h);
+        ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 1; ctx.strokeRect(d.x, d.y, d.w, d.h);
+      }
 
-    // Стены коридора и нарисованные стены
-    ctx.strokeStyle = '#f8fafc';
-    ctx.lineWidth = 4;
-    for (const w of data.walls) {
-      ctx.beginPath(); ctx.moveTo(w.x1, w.y1); ctx.lineTo(w.x2, w.y2); ctx.stroke();
-    }
-    if (data.wallDrawMode && data.wallStart) {
-      ctx.strokeStyle = '#38bdf8';
-      ctx.setLineDash([6, 4]);
-      ctx.beginPath();
-      ctx.moveTo(data.wallStart.x, data.wallStart.y);
-      ctx.lineTo(data.pointer.x, data.pointer.y);
-      ctx.stroke();
-      ctx.setLineDash([]);
-    }
+      ctx.strokeStyle = '#f8fafc';
+      ctx.lineWidth = 4;
+      for (const w of sch.walls) {
+        ctx.beginPath(); ctx.moveTo(w.x1, w.y1); ctx.lineTo(w.x2, w.y2); ctx.stroke();
+      }
+      if (sch.wallDrawMode && sch.wallStart) {
+        ctx.strokeStyle = '#38bdf8';
+        ctx.setLineDash([6, 4]);
+        ctx.beginPath(); ctx.moveTo(sch.wallStart.x, sch.wallStart.y); ctx.lineTo(sch.pointer.x, sch.pointer.y); ctx.stroke();
+        ctx.setLineDash([]);
+      }
 
-    // Всплывающая подсказка при наведении на кабинет
-    const hov = data.rooms.find((r) => r.id === data.hoveredRoomId);
-    if (hov && hov.desc) {
-      const msg = `№ ${hov.num} (${hov.title}): ${hov.desc}`;
-      ctx.font = '12px sans-serif';
-      const tw = Math.min(560, ctx.measureText(msg).width + 22);
-      const tx = Math.max(12, Math.min(canvas.width - tw - 12, data.pointer.x + 12));
-      const ty = Math.max(54, data.pointer.y - 34);
-      ctx.fillStyle = 'rgba(15, 23, 42, 0.96)';
-      ctx.fillRect(tx, ty, tw, 26);
-      ctx.strokeStyle = '#38bdf8';
-      ctx.lineWidth = 1.2;
-      ctx.strokeRect(tx, ty, tw, 26);
-      ctx.fillStyle = '#f8fafc';
-      ctx.textAlign = 'left';
-      ctx.textBaseline = 'middle';
-      ctx.fillText(msg, tx + 11, ty + 13, tw - 22);
-    }
+      const hov = sch.rooms.find((r) => r.id === sch.hoveredRoomId);
+      if (hov && hov.desc) {
+        const msg = `№ ${hov.num} (${hov.title}): ${hov.desc}`;
+        ctx.font = '12px sans-serif';
+        const tw = Math.min(560, ctx.measureText(msg).width + 22);
+        const tx = Math.max(12, Math.min(canvas.width - tw - 12, sch.pointer.x + 12));
+        const ty = Math.max(54, sch.pointer.y - 34);
+        ctx.fillStyle = 'rgba(15, 23, 42, 0.96)';
+        ctx.fillRect(tx, ty, tw, 26);
+        ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 1.2; ctx.strokeRect(tx, ty, tw, 26);
+        ctx.fillStyle = '#f8fafc'; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+        ctx.fillText(msg, tx + 11, ty + 13, tw - 22);
+      }
 
-    ctx.restore();
+      ctx.restore();
+    }
   };
 })();
-// === COMPLETE FLOOR 1 ARCHITECTURAL SCHEME END ===
+// === STABLE FLOOR 1 SCHEME, SPORTS HUB, PROFILE & WAYPOINTS END ===
