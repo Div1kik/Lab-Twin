@@ -1613,6 +1613,7 @@ updateBasketballMatch(ROOMS[currentRoomId], npcState);
   renderer.render(room, visibleEq, visibleStaff, hoveredItem);
 
   if (typeof window.renderStableExtensionsOverlay === 'function') window.renderStableExtensionsOverlay();
+  if (typeof window.renderFloor1SuitePlanView === 'function') window.renderFloor1SuitePlanView();
   requestAnimationFrame(loop);
 }
 
@@ -2219,13 +2220,15 @@ function openStaffProfileModal(npc) {
       }
 
       for (const d of sch.doors) {
-        ctx.fillStyle = '#2563eb';
+        ctx.fillStyle = '#c49a6c';
         ctx.fillRect(d.x, d.y, d.w, d.h);
+        ctx.strokeStyle = '#85582d';
+        ctx.lineWidth = 1;
+        ctx.strokeRect(d.x, d.y, d.w, d.h);
       }
 
-      ctx.strokeStyle = '#1e3a8a';
-      ctx.lineWidth = 3;
-      for (const w of sch.walls) {
+      for (const w of sch.walls) { ctx.strokeStyle = '#cbb799'; ctx.lineWidth = 5; ctx.beginPath(); ctx.moveTo(w.x1 + 2, w.y1 + 3); ctx.lineTo(w.x2 + 2, w.y2 + 3); ctx.stroke(); ctx.strokeStyle = '#efe5d6'; ctx.lineWidth = 3.5; ctx.beginPath(); ctx.moveTo(w.x1, w.y1); ctx.lineTo(w.x2, w.y2); ctx.stroke(); }
+      if (false && sch.walls) {
         ctx.beginPath(); ctx.moveTo(w.x1, w.y1); ctx.lineTo(w.x2, w.y2); ctx.stroke();
       }
       if (sch.wallDrawMode && sch.wallStart) {
@@ -2265,30 +2268,93 @@ function openStaffProfileModal(npc) {
   window.__floor1SuiteAligned = true;
 
   const FONT_STACK = '"Inter","Segoe UI",system-ui,-apple-system,sans-serif';
+  // Узкая левая часть отсека: занимает около 2/3 высоты (y: 145..435 при высоте отсека 440)
+  const STAIR_HITBOX = { x: 132, y: 145, w: 86, h: 290 };
 
   if (ROOMS && ROOMS.floor1_suite) {
     ROOMS.floor1_suite.name = 'Блок со спуском в подвал (06–07)';
-    ROOMS.floor1_suite.subtitle = '1 этаж • Планировка по схеме этажа: вход, лестница вниз, проходы и примыкающие отсеки';
+    ROOMS.floor1_suite.subtitle = '1 этаж • Лестница в левой части (~2/3) ведёт в прессовый зал';
     ROOMS.floor1_suite.isMultiSuite = false;
     ROOMS.floor1_suite.stairs = null;
     ROOMS.floor1_suite.walls = [
-      { x1: 115, y1: 120, x2: 865, y2: 120, thickness: 4 },
-      { x1: 115, y1: 120, x2: 115, y2: 560, thickness: 4 },
-      { x1: 115, y1: 560, x2: 865, y2: 560, thickness: 4 },
-      { x1: 865, y1: 120, x2: 865, y2: 560, thickness: 4 },
-      // Внутренние перегородки по контуру плана блока «К»
-      { x1: 235, y1: 120, x2: 235, y2: 560, thickness: 3 },
-      { x1: 355, y1: 120, x2: 355, y2: 330, thickness: 3 },
-      { x1: 355, y1: 330, x2: 560, y2: 330, thickness: 3 },
-      { x1: 560, y1: 120, x2: 560, y2: 560, thickness: 3 }
+      { x1: 115, y1: 120, x2: 865, y2: 120, thickness: 6 },
+      { x1: 115, y1: 120, x2: 115, y2: 560, thickness: 6 },
+      { x1: 115, y1: 560, x2: 865, y2: 560, thickness: 6 },
+      { x1: 865, y1: 120, x2: 865, y2: 560, thickness: 6 },
+      { x1: 235, y1: 120, x2: 235, y2: 560, thickness: 5 },
+      { x1: 355, y1: 120, x2: 355, y2: 330, thickness: 5 },
+      { x1: 355, y1: 330, x2: 560, y2: 330, thickness: 5 },
+      { x1: 560, y1: 120, x2: 560, y2: 560, thickness: 5 }
     ];
     ROOMS.floor1_suite.doors = [
-      { x: 111, y: 240, w: 8, h: 48, color: '#2563eb' },
-      { x: 231, y: 185, w: 8, h: 44, color: '#2563eb' },
-      { x: 351, y: 245, w: 8, h: 44, color: '#2563eb' },
-      { x: 556, y: 215, w: 8, h: 46, color: '#2563eb' },
-      { x: 556, y: 420, w: 8, h: 46, color: '#2563eb' }
+      { x: 111, y: 240, w: 9, h: 48, color: '#c49a6c' },
+      { x: 231, y: 185, w: 9, h: 44, color: '#c49a6c' },
+      { x: 351, y: 245, w: 9, h: 44, color: '#c49a6c' },
+      { x: 556, y: 215, w: 9, h: 46, color: '#c49a6c' },
+      { x: 556, y: 420, w: 9, h: 46, color: '#c49a6c' }
     ];
+  }
+
+  // Клик по лестнице в узкой левой части переводит в прессовый зал
+  canvas.addEventListener('click', (e) => {
+    if (editMode || currentRoomId !== 'floor1_suite') return;
+    const pt = getCanvasPos(e);
+    if (
+      pt.x >= STAIR_HITBOX.x &&
+      pt.x <= STAIR_HITBOX.x + STAIR_HITBOX.w &&
+      pt.y >= STAIR_HITBOX.y &&
+      pt.y <= STAIR_HITBOX.y + STAIR_HITBOX.h
+    ) {
+      e.stopPropagation();
+      if (ROOMS && ROOMS.press_hall) setRoom('press_hall');
+    }
+  }, true);
+
+  function drawVolumetricWallSegment(ctx, x1, y1, x2, y2, thick, extrudeX, extrudeY) {
+    ctx.save();
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+
+    // Объёмная боковая грань / тень
+    ctx.strokeStyle = '#cbb799';
+    ctx.lineWidth = thick + 2;
+    ctx.beginPath();
+    ctx.moveTo(x1 + extrudeX, y1 + extrudeY);
+    ctx.lineTo(x2 + extrudeX, y2 + extrudeY);
+    ctx.stroke();
+
+    // Светло-бежевая верхняя грань стены
+    ctx.strokeStyle = '#efe5d6';
+    ctx.lineWidth = thick;
+    ctx.beginPath();
+    ctx.moveTo(x1, y1);
+    ctx.lineTo(x2, y2);
+    ctx.stroke();
+
+    // Тонкий синий контур для читаемости границ
+    ctx.strokeStyle = 'rgba(30, 58, 138, 0.35)';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(x1, y1);
+    ctx.lineTo(x2, y2);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  function drawVolumetricDoor(ctx, d) {
+    ctx.save();
+    // Объёмная тень двери
+    ctx.fillStyle = '#9c7348';
+    ctx.fillRect(d.x + 2, d.y + 3, d.w, d.h);
+
+    // Светло-коричневое полотно двери
+    ctx.fillStyle = '#c49a6c';
+    ctx.fillRect(d.x, d.y, d.w, d.h);
+
+    ctx.strokeStyle = '#7c552d';
+    ctx.lineWidth = 1;
+    ctx.strokeRect(d.x, d.y, d.w, d.h);
+    ctx.restore();
   }
 
   window.renderFloor1SuitePlanView = function renderFloor1SuitePlanView() {
@@ -2296,7 +2362,6 @@ function openStaffProfileModal(npc) {
     if (!ctx || currentRoomId !== 'floor1_suite') return;
 
     ctx.save();
-    // Чистый белый фон с мягкой голубой сеткой
     ctx.fillStyle = '#ffffff';
     ctx.fillRect(0, 0, canvas.width, canvas.height);
 
@@ -2309,9 +2374,8 @@ function openStaffProfileModal(npc) {
       ctx.beginPath(); ctx.moveTo(0, gy); ctx.lineTo(canvas.width, gy); ctx.stroke();
     }
 
-    // Отсеки по плану блока «К» (без выдуманных размеров)
     const compartments = [
-      { x: 115, y: 120, w: 120, h: 440, fill: '#f0f9ff', label: 'Вход и проходной узел' },
+      { x: 115, y: 120, w: 120, h: 440, fill: '#f0f9ff', label: 'Вход и лестница' },
       { x: 235, y: 120, w: 120, h: 210, fill: '#eff6ff', label: 'Северный отсек' },
       { x: 235, y: 330, w: 325, h: 230, fill: '#f8fafc', label: 'Основной примыкающий зал' },
       { x: 355, y: 120, w: 205, h: 210, fill: '#e0f2fe', label: 'Проход и смежный отсек' },
@@ -2319,51 +2383,59 @@ function openStaffProfileModal(npc) {
     ];
 
     for (const c of compartments) {
+      // Мягкий объём отсека
+      ctx.fillStyle = 'rgba(148, 163, 184, 0.14)';
+      ctx.fillRect(c.x + 3, c.y + 4, c.w, c.h);
+
       ctx.fillStyle = c.fill;
       ctx.fillRect(c.x, c.y, c.w, c.h);
-      ctx.strokeStyle = '#3b82f6';
-      ctx.lineWidth = 1.5;
+      ctx.strokeStyle = '#60a5fa';
+      ctx.lineWidth = 1.4;
       ctx.strokeRect(c.x, c.y, c.w, c.h);
 
       ctx.fillStyle = '#1e3a8a';
-      ctx.font = `600 11.5px ${FONT_STACK}`;
+      ctx.font = `600 11px ${FONT_STACK}`;
       ctx.textAlign = 'center';
-      ctx.fillText(c.label, c.x + c.w * 0.5, c.y + 24, c.w - 14);
+      ctx.fillText(c.label, c.x + c.w * 0.5, c.y + 20, c.w - 14);
     }
 
-    // Узел лестницы / спуска вниз с оранжевым акцентом
-    const stair = { x: 252, y: 152, w: 86, h: 146 };
-    ctx.fillStyle = '#fff7ed';
-    ctx.fillRect(stair.x, stair.y, stair.w, stair.h);
-    ctx.strokeStyle = '#ea580c';
-    ctx.lineWidth = 2;
-    ctx.strokeRect(stair.x, stair.y, stair.w, stair.h);
+    // Лестница в узкой левой части (~2/3 высоты отсека) -> переход в прессовый зал
+    const st = STAIR_HITBOX;
+    ctx.fillStyle = 'rgba(15, 23, 42, 0.14)';
+    ctx.fillRect(st.x + 3, st.y + 4, st.w, st.h);
 
-    ctx.strokeStyle = '#fb923c';
-    ctx.lineWidth = 1.2;
-    for (let i = 1; i < 8; i++) {
-      const sy = stair.y + (stair.h / 8) * i;
-      ctx.beginPath(); ctx.moveTo(stair.x + 4, sy); ctx.lineTo(stair.x + stair.w - 4, sy); ctx.stroke();
+    ctx.fillStyle = '#fff7ed';
+    ctx.fillRect(st.x, st.y, st.w, st.h);
+    ctx.strokeStyle = '#ea580c';
+    ctx.lineWidth = 1.8;
+    ctx.strokeRect(st.x, st.y, st.w, st.h);
+
+    const stepsCount = 12;
+    for (let i = 1; i < stepsCount; i++) {
+      const sy = st.y + (st.h / stepsCount) * i;
+      ctx.strokeStyle = i % 2 === 0 ? '#ea580c' : '#fdba74';
+      ctx.lineWidth = 1.3;
+      ctx.beginPath();
+      ctx.moveTo(st.x + 5, sy);
+      ctx.lineTo(st.x + st.w - 5, sy);
+      ctx.stroke();
     }
 
     ctx.fillStyle = '#c2410c';
-    ctx.font = `600 11px ${FONT_STACK}`;
+    ctx.font = `600 10.5px ${FONT_STACK}`;
     ctx.textAlign = 'center';
-    ctx.fillText('Спуск вниз', stair.x + stair.w * 0.5, stair.y + stair.h + 16);
+    ctx.fillText('Лестница • В прессовый зал', st.x + st.w * 0.5, st.y + st.h + 15);
 
-    // Стены и двери
-    ctx.strokeStyle = '#1e3a8a';
-    ctx.lineWidth = 3.5;
+    // Объёмные светло-бежевые стены
     for (const w of (ROOMS.floor1_suite.walls || [])) {
-      ctx.beginPath(); ctx.moveTo(w.x1, w.y1); ctx.lineTo(w.x2, w.y2); ctx.stroke();
+      drawVolumetricWallSegment(ctx, w.x1, w.y1, w.x2, w.y2, w.thickness || 6, 3, 4);
     }
 
+    // Объёмные светло-коричневые двери
     for (const d of (ROOMS.floor1_suite.doors || [])) {
-      ctx.fillStyle = '#2563eb';
-      ctx.fillRect(d.x, d.y, d.w, d.h);
+      drawVolumetricDoor(ctx, d);
     }
 
-    // Сотрудники и оборудование внутри зоны поверх плана
     const visibleStaff = (typeof npcState !== 'undefined' && Array.isArray(npcState))
       ? npcState.filter((n) => n.roomId === 'floor1_suite')
       : [];
