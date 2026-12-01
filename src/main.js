@@ -2127,6 +2127,7 @@ function openStaffProfileModal(npc) {
 
   // Единый оверлей: маячки маршрута (при включённом режиме прокладки маршрута) и схема коридора 1 этажа
   window.renderStableExtensionsOverlay = function renderStableExtensionsOverlay() {
+    const ctx = (typeof renderer !== 'undefined' && renderer && renderer.ctx) ? renderer.ctx : canvas.getContext('2d');
     if (!ctx) return;
 
     if (editMode && routeDrawingMode && selectedStaff && Array.isArray(selectedStaff.waypoints)) {
