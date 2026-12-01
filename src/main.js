@@ -2258,3 +2258,131 @@ function openStaffProfileModal(npc) {
   };
 })();
 // === STABLE FLOOR 1 SCHEME, SPORTS HUB, PROFILE & WAYPOINTS END ===
+
+// === FLOOR1 SUITE WHITE-BLUE PLAN ALIGNMENT START ===
+(function alignFloor1SuiteToPlanAndTheme() {
+  if (window.__floor1SuiteAligned) return;
+  window.__floor1SuiteAligned = true;
+
+  const FONT_STACK = '"Inter","Segoe UI",system-ui,-apple-system,sans-serif';
+
+  if (ROOMS && ROOMS.floor1_suite) {
+    ROOMS.floor1_suite.name = 'Блок со спуском в подвал (06–07)';
+    ROOMS.floor1_suite.subtitle = '1 этаж • Планировка по схеме этажа: вход, лестница вниз, проходы и примыкающие отсеки';
+    ROOMS.floor1_suite.isMultiSuite = false;
+    ROOMS.floor1_suite.stairs = null;
+    ROOMS.floor1_suite.walls = [
+      { x1: 115, y1: 120, x2: 865, y2: 120, thickness: 4 },
+      { x1: 115, y1: 120, x2: 115, y2: 560, thickness: 4 },
+      { x1: 115, y1: 560, x2: 865, y2: 560, thickness: 4 },
+      { x1: 865, y1: 120, x2: 865, y2: 560, thickness: 4 },
+      // Внутренние перегородки по контуру плана блока «К»
+      { x1: 235, y1: 120, x2: 235, y2: 560, thickness: 3 },
+      { x1: 355, y1: 120, x2: 355, y2: 330, thickness: 3 },
+      { x1: 355, y1: 330, x2: 560, y2: 330, thickness: 3 },
+      { x1: 560, y1: 120, x2: 560, y2: 560, thickness: 3 }
+    ];
+    ROOMS.floor1_suite.doors = [
+      { x: 111, y: 240, w: 8, h: 48, color: '#2563eb' },
+      { x: 231, y: 185, w: 8, h: 44, color: '#2563eb' },
+      { x: 351, y: 245, w: 8, h: 44, color: '#2563eb' },
+      { x: 556, y: 215, w: 8, h: 46, color: '#2563eb' },
+      { x: 556, y: 420, w: 8, h: 46, color: '#2563eb' }
+    ];
+  }
+
+  window.renderFloor1SuitePlanView = function renderFloor1SuitePlanView() {
+    const ctx = (typeof renderer !== 'undefined' && renderer && renderer.ctx) ? renderer.ctx : canvas.getContext('2d');
+    if (!ctx || currentRoomId !== 'floor1_suite') return;
+
+    ctx.save();
+    // Чистый белый фон с мягкой голубой сеткой
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+    ctx.strokeStyle = 'rgba(37, 99, 235, 0.08)';
+    ctx.lineWidth = 1;
+    for (let gx = 40; gx < canvas.width; gx += 40) {
+      ctx.beginPath(); ctx.moveTo(gx, 0); ctx.lineTo(gx, canvas.height); ctx.stroke();
+    }
+    for (let gy = 40; gy < canvas.height; gy += 40) {
+      ctx.beginPath(); ctx.moveTo(0, gy); ctx.lineTo(canvas.width, gy); ctx.stroke();
+    }
+
+    // Отсеки по плану блока «К» (без выдуманных размеров)
+    const compartments = [
+      { x: 115, y: 120, w: 120, h: 440, fill: '#f0f9ff', label: 'Вход и проходной узел' },
+      { x: 235, y: 120, w: 120, h: 210, fill: '#eff6ff', label: 'Северный отсек' },
+      { x: 235, y: 330, w: 325, h: 230, fill: '#f8fafc', label: 'Основной примыкающий зал' },
+      { x: 355, y: 120, w: 205, h: 210, fill: '#e0f2fe', label: 'Проход и смежный отсек' },
+      { x: 560, y: 120, w: 305, h: 440, fill: '#f0f9ff', label: 'Правый примыкающий отсек' }
+    ];
+
+    for (const c of compartments) {
+      ctx.fillStyle = c.fill;
+      ctx.fillRect(c.x, c.y, c.w, c.h);
+      ctx.strokeStyle = '#3b82f6';
+      ctx.lineWidth = 1.5;
+      ctx.strokeRect(c.x, c.y, c.w, c.h);
+
+      ctx.fillStyle = '#1e3a8a';
+      ctx.font = `600 11.5px ${FONT_STACK}`;
+      ctx.textAlign = 'center';
+      ctx.fillText(c.label, c.x + c.w * 0.5, c.y + 24, c.w - 14);
+    }
+
+    // Узел лестницы / спуска вниз с оранжевым акцентом
+    const stair = { x: 252, y: 152, w: 86, h: 146 };
+    ctx.fillStyle = '#fff7ed';
+    ctx.fillRect(stair.x, stair.y, stair.w, stair.h);
+    ctx.strokeStyle = '#ea580c';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(stair.x, stair.y, stair.w, stair.h);
+
+    ctx.strokeStyle = '#fb923c';
+    ctx.lineWidth = 1.2;
+    for (let i = 1; i < 8; i++) {
+      const sy = stair.y + (stair.h / 8) * i;
+      ctx.beginPath(); ctx.moveTo(stair.x + 4, sy); ctx.lineTo(stair.x + stair.w - 4, sy); ctx.stroke();
+    }
+
+    ctx.fillStyle = '#c2410c';
+    ctx.font = `600 11px ${FONT_STACK}`;
+    ctx.textAlign = 'center';
+    ctx.fillText('Спуск вниз', stair.x + stair.w * 0.5, stair.y + stair.h + 16);
+
+    // Стены и двери
+    ctx.strokeStyle = '#1e3a8a';
+    ctx.lineWidth = 3.5;
+    for (const w of (ROOMS.floor1_suite.walls || [])) {
+      ctx.beginPath(); ctx.moveTo(w.x1, w.y1); ctx.lineTo(w.x2, w.y2); ctx.stroke();
+    }
+
+    for (const d of (ROOMS.floor1_suite.doors || [])) {
+      ctx.fillStyle = '#2563eb';
+      ctx.fillRect(d.x, d.y, d.w, d.h);
+    }
+
+    // Сотрудники и оборудование внутри зоны поверх плана
+    const visibleStaff = (typeof npcState !== 'undefined' && Array.isArray(npcState))
+      ? npcState.filter((n) => n.roomId === 'floor1_suite')
+      : [];
+    for (const npc of visibleStaff) {
+      if (renderer && typeof renderer.drawAvatar === 'function') {
+        renderer.drawAvatar(ctx, npc, false);
+      }
+    }
+
+    const visibleEq = (typeof EQUIPMENT !== 'undefined' && Array.isArray(EQUIPMENT))
+      ? EQUIPMENT.filter((eq) => eq.roomId === 'floor1_suite')
+      : [];
+    for (const eq of visibleEq) {
+      if (renderer && typeof renderer.drawVolumetric25DMachine === 'function') {
+        renderer.drawVolumetric25DMachine(ctx, eq, false);
+      }
+    }
+
+    ctx.restore();
+  };
+})();
+// === FLOOR1 SUITE WHITE-BLUE PLAN ALIGNMENT END ===
