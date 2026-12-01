@@ -2282,771 +2282,474 @@ function openStaffProfileModal(npc) {
 })();
 // === SPORT SPECIFIC BALL & PLAYER BEHAVIOR END ===
 
-// === FLOOR 1 CORRIDOR & ROOM RESIZE/MOVE EDITOR START ===
-(function attachFloor1MapAndRoomResizer() {
-  let selectedRoomKey = null;
-  let roomDragMode = null; // 'move' | 'resize'
-  let roomDragStart = { x: 0, y: 0, ox: 0, oy: 0, ow: 0, oh: 0 };
 
-  function getEditableRoomsOnFloor1() {
-    const out = [];
-    for (const [k, r] of Object.entries(ROOMS || {})) {
-      if (r.floorId === 'floor_1') {
-        if (typeof r._edX !== 'number') r._edX = 140 + out.length * 140;
-        if (typeof r._edY !== 'number') r._edY = 160;
-        if (typeof r._edW !== 'number') r._edW = 220;
-        if (typeof r._edH !== 'number') r._edH = 150;
-        out.push({ key: k, room: r });
-      }
-    }
-    return out;
-  }
 
-  function ensureRoomEditorUI() {
-    if (!editMode || currentRoomId !== 'floor1_corridor') {
-      const panel = document.getElementById('floor1RoomResizePanel');
-      if (panel) panel.style.display = 'none';
-      return;
-    }
 
-    const items = getEditableRoomsOnFloor1();
-    if (!selectedRoomKey && items.length) selectedRoomKey = items[0].key;
-    const curItem = items.find((it) => it.key === selectedRoomKey) || items[0];
 
-    let panel = document.getElementById('floor1RoomResizePanel');
-    if (!panel) {
-      panel = document.createElement('div');
-      panel.id = 'floor1RoomResizePanel';
-      panel.style.cssText = 'position:fixed;bottom:48px;left:50%;transform:translateX(-50%);z-index:1300;background:rgba(15,23,42,0.96);border:1px solid #38bdf8;border-radius:10px;padding:8px 12px;display:flex;gap:6px;flex-wrap:wrap;align-items:center;max-width:96vw;font-family:sans-serif;font-size:11.5px;color:#f8fafc;box-shadow:0 8px 24px rgba(0,0,0,0.45);';
-      document.body.appendChild(panel);
-    }
 
-    panel.style.display = 'flex';
-    const r = curItem ? curItem.room : null;
 
-    panel.innerHTML = `
-      <span style="font-weight:700;color:#38bdf8;">Кабинеты 1 этажа:</span>
-      ${items.map((it) => {
-        const act = it.key === selectedRoomKey;
-        return `<button type="button" data-rkey="${it.key}" style="padding:4px 8px;border-radius:6px;border:1px solid ${act ? '#facc15' : '#475569'};background:${act ? '#0284c7' : '#1e293b'};color:#fff;font-size:11px;cursor:pointer;">${it.room.name}</button>`;
-      }).join('')}
-      ${r ? `
-        <span style="color:#cbd5e1;font-size:11px;">x:${Math.round(r._edX)} y:${Math.round(r._edY)} w:${Math.round(r._edW)} h:${Math.round(r._edH)}</span>
-        <button type="button" data-rmove="dx:-20" style="padding:3px 7px;border-radius:5px;border:1px solid #475569;background:#334155;color:#fff;cursor:pointer;">←</button>
-        <button type="button" data-rmove="dx:20" style="padding:3px 7px;border-radius:5px;border:1px solid #475569;background:#334155;color:#fff;cursor:pointer;">→</button>
-        <button type="button" data-rmove="dy:-20" style="padding:3px 7px;border-radius:5px;border:1px solid #475569;background:#334155;color:#fff;cursor:pointer;">↑</button>
-        <button type="button" data-rmove="dy:20" style="padding:3px 7px;border-radius:5px;border:1px solid #475569;background:#334155;color:#fff;cursor:pointer;">↓</button>
-        <button type="button" data-rsize="dw:-24" style="padding:3px 7px;border-radius:5px;border:1px solid #475569;background:#0f766e;color:#fff;cursor:pointer;">Шир -</button>
-        <button type="button" data-rsize="dw:24" style="padding:3px 7px;border-radius:5px;border:1px solid #475569;background:#0f766e;color:#fff;cursor:pointer;">Шир +</button>
-        <button type="button" data-rsize="dh:-20" style="padding:3px 7px;border-radius:5px;border:1px solid #475569;background:#0369a1;color:#fff;cursor:pointer;">Выс -</button>
-        <button type="button" data-rsize="dh:20" style="padding:3px 7px;border-radius:5px;border:1px solid #475569;background:#0369a1;color:#fff;cursor:pointer;">Выс +</button>
-      ` : ''}
-    `;
-
-    panel.querySelectorAll('[data-rkey]').forEach((b) => {
-      b.onclick = () => {
-        selectedRoomKey = b.dataset.rkey;
-        ensureRoomEditorUI();
-      };
-    });
-    panel.querySelectorAll('[data-rmove]').forEach((b) => {
-      b.onclick = () => {
-        if (!r) return;
-        const [axis, val] = b.dataset.rmove.split(':');
-        if (axis === 'dx') r._edX += Number(val);
-        if (axis === 'dy') r._edY += Number(val);
-        ensureRoomEditorUI();
-      };
-    });
-    panel.querySelectorAll('[data-rsize]').forEach((b) => {
-      b.onclick = () => {
-        if (!r) return;
-        const [axis, val] = b.dataset.rsize.split(':');
-        if (axis === 'dw') r._edW = Math.max(90, r._edW + Number(val));
-        if (axis === 'dh') r._edH = Math.max(80, r._edH + Number(val));
-        ensureRoomEditorUI();
-      };
-    });
-  }
-
-  // Начальная расстановка интерактивных блоков кабинетов на карте коридора 1 этажа
-  if (ROOMS.floor1_suite) {
-    ROOMS.floor1_suite._edX = 150;
-    ROOMS.floor1_suite._edY = 390;
-    ROOMS.floor1_suite._edW = 290;
-    ROOMS.floor1_suite._edH = 190;
-  }
-  if (ROOMS.xray_lab) {
-    ROOMS.xray_lab._edX = 520;
-    ROOMS.xray_lab._edY = 390;
-    ROOMS.xray_lab._edW = 250;
-    ROOMS.xray_lab._edH = 190;
-  }
-
-  canvas.addEventListener('click', (e) => {
-    if (editMode || currentRoomId !== 'floor1_corridor') return;
-    const { x, y } = getCanvasPos(e);
-    const items = getEditableRoomsOnFloor1().filter((it) => it.key !== 'floor1_corridor');
-    for (const it of items) {
-      const r = it.room;
-      if (x >= r._edX && x <= r._edX + r._edW && y >= r._edY && y <= r._edY + r._edH) {
-        setRoom(it.key);
-        return;
-      }
-    }
-  });
-
-  canvas.addEventListener('mousedown', (e) => {
-    if (!editMode || currentRoomId !== 'floor1_corridor' || e.button !== 0) return;
-    const { x, y } = getCanvasPos(e);
-    const items = getEditableRoomsOnFloor1();
-    for (const it of items) {
-      const r = it.room;
-      const inCorner = x >= r._edX + r._edW - 18 && x <= r._edX + r._edW + 6 && y >= r._edY + r._edH - 18 && y <= r._edY + r._edH + 6;
-      if (inCorner) {
-        selectedRoomKey = it.key;
-        roomDragMode = 'resize';
-        roomDragStart = { x, y, ox: r._edX, oy: r._edY, ow: r._edW, oh: r._edH };
-        ensureRoomEditorUI();
-        return;
-      }
-      if (x >= r._edX && x <= r._edX + r._edW && y >= r._edY && y <= r._edY + r._edH) {
-        selectedRoomKey = it.key;
-        roomDragMode = 'move';
-        roomDragStart = { x, y, ox: r._edX, oy: r._edY, ow: r._edW, oh: r._edH };
-        ensureRoomEditorUI();
-        return;
-      }
-    }
-  });
-
-  canvas.addEventListener('mousemove', (e) => {
-    if (!roomDragMode || !selectedRoomKey) return;
-    const { x, y } = getCanvasPos(e);
-    const r = ROOMS[selectedRoomKey];
-    if (!r) return;
-    if (roomDragMode === 'move') {
-      r._edX = Math.round((roomDragStart.ox + (x - roomDragStart.x)) / SNAP) * SNAP;
-      r._edY = Math.round((roomDragStart.oy + (y - roomDragStart.y)) / SNAP) * SNAP;
-    } else if (roomDragMode === 'resize') {
-      r._edW = Math.max(90, Math.round((roomDragStart.ow + (x - roomDragStart.x)) / SNAP) * SNAP);
-      r._edH = Math.max(80, Math.round((roomDragStart.oh + (y - roomDragStart.y)) / SNAP) * SNAP);
-    }
-    ensureRoomEditorUI();
-  });
-
-  window.addEventListener('mouseup', () => {
-    roomDragMode = null;
-  });
-
-  function stepFloor1UI() {
-    ensureRoomEditorUI();
-    requestAnimationFrame(stepFloor1UI);
-  }
-  requestAnimationFrame(stepFloor1UI);
-})();
-// === FLOOR 1 CORRIDOR & ROOM RESIZE/MOVE EDITOR END ===
-
-// === FULL BUILDING & EQUIPMENT HUB EDITOR START ===
-(function attachFullBuildingAndEquipmentHub() {
-  const PRESET_KEY = 'labtwin_custom_eq_presets_v1';
-
-  const BUILTIN_PRESETS = [
-    {
-      key: 'press_russia',
-      keywords: 'пресс рф гидравлика сжатие испытание',
-      title: 'Гидравлический пресс (РФ)',
-      item: { id: 'press_russia', name: 'Пресс (РФ)', w: 96, h: 68, rot: 0, color: '#2563eb', interactive: true, gost: 'ГОСТ 21153.2-84', method: 'Определение предела прочности при одноосном сжатии.', gameType: 'uniaxial_compression', gameTitle: 'Одноосное сжатие' }
-    },
-    {
-      key: 'radio_microscope',
-      keywords: 'микроскоп радиомикроскоп шлиф текстура 1 этаж',
-      title: 'Радиомикроскоп (2.0 м)',
-      item: { id: 'radio_microscope', name: 'Радиомикроскоп (2.0 м)', w: 160, h: 160, rot: 0, color: '#38bdf8', interactive: true, gost: 'Микротекстурный анализ', method: 'Сканирование микротекстур породы.', gameType: 'texture_match', gameTitle: 'Соответствие микротекстур' }
-    },
-    {
-      key: 'saw_station',
-      keywords: 'пила распил керн образец пробоподготовка',
-      title: 'Камнерезный станок',
-      item: { id: 'saw_1', name: 'Камнерезный станок', w: 68, h: 52, rot: 0, color: '#16a34a', interactive: true, gost: 'Пробоподготовка керна', method: 'Резка керна и выпиливание образцов.', gameType: 'core_cutting', gameTitle: 'Распил керна' }
-    },
-    {
-      key: 'coffee_corner',
-      keywords: 'кофе кофемашина лобби кухня отдых',
-      title: 'Кофемашина (хаб)',
-      item: { id: 'suite_coffee_machine', name: 'Кофемашина', w: 48, h: 36, rot: 0, color: '#0284c7', interactive: false }
-    },
-    {
-      key: 'kitchen_unit',
-      keywords: 'кухня кухонька стол мойка кабинет',
-      title: 'Кухонный модуль',
-      item: { id: 'suite_kitchen_counter', name: 'Кухонька', w: 110, h: 52, rot: 0, color: '#f59e0b', interactive: false }
-    }
-  ];
-
-  function loadCustomPresets() {
-    try {
-      const raw = localStorage.getItem(PRESET_KEY);
-      const parsed = raw ? JSON.parse(raw) : [];
-      return Array.isArray(parsed) ? parsed : [];
-    } catch (_) {
-      return [];
-    }
-  }
-
-  function saveCustomPresets(list) {
-    try {
-      localStorage.setItem(PRESET_KEY, JSON.stringify(list));
-    } catch (_) {}
-  }
-
-  function getAllPresets() {
-    return [...BUILTIN_PRESETS, ...loadCustomPresets()];
-  }
-
-  function insertPresetByKeyword(queryStr, targetRoomId = currentRoomId) {
-    const q = (queryStr || '').trim().toLowerCase();
-    const all = getAllPresets();
-    const matched = q
-      ? all.find((p) =>
-          (p.title && p.title.toLowerCase().includes(q)) ||
-          (p.keywords && p.keywords.toLowerCase().includes(q)) ||
-          (p.key && p.key.toLowerCase().includes(q))
-        )
-      : all[0];
-
-    if (!matched || !matched.item) return null;
-    const room = ROOMS[targetRoomId];
-    if (!room) return null;
-
-    const base = matched.item;
-    const newEq = {
-      ...base,
-      id: `${base.id}_${Date.now().toString().slice(-4)}`,
-      roomId: targetRoomId,
-      x: typeof base.x === 'number' ? base.x : 260,
-      y: typeof base.y === 'number' ? base.y : 260,
-      w: base.w || 64,
-      h: base.h || 48,
-      rot: base.rot || 0
-    };
-    EQUIPMENT.push(newEq);
-    selectedEq = newEq;
-    if (typeof syncRendererEditorState === 'function') syncRendererEditorState();
-    if (typeof updateEdInfo === 'function') updateEdInfo();
-    if (typeof saveEditorState === 'function') saveEditorState();
-    return newEq;
-  }
-
-  function addNewFloorInteractive() {
-    const name = prompt('Название нового этажа (например: 3 этаж или Склад):', `Этаж ${FLOORS.length + 1}`);
-    if (!name || !name.trim()) return;
-    const dept = prompt('Назначение этажа:', 'Дополнительный уровень комплекса') || 'Уровень здания';
-    const floorId = `floor_${Date.now().toString().slice(-5)}`;
-    const roomId = `room_${Date.now().toString().slice(-5)}`;
-
-    ROOMS[roomId] = {
-      id: roomId,
-      floorId,
-      name: `Зал (${name.trim()})`,
-      subtitle: `${name.trim()} • ${dept}`,
-      width: 980,
-      height: 680,
-      isoCorner: 'bottom_right',
-      zones: [],
-      walls: [
-        { x1: 28, y1: 36, x2: 960, y2: 36, thickness: 7 },
-        { x1: 28, y1: 36, x2: 28, y2: 656, thickness: 7 }
-      ],
-      exits: [
-        { targetRoomId: 'floor1_corridor', label: '1 этаж • Коридор', hint: 'Перейти в коридор 1 этажа' },
-        { targetRoomId: 'press_hall', label: 'Подвал • Прессовый зал', hint: 'Вернуться в прессовый зал' }
-      ]
-    };
-
-    FLOORS.push({
-      id: floorId,
-      name: name.trim(),
-      department: dept.trim(),
-      unlocked: true,
-      defaultRoom: roomId
-    });
-
-    if (typeof saveEditorState === 'function') saveEditorState();
-    setRoom(roomId);
-  }
-
-  function addNewRoomInteractive() {
-    const name = prompt('Название нового помещения:', 'Новый кабинет');
-    if (!name || !name.trim()) return;
-    const roomId = `room_${Date.now().toString().slice(-5)}`;
-    const floorId = currentFloorId || 'floor_1';
-
-    ROOMS[roomId] = {
-      id: roomId,
-      floorId,
-      name: name.trim(),
-      subtitle: `${name.trim()} • Пользовательское помещение`,
-      width: 980,
-      height: 680,
-      isoCorner: 'bottom_right',
-      zones: [],
-      walls: [
-        { x1: 28, y1: 36, x2: 960, y2: 36, thickness: 7 },
-        { x1: 28, y1: 36, x2: 28, y2: 656, thickness: 7 }
-      ],
-      exits: [
-        { targetRoomId: currentRoomId, label: `Назад в ${ROOMS[currentRoomId]?.name || 'предыдущий зал'}`, hint: 'Вернуться в предыдущее помещение' },
-        { targetRoomId: 'floor1_corridor', label: '1 этаж • Коридор', hint: 'Перейти в коридор 1 этажа' }
-      ]
-    };
-
-    if (ROOMS[currentRoomId] && Array.isArray(ROOMS[currentRoomId].exits)) {
-      ROOMS[currentRoomId].exits.push({
-        targetRoomId: roomId,
-        label: name.trim(),
-        hint: 'Перейти в новое помещение'
-      });
-    }
-
-    if (typeof saveEditorState === 'function') saveEditorState();
-    setRoom(roomId);
-  }
-
-  function openEquipmentHubModal() {
-    const all = getAllPresets();
-    const cardsHtml = all
-      .map(
-        (p, idx) => `
-        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;background:#0f172a;border:1px solid #334155;border-radius:8px;padding:8px 10px;">
-          <div>
-            <div style="font-weight:700;font-size:12.5px;color:#f8fafc;">${p.title}</div>
-            <div style="font-size:11px;color:#94a3b8;">Ключи: ${p.keywords || p.key}</div>
-          </div>
-          <button type="button" data-insert-preset="${idx}" style="background:#0284c7;color:#fff;border:none;border-radius:6px;padding:6px 10px;font-size:11.5px;font-weight:700;cursor:pointer;">Вставить</button>
-        </div>`
-      )
-      .join('');
-
-    openModal(`
-      <div class="modal-header">
-        <div>
-          <div class="modal-title">Хаб оборудования и быстрых сборок</div>
-          <div class="modal-tag">Вставка по ключевым словам и сохранение своих пресетов в текущий зал</div>
-        </div>
-        <button id="mClose">✕</button>
-      </div>
-      <div class="modal-body" style="display:flex;flex-direction:column;gap:10px;">
-        <div style="display:flex;gap:6px;">
-          <input id="hubKwInput" type="text" placeholder="Ключевое слово: пресс, микроскоп, пила, кофе, кухня..." style="flex:1;background:#0f172a;color:#f8fafc;border:1px solid #38bdf8;border-radius:6px;padding:7px 9px;font-size:12px;" />
-          <button type="button" class="primary" id="hubKwRun">По ключу</button>
-        </div>
-        <div style="display:flex;gap:6px;flex-wrap:wrap;">
-          <input id="hubSaveTitle" type="text" placeholder="Имя своего пресета (напр. Узел шлифовки)" style="flex:1 1 180px;background:#0f172a;color:#f8fafc;border:1px solid #475569;border-radius:6px;padding:6px 8px;font-size:12px;" />
-          <input id="hubSaveTags" type="text" placeholder="Ключи через пробел" style="flex:1 1 140px;background:#0f172a;color:#f8fafc;border:1px solid #475569;border-radius:6px;padding:6px 8px;font-size:12px;" />
-          <button type="button" id="hubSaveSelected" style="background:#16a34a;color:#fff;border:none;border-radius:6px;padding:6px 10px;font-size:12px;font-weight:700;cursor:pointer;">+ Сохранить выбранный</button>
-        </div>
-        <div style="display:flex;flex-direction:column;gap:6px;max-height:240px;overflow-y:auto;">${cardsHtml}</div>
-      </div>
-    `);
-
-    modalContent.querySelector('#mClose').onclick = closeModal;
-    modalContent.querySelector('#hubKwRun').onclick = () => {
-      const val = modalContent.querySelector('#hubKwInput').value;
-      const inserted = insertPresetByKeyword(val, currentRoomId);
-      if (inserted) {
-        closeModal();
-      } else {
-        alert('По этому ключевому слову пресет не найден — попробуй: пресс, микроскоп, пила, кофе, кухня.');
-      }
-    };
-    modalContent.querySelector('#hubSaveSelected').onclick = () => {
-      if (!selectedEq) {
-        alert('Сначала выбери прибор/объект на сцене в режиме редактора.');
-        return;
-      }
-      const title = (modalContent.querySelector('#hubSaveTitle').value || selectedEq.name || 'Свой пресет').trim();
-      const keys = (modalContent.querySelector('#hubSaveTags').value || title.toLowerCase()).trim();
-      const customList = loadCustomPresets();
-      customList.push({
-        key: `custom_${Date.now()}`,
-        title,
-        keywords: keys,
-        item: {
-          id: selectedEq.id,
-          name: selectedEq.name,
-          w: selectedEq.w,
-          h: selectedEq.h,
-          rot: selectedEq.rot || 0,
-          color: selectedEq.color || '#38bdf8',
-          interactive: Boolean(selectedEq.interactive),
-          gost: selectedEq.gost,
-          method: selectedEq.method,
-          gameType: selectedEq.gameType,
-          gameTitle: selectedEq.gameTitle
-        }
-      });
-      saveCustomPresets(customList);
-      openEquipmentHubModal();
-    };
-    modalContent.querySelectorAll('[data-insert-preset]').forEach((btn) => {
-      btn.onclick = () => {
-        const p = all[Number(btn.dataset.insertPreset)];
-        if (p) {
-          insertPresetByKeyword(p.key, currentRoomId);
-          closeModal();
-        }
-      };
-    });
-  }
-
-  function syncBuilderToolbar() {
-    if (!editMode) {
-      const bar = document.getElementById('fullBuilderBar');
-      if (bar) bar.style.display = 'none';
-      return;
-    }
-
-    let bar = document.getElementById('fullBuilderBar');
-    if (!bar) {
-      bar = document.createElement('div');
-      bar.id = 'fullBuilderBar';
-      bar.style.cssText = 'position:fixed;top:46px;left:50%;transform:translateX(-50%);z-index:1250;background:rgba(15,23,42,0.95);border:1px solid rgba(56,189,248,0.65);border-radius:9px;padding:5px 8px;display:flex;gap:5px;flex-wrap:wrap;align-items:center;max-width:96vw;font-family:sans-serif;font-size:11px;color:#f8fafc;box-shadow:0 8px 20px rgba(0,0,0,0.4);';
-      document.body.appendChild(bar);
-
-      bar.innerHTML = `
-        <button type="button" id="fbAddFloor" style="background:#0369a1;color:#fff;border:none;border-radius:6px;padding:4px 8px;font-weight:700;cursor:pointer;">+ Этаж</button>
-        <button type="button" id="fbAddRoom" style="background:#0f766e;color:#fff;border:none;border-radius:6px;padding:4px 8px;font-weight:700;cursor:pointer;">+ Помещение</button>
-        <button type="button" id="fbOpenHub" style="background:#7e22ce;color:#fff;border:none;border-radius:6px;padding:4px 8px;font-weight:700;cursor:pointer;">🧰 Хаб оборудования</button>
-        <input id="fbQuickKw" type="text" placeholder="Ключ (пресс, кофе...)" style="width:130px;background:#0f172a;color:#f8fafc;border:1px solid #475569;border-radius:6px;padding:3px 7px;font-size:11px;" />
-        <button type="button" id="fbQuickInsert" style="background:#16a34a;color:#fff;border:none;border-radius:6px;padding:4px 8px;font-weight:700;cursor:pointer;">⚡ Вставить</button>
-      `;
-
-      bar.querySelector('#fbAddFloor').onclick = addNewFloorInteractive;
-      bar.querySelector('#fbAddRoom').onclick = addNewRoomInteractive;
-      bar.querySelector('#fbOpenHub').onclick = openEquipmentHubModal;
-      bar.querySelector('#fbQuickInsert').onclick = () => {
-        const kw = bar.querySelector('#fbQuickKw').value;
-        const res = insertPresetByKeyword(kw, currentRoomId);
-        if (!res) openEquipmentHubModal();
-      };
-      bar.querySelector('#fbQuickKw').addEventListener('keydown', (e) => {
-        if (e.key === 'Enter') {
-          e.preventDefault();
-          const res = insertPresetByKeyword(e.target.value, currentRoomId);
-          if (!res) openEquipmentHubModal();
-        }
-      });
-    }
-
-    bar.style.display = 'flex';
-  }
-
-  function builderTick() {
-    syncBuilderToolbar();
-    requestAnimationFrame(builderTick);
-  }
-  requestAnimationFrame(builderTick);
-})();
-// === FULL BUILDING & EQUIPMENT HUB EDITOR END ===
-
-// === CUSTOM STAFF CHARACTER CREATOR START ===
-(function attachCustomStaffCharacterCreator() {
+// === CLEAN EDITOR, FLOOR 1 2D MAP & ROUTE WAYPOINTS START ===
+(function initCleanEditorAndFloor1Map() {
   const PROFILE_KEY = 'labtwin_custom_player_profile_v1';
+  const PRESET_KEY = 'labtwin_custom_eq_presets_v1';
   const CUSTOM_NPC_ID = 'emp_player_custom';
 
   const ARCHETYPES = [
-    {
-      id: 'geotech_pro',
-      label: 'Геотехник (синий)',
-      role: 'Инженер-испытатель лаборатории геотехники',
-      status: 'Проводит механические испытания образцов',
-      shirt: '#0284c7',
-      pants: '#1e293b',
-      hair: '#1e293b',
-      skin: '#f1c29b',
-      isLabCoat: false
-    },
-    {
-      id: 'lab_coat',
-      label: 'Лаборант (халат)',
-      role: 'Специалист анализа и микроскопии',
-      status: 'Работает с образцами и приборами',
-      shirt: '#f8fafc',
-      pants: '#e2e8f0',
-      hair: '#78350f',
-      skin: '#f5cba7',
-      isLabCoat: true
-    },
-    {
-      id: 'field_prep',
-      label: 'Пробоподготовка',
-      role: 'Специалист пробоподготовки и керна',
-      status: 'Подготавливает керн и образцы',
-      shirt: '#16a34a',
-      pants: '#0f172a',
-      hair: '#292524',
-      skin: '#e6b891',
-      isLabCoat: false
-    },
-    {
-      id: 'sport_mode',
-      label: 'Спортивный стиль',
-      role: 'Участник тренировок и матчей',
-      status: 'Готов к тренировке в зале',
-      shirt: '#ea580c',
-      pants: '#1e3a8a',
-      hair: '#0f172a',
-      skin: '#f1c29b',
-      isLabCoat: false
-    }
+    { id: 'geotech_pro', label: 'Геотехник', role: 'Инженер-испытатель', status: 'Проводит испытания', shirt: '#0284c7', pants: '#1e293b', hair: '#1e293b', skin: '#f1c29b', isLabCoat: false },
+    { id: 'lab_coat', label: 'В белом халате', role: 'Специалист анализа', status: 'Работает у микроскопа', shirt: '#f8fafc', pants: '#e2e8f0', hair: '#78350f', skin: '#f5cba7', isLabCoat: true },
+    { id: 'prep_pro', label: 'Пробоподготовка', role: 'Специалист по керну', status: 'Готовит образцы', shirt: '#16a34a', pants: '#0f172a', hair: '#292524', skin: '#e6b891', isLabCoat: false },
+    { id: 'sport_pro', label: 'Спортзал', role: 'Участник тренировок', status: 'На тренировке', shirt: '#ea580c', pants: '#1e3a8a', hair: '#0f172a', skin: '#f1c29b', isLabCoat: false }
   ];
 
-  function loadCustomProfile() {
+  const BUILTIN_PRESETS = [
+    { key: 'press', title: 'Пресс (РФ)', keywords: 'пресс сжатие рф', item: { id: 'press_russia', name: 'Пресс (РФ)', w: 96, h: 68, rot: 0, color: '#2563eb', interactive: true, gost: 'ГОСТ 21153.2-84', method: 'Одноосное сжатие.', gameType: 'uniaxial_compression', gameTitle: 'Одноосное сжатие' } },
+    { key: 'microscope', title: 'Радиомикроскоп', keywords: 'микроскоп шлиф текстура', item: { id: 'radio_microscope', name: 'Радиомикроскоп (2.0 м)', w: 150, h: 150, rot: 0, color: '#38bdf8', interactive: true, gost: 'Микротекстуры', method: 'Анализ микротекстур.', gameType: 'texture_match', gameTitle: 'Микротекстуры' } },
+    { key: 'saw', title: 'Камнерезный станок', keywords: 'пила распил керн', item: { id: 'saw_1', name: 'Камнерезный станок', w: 68, h: 52, rot: 0, color: '#16a34a', interactive: true, gost: 'Распил керна', method: 'Резка керна.', gameType: 'core_cutting', gameTitle: 'Распил керна' } },
+    { key: 'coffee', title: 'Кофемашина', keywords: 'кофе кофемашина лобби', item: { id: 'suite_coffee_machine', name: 'Кофемашина', w: 48, h: 36, rot: 0, color: '#0284c7', interactive: false } },
+    { key: 'kitchen', title: 'Кухонька', keywords: 'кухня кухонька стол', item: { id: 'suite_kitchen_counter', name: 'Кухонька', w: 110, h: 52, rot: 0, color: '#f59e0b', interactive: false } }
+  ];
+
+  function loadProfile() {
     try {
       const raw = localStorage.getItem(PROFILE_KEY);
-      if (raw) {
-        const parsed = JSON.parse(raw);
-        if (parsed && typeof parsed === 'object') return parsed;
-      }
+      if (raw) return JSON.parse(raw);
     } catch (_) {}
-    return {
-      name: 'Мой сотрудник',
-      role: ARCHETYPES[0].role,
-      status: ARCHETYPES[0].status,
-      shirt: ARCHETYPES[0].shirt,
-      pants: ARCHETYPES[0].pants,
-      hair: ARCHETYPES[0].hair,
-      skin: ARCHETYPES[0].skin,
-      isLabCoat: ARCHETYPES[0].isLabCoat,
-      roomId: currentRoomId || 'press_hall'
-    };
+    return { name: 'Мой сотрудник', role: ARCHETYPES[0].role, status: ARCHETYPES[0].status, shirt: ARCHETYPES[0].shirt, pants: ARCHETYPES[0].pants, hair: ARCHETYPES[0].hair, skin: ARCHETYPES[0].skin, isLabCoat: false, roomId: 'floor1_corridor' };
   }
 
-  function saveCustomProfile(prof) {
-    try {
-      localStorage.setItem(PROFILE_KEY, JSON.stringify(prof));
-    } catch (_) {}
+  function saveProfile(p) {
+    try { localStorage.setItem(PROFILE_KEY, JSON.stringify(p)); } catch (_) {}
   }
 
-  function applyProfileToNpcState(prof) {
-    if (typeof npcState === 'undefined' || !Array.isArray(npcState)) return;
-    const targetRoom = (prof.roomId && ROOMS[prof.roomId]) ? prof.roomId : (currentRoomId || 'press_hall');
+  function applyProfile(p) {
+    if (!Array.isArray(npcState)) return;
+    const roomId = (p.roomId && ROOMS[p.roomId]) ? p.roomId : 'floor1_corridor';
     let npc = npcState.find((n) => n.id === CUSTOM_NPC_ID);
     if (!npc) {
       npc = {
         id: CUSTOM_NPC_ID,
-        name: prof.name || 'Мой сотрудник',
-        role: prof.role || 'Сотрудник',
-        status: prof.status || 'На смене',
-        color: prof.shirt || '#0284c7',
-        isLabCoat: Boolean(prof.isLabCoat),
-        avatar: {
-          hair: prof.hair || '#1e293b',
-          shirt: prof.shirt || '#0284c7',
-          skin: prof.skin || '#f1c29b',
-          pants: prof.pants || '#0f172a',
-          skinId: 'custom_player'
-        },
-        roomId: targetRoom,
+        name: p.name || 'Мой сотрудник',
+        role: p.role || 'Сотрудник',
+        status: p.status || 'На смене',
+        color: p.shirt || '#0284c7',
+        isLabCoat: Boolean(p.isLabCoat),
+        avatar: { hair: p.hair || '#1e293b', shirt: p.shirt || '#0284c7', skin: p.skin || '#f1c29b', pants: p.pants || '#0f172a', skinId: 'custom_player' },
+        roomId,
         x: 340,
-        y: 360,
-        waypoints: [{ roomId: targetRoom, x: 340, y: 360 }],
+        y: 330,
+        waypoints: [{ roomId, x: 340, y: 330 }],
         wpIndex: 0,
-        waitTimer: 40
+        waitTimer: 50
       };
       npcState.push(npc);
     } else {
-      npc.name = prof.name || npc.name;
-      npc.role = prof.role || npc.role;
-      npc.status = prof.status || npc.status;
-      npc.color = prof.shirt || npc.color;
-      npc.isLabCoat = Boolean(prof.isLabCoat);
-      npc.roomId = targetRoom;
-      npc.avatar = {
-        ...(npc.avatar || {}),
-        hair: prof.hair || '#1e293b',
-        shirt: prof.shirt || '#0284c7',
-        skin: prof.skin || '#f1c29b',
-        pants: prof.pants || '#0f172a',
-        skinId: 'custom_player'
-      };
-      if (!Array.isArray(npc.waypoints) || !npc.waypoints.length) {
-        npc.waypoints = [{ roomId: targetRoom, x: npc.x || 340, y: npc.y || 360 }];
-      } else {
-        npc.waypoints[0] = { roomId: targetRoom, x: npc.x || 340, y: npc.y || 360 };
-      }
+      npc.name = p.name || npc.name;
+      npc.role = p.role || npc.role;
+      npc.status = p.status || npc.status;
+      npc.color = p.shirt || npc.color;
+      npc.isLabCoat = Boolean(p.isLabCoat);
+      npc.roomId = roomId;
+      npc.avatar = { hair: p.hair || '#1e293b', shirt: p.shirt || '#0284c7', skin: p.skin || '#f1c29b', pants: p.pants || '#0f172a', skinId: 'custom_player' };
     }
     if (typeof selectedStaff !== 'undefined') selectedStaff = npc;
     if (typeof saveEditorState === 'function') saveEditorState();
   }
 
-  function buildAvatarPreviewSvg(prof) {
-    const shirt = prof.shirt || '#0284c7';
-    const pants = prof.pants || '#0f172a';
-    const hair = prof.hair || '#1e293b';
-    const skin = prof.skin || '#f1c29b';
-    return `
-      <svg width="78" height="92" viewBox="0 0 78 92" xmlns="http://www.w3.org/2000/svg" style="background:#0f172a;border:1px solid #334155;border-radius:10px;padding:4px;">
-        <ellipse cx="39" cy="84" rx="18" ry="5" fill="rgba(0,0,0,0.45)" />
-        <line x1="33" y1="60" x2="31" y2="82" stroke="${pants}" stroke-width="6" stroke-linecap="round" />
-        <line x1="45" y1="60" x2="47" y2="82" stroke="${pants}" stroke-width="6" stroke-linecap="round" />
-        <rect x="25" y="36" width="28" height="26" rx="8" fill="${shirt}" stroke="#ffffff" stroke-width="1.6" />
-        <line x1="25" y1="43" x2="15" y2="56" stroke="${shirt}" stroke-width="5.5" stroke-linecap="round" />
-        <line x1="53" y1="43" x2="63" y2="56" stroke="${shirt}" stroke-width="5.5" stroke-linecap="round" />
-        <circle cx="15" cy="57" r="3.6" fill="${skin}" />
-        <circle cx="63" cy="57" r="3.6" fill="${skin}" />
-        <circle cx="39" cy="24" r="10.5" fill="${skin}" />
-        <path d="M28 23 A11 11 0 0 1 50 23 Z" fill="${hair}" />
-        <circle cx="35.5" cy="24" r="1.4" fill="#0f172a" />
-        <circle cx="42.5" cy="24" r="1.4" fill="#0f172a" />
-      </svg>
-    `;
-  }
+  function openProfileCreator() {
+    const draft = { ...loadProfile() };
+    const roomOpts = Object.values(ROOMS || {}).map((r) => `<option value="${r.id}" ${draft.roomId === r.id ? 'selected' : ''}>${r.name}</option>`).join('');
 
-  function openMyCharacterCreatorModal() {
-    const draft = { ...loadCustomProfile() };
-    const roomOptions = Object.values(ROOMS || {})
-      .map((r) => `<option value="${r.id}" ${draft.roomId === r.id ? 'selected' : ''}>${r.name}</option>`)
-      .join('');
-
-    const renderCreator = () => {
-      const archBtns = ARCHETYPES.map(
-        (a) => `<button type="button" data-arch="${a.id}" style="padding:5px 8px;border-radius:6px;border:1px solid #475569;background:#1e293b;color:#f8fafc;font-size:11px;cursor:pointer;">${a.label}</button>`
-      ).join('');
-
+    const render = () => {
+      const archHtml = ARCHETYPES.map((a) => `<button type="button" data-arch="${a.id}" style="padding:5px 8px;border-radius:6px;border:1px solid #475569;background:#1e293b;color:#fff;font-size:11px;cursor:pointer;">${a.label}</button>`).join('');
       openModal(`
         <div class="modal-header">
           <div>
-            <div class="modal-title">Конструктор профиля сотрудника</div>
-            <div class="modal-tag">Собери своего персонажа и задай его роль в здании</div>
+            <div class="modal-title">Сборка профиля сотрудника</div>
+            <div class="modal-tag">Настрой внешность, роль и помещение</div>
           </div>
           <button id="mClose">✕</button>
         </div>
         <div class="modal-body" style="display:flex;flex-direction:column;gap:10px;">
-          <div style="display:flex;gap:12px;align-items:center;">
-            <div id="charPreviewBox">${buildAvatarPreviewSvg(draft)}</div>
-            <div style="flex:1;display:flex;flex-direction:column;gap:7px;">
-              <label style="display:flex;flex-direction:column;gap:3px;font-size:12px;">
-                <span>Имя сотрудника</span>
-                <input id="cpName" type="text" value="${draft.name || ''}" style="background:#0f172a;color:#f8fafc;border:1px solid #475569;border-radius:6px;padding:6px 8px;" />
-              </label>
-              <label style="display:flex;flex-direction:column;gap:3px;font-size:12px;">
-                <span>Должность / специализация</span>
-                <input id="cpRole" type="text" value="${draft.role || ''}" style="background:#0f172a;color:#f8fafc;border:1px solid #475569;border-radius:6px;padding:6px 8px;" />
-              </label>
-            </div>
-          </div>
-
-          <div style="display:flex;gap:5px;flex-wrap:wrap;">${archBtns}</div>
-
+          <div style="display:flex;gap:6px;flex-wrap:wrap;">${archHtml}</div>
           <label style="display:flex;flex-direction:column;gap:3px;font-size:12px;">
-            <span>Текущая задача / статус</span>
-            <input id="cpStatus" type="text" value="${draft.status || ''}" style="background:#0f172a;color:#f8fafc;border:1px solid #475569;border-radius:6px;padding:6px 8px;" />
+            <span>Имя</span>
+            <input id="prName" type="text" value="${draft.name || ''}" style="background:#0f172a;color:#fff;border:1px solid #475569;border-radius:6px;padding:6px 8px;" />
           </label>
-
-          <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px;font-size:11.5px;">
-            <label style="display:flex;flex-direction:column;gap:3px;">
-              <span>Форма / халат</span>
-              <input id="cpShirt" type="color" value="${draft.shirt || '#0284c7'}" style="width:100%;height:28px;background:none;border:none;cursor:pointer;" />
-            </label>
-            <label style="display:flex;flex-direction:column;gap:3px;">
-              <span>Брюки</span>
-              <input id="cpPants" type="color" value="${draft.pants || '#0f172a'}" style="width:100%;height:28px;background:none;border:none;cursor:pointer;" />
-            </label>
-            <label style="display:flex;flex-direction:column;gap:3px;">
-              <span>Волосы</span>
-              <input id="cpHair" type="color" value="${draft.hair || '#1e293b'}" style="width:100%;height:28px;background:none;border:none;cursor:pointer;" />
-            </label>
-            <label style="display:flex;flex-direction:column;gap:3px;">
-              <span>Кожа</span>
-              <input id="cpSkin" type="color" value="${draft.skin || '#f1c29b'}" style="width:100%;height:28px;background:none;border:none;cursor:pointer;" />
-            </label>
-          </div>
-
           <label style="display:flex;flex-direction:column;gap:3px;font-size:12px;">
-            <span>Где разместить сотрудника</span>
-            <select id="cpRoom" style="background:#0f172a;color:#f8fafc;border:1px solid #475569;border-radius:6px;padding:6px 8px;">${roomOptions}</select>
+            <span>Должность</span>
+            <input id="prRole" type="text" value="${draft.role || ''}" style="background:#0f172a;color:#fff;border:1px solid #475569;border-radius:6px;padding:6px 8px;" />
+          </label>
+          <label style="display:flex;flex-direction:column;gap:3px;font-size:12px;">
+            <span>Статус / задача</span>
+            <input id="prStatus" type="text" value="${draft.status || ''}" style="background:#0f172a;color:#fff;border:1px solid #475569;border-radius:6px;padding:6px 8px;" />
+          </label>
+          <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px;font-size:11px;">
+            <label>Форма<input id="prShirt" type="color" value="${draft.shirt || '#0284c7'}" style="width:100%;height:26px;background:none;border:none;cursor:pointer;" /></label>
+            <label>Брюки<input id="prPants" type="color" value="${draft.pants || '#0f172a'}" style="width:100%;height:26px;background:none;border:none;cursor:pointer;" /></label>
+            <label>Волосы<input id="prHair" type="color" value="${draft.hair || '#1e293b'}" style="width:100%;height:26px;background:none;border:none;cursor:pointer;" /></label>
+            <label>Кожа<input id="prSkin" type="color" value="${draft.skin || '#f1c29b'}" style="width:100%;height:26px;background:none;border:none;cursor:pointer;" /></label>
+          </div>
+          <label style="display:flex;flex-direction:column;gap:3px;font-size:12px;">
+            <span>Помещение</span>
+            <select id="prRoom" style="background:#0f172a;color:#fff;border:1px solid #475569;border-radius:6px;padding:6px 8px;">${roomOpts}</select>
           </label>
         </div>
         <div class="modal-actions">
           <button id="mCancel">Отмена</button>
-          <button class="primary" id="mSaveChar">Сохранить профиль</button>
+          <button class="primary" id="mSavePr">Сохранить</button>
         </div>
       `);
 
-      const syncDraftFromInputs = () => {
-        draft.name = (modalContent.querySelector('#cpName').value || 'Мой сотрудник').trim();
-        draft.role = (modalContent.querySelector('#cpRole').value || 'Сотрудник').trim();
-        draft.status = (modalContent.querySelector('#cpStatus').value || 'На смене').trim();
-        draft.shirt = modalContent.querySelector('#cpShirt').value;
-        draft.pants = modalContent.querySelector('#cpPants').value;
-        draft.hair = modalContent.querySelector('#cpHair').value;
-        draft.skin = modalContent.querySelector('#cpSkin').value;
-        draft.roomId = modalContent.querySelector('#cpRoom').value;
-        const prev = modalContent.querySelector('#charPreviewBox');
-        if (prev) prev.innerHTML = buildAvatarPreviewSvg(draft);
-      };
-
       modalContent.querySelector('#mClose').onclick = closeModal;
       modalContent.querySelector('#mCancel').onclick = closeModal;
-
-      ['#cpName', '#cpRole', '#cpStatus', '#cpShirt', '#cpPants', '#cpHair', '#cpSkin', '#cpRoom'].forEach((sel) => {
-        const el = modalContent.querySelector(sel);
-        if (el) el.addEventListener('input', syncDraftFromInputs);
-        if (el && sel === '#cpRoom') el.addEventListener('change', syncDraftFromInputs);
-      });
-
-      modalContent.querySelectorAll('[data-arch]').forEach((btn) => {
-        btn.onclick = () => {
-          const found = ARCHETYPES.find((a) => a.id === btn.dataset.arch);
+      modalContent.querySelectorAll('[data-arch]').forEach((b) => {
+        b.onclick = () => {
+          const found = ARCHETYPES.find((a) => a.id === b.dataset.arch);
           if (!found) return;
-          draft.role = found.role;
-          draft.status = found.status;
-          draft.shirt = found.shirt;
-          draft.pants = found.pants;
-          draft.hair = found.hair;
-          draft.skin = found.skin;
-          draft.isLabCoat = found.isLabCoat;
-          renderCreator();
+          Object.assign(draft, found);
+          render();
         };
       });
-
-      modalContent.querySelector('#mSaveChar').onclick = () => {
-        syncDraftFromInputs();
-        saveCustomProfile(draft);
-        applyProfileToNpcState(draft);
-        if (draft.roomId && ROOMS[draft.roomId] && currentRoomId !== draft.roomId) {
-          setRoom(draft.roomId);
-        } else {
-          closeModal();
-        }
+      modalContent.querySelector('#mSavePr').onclick = () => {
+        draft.name = (modalContent.querySelector('#prName').value || 'Мой сотрудник').trim();
+        draft.role = (modalContent.querySelector('#prRole').value || 'Сотрудник').trim();
+        draft.status = (modalContent.querySelector('#prStatus').value || 'На смене').trim();
+        draft.shirt = modalContent.querySelector('#prShirt').value;
+        draft.pants = modalContent.querySelector('#prPants').value;
+        draft.hair = modalContent.querySelector('#prHair').value;
+        draft.skin = modalContent.querySelector('#prSkin').value;
+        draft.roomId = modalContent.querySelector('#prRoom').value;
+        saveProfile(draft);
+        applyProfile(draft);
+        if (draft.roomId && ROOMS[draft.roomId] && currentRoomId !== draft.roomId) setRoom(draft.roomId);
+        else closeModal();
       };
     };
-
-    renderCreator();
+    render();
   }
 
-  function ensureTopPlayerProfileButton() {
-    let btn = document.getElementById('btnCustomStaffProfile');
-    if (!btn) {
-      btn = document.createElement('button');
-      btn.id = 'btnCustomStaffProfile';
-      btn.type = 'button';
-      btn.textContent = '👤 Мой профиль';
-      btn.style.cssText = 'position:fixed;top:10px;left:calc(50% + 78px);z-index:1200;background:#0f766e;color:#fff;border:1px solid #2dd4bf;border-radius:6px;padding:3px 8px;font-family:sans-serif;font-size:10.5px;font-weight:700;cursor:pointer;line-height:1.25;box-shadow:0 4px 14px rgba(0,0,0,0.3);';
-      btn.onclick = openMyCharacterCreatorModal;
-      document.body.appendChild(btn);
+  function getPresets() {
+    try {
+      const extra = JSON.parse(localStorage.getItem(PRESET_KEY) || '[]');
+      return [...BUILTIN_PRESETS, ...(Array.isArray(extra) ? extra : [])];
+    } catch (_) {
+      return [...BUILTIN_PRESETS];
     }
   }
 
-  const initialProfile = loadCustomProfile();
-  applyProfileToNpcState(initialProfile);
-
-  function charLoop() {
-    ensureTopPlayerProfileButton();
-    requestAnimationFrame(charLoop);
+  function insertByKey(rawKw) {
+    const q = (rawKw || '').trim().toLowerCase();
+    const list = getPresets();
+    const hit = q
+      ? list.find((p) => (p.title || '').toLowerCase().includes(q) || (p.keywords || '').toLowerCase().includes(q) || (p.key || '').toLowerCase().includes(q))
+      : list[0];
+    if (!hit || !hit.item) return false;
+    const eq = {
+      ...hit.item,
+      id: `${hit.item.id}_${Date.now().toString().slice(-4)}`,
+      roomId: currentRoomId,
+      x: 240 + ((EQUIPMENT.length * 24) % 280),
+      y: 250 + ((EQUIPMENT.length * 18) % 180)
+    };
+    EQUIPMENT.push(eq);
+    selectedEq = eq;
+    if (typeof syncRendererEditorState === 'function') syncRendererEditorState();
+    if (typeof updateEdInfo === 'function') updateEdInfo();
+    if (typeof saveEditorState === 'function') saveEditorState();
+    return true;
   }
-  requestAnimationFrame(charLoop);
+
+  function openHubModal() {
+    const list = getPresets();
+    openModal(`
+      <div class="modal-header">
+        <div>
+          <div class="modal-title">Хаб оборудования</div>
+          <div class="modal-tag">Вставка по ключевому слову или из списка в текущий зал</div>
+        </div>
+        <button id="mClose">✕</button>
+      </div>
+      <div class="modal-body" style="display:flex;flex-direction:column;gap:8px;">
+        <div style="display:flex;gap:6px;">
+          <input id="hbKw" type="text" placeholder="Ключ: пресс, микроскоп, пила, кофе, кухня" style="flex:1;background:#0f172a;color:#fff;border:1px solid #38bdf8;border-radius:6px;padding:6px 8px;font-size:12px;" />
+          <button type="button" class="primary" id="hbGo">Вставить</button>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:6px;max-height:220px;overflow-y:auto;">
+          ${list.map((p, i) => `<div style="display:flex;justify-content:space-between;align-items:center;background:#0f172a;border:1px solid #334155;border-radius:7px;padding:7px 9px;"><div><div style="font-size:12px;font-weight:700;">${p.title}</div><div style="font-size:10.5px;color:#94a3b8;">${p.keywords || p.key}</div></div><button type="button" data-pick="${i}" style="background:#0284c7;color:#fff;border:none;border-radius:6px;padding:5px 9px;font-size:11px;font-weight:700;cursor:pointer;">Добавить</button></div>`).join('')}
+        </div>
+      </div>
+    `);
+    modalContent.querySelector('#mClose').onclick = closeModal;
+    modalContent.querySelector('#hbGo').onclick = () => {
+      if (insertByKey(modalContent.querySelector('#hbKw').value)) closeModal();
+    };
+    modalContent.querySelectorAll('[data-pick]').forEach((b) => {
+      b.onclick = () => {
+        const p = list[Number(b.dataset.pick)];
+        if (p && insertByKey(p.key)) closeModal();
+      };
+    });
+  }
+
+  function addFloorClean() {
+    const title = prompt('Название нового этажа:', `Этаж ${FLOORS.length + 1}`);
+    if (!title || !title.trim()) return;
+    const fId = `floor_${Date.now().toString().slice(-5)}`;
+    const rId = `room_${Date.now().toString().slice(-5)}`;
+    ROOMS[rId] = {
+      id: rId,
+      floorId: fId,
+      name: `${title.trim()} • Зал`,
+      subtitle: `${title.trim()} • Новое помещение`,
+      width: 980,
+      height: 680,
+      isoCorner: 'bottom_right',
+      zones: [],
+      walls: [],
+      exits: [{ targetRoomId: 'floor1_corridor', label: '1 этаж • Коридор', hint: 'В коридор 1 этажа' }]
+    };
+    FLOORS.push({ id: fId, name: title.trim(), department: 'Пользовательский этаж', unlocked: true, defaultRoom: rId });
+    if (typeof saveEditorState === 'function') saveEditorState();
+    setRoom(rId);
+  }
+
+  function addRoomClean() {
+    const title = prompt('Название нового кабинета/помещения:', `Кабинет ${Object.keys(ROOMS).length + 1}`);
+    if (!title || !title.trim()) return;
+    const fId = currentFloorId || 'floor_1';
+    const rId = `room_${Date.now().toString().slice(-5)}`;
+    const idx = Object.keys(ROOMS).length;
+    ROOMS[rId] = {
+      id: rId,
+      floorId: fId,
+      name: title.trim(),
+      subtitle: `${fId === 'floor_1' ? '1 этаж' : 'Помещение'} • ${title.trim()}`,
+      width: 980,
+      height: 680,
+      isoCorner: 'bottom_right',
+      _mapX: 140 + ((idx * 210) % 620),
+      _mapY: 455 + Math.floor((idx * 210) / 620) * 115,
+      _mapW: 190,
+      _mapH: 95,
+      zones: [],
+      walls: [],
+      exits: [
+        { targetRoomId: 'floor1_corridor', label: '1 этаж • Коридор', hint: 'Вернуться в коридор 1 этажа' },
+        { targetRoomId: currentRoomId, label: 'Назад', hint: 'Вернуться назад' }
+      ]
+    };
+    if (ROOMS[currentRoomId] && Array.isArray(ROOMS[currentRoomId].exits)) {
+      ROOMS[currentRoomId].exits.push({ targetRoomId: rId, label: title.trim(), hint: 'Открыть помещение' });
+    }
+    if (typeof saveEditorState === 'function') saveEditorState();
+    // Оставляем пользователя на карте коридора 1 этажа, чтобы было видно куда добавился кабинет, и открываем его по клику
+    if (currentRoomId === 'floor1_corridor') {
+      alert(`Помещение «${title.trim()}» добавлено на 1 этаж и отображено на карте коридора. Нажмите по его карточке, чтобы войти.`);
+    } else {
+      setRoom(rId);
+    }
+  }
+
+  // Настраиваем карточки помещений на 2D-макете коридора 1 этажа
+  if (ROOMS.floor1_suite) {
+    ROOMS.floor1_suite._mapX = 135;
+    ROOMS.floor1_suite._mapY = 455;
+    ROOMS.floor1_suite._mapW = 310;
+    ROOMS.floor1_suite._mapH = 120;
+  }
+  if (ROOMS.xray_lab) {
+    ROOMS.xray_lab._mapX = 485;
+    ROOMS.xray_lab._mapY = 455;
+    ROOMS.xray_lab._mapW = 290;
+    ROOMS.xray_lab._mapH = 120;
+  }
+
+  // Статичный 2D-вид коридора 1 этажа без изометрии и движения
+  function enforceStaticFloor12D() {
+    if (currentRoomId === 'floor1_corridor') {
+      if (typeof viewMode !== 'undefined') viewMode = '2d';
+      if (typeof renderer !== 'undefined' && renderer) renderer.viewMode = '2d';
+    }
+  }
+
+  // Отрисовка статичного 2D-макета коридора 1 этажа и маячков маршрута
+  function drawClean2DOverlay() {
+    if (!ctx) return;
+
+    // 1. Маячки прокладки маршрута (работают в 2D и 3D при редактировании маршрута)
+    if (editMode && editTool === 'waypoint' && selectedStaff && Array.isArray(selectedStaff.waypoints)) {
+      const pts = selectedStaff.waypoints.filter((w) => w.roomId === currentRoomId);
+      if (pts.length > 0) {
+        ctx.save();
+        ctx.strokeStyle = '#38bdf8';
+        ctx.lineWidth = 2.5;
+        ctx.setLineDash([6, 4]);
+        ctx.beginPath();
+        pts.forEach((wp, idx) => {
+          const sp = (viewMode === 'iso' && renderer && typeof renderer.worldToScreen === 'function')
+            ? renderer.worldToScreen(wp.x, wp.y, ROOMS[currentRoomId], 4)
+            : { x: wp.x, y: wp.y };
+          if (idx === 0) ctx.moveTo(sp.x, sp.y);
+          else ctx.lineTo(sp.x, sp.y);
+        });
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        pts.forEach((wp, idx) => {
+          const sp = (viewMode === 'iso' && renderer && typeof renderer.worldToScreen === 'function')
+            ? renderer.worldToScreen(wp.x, wp.y, ROOMS[currentRoomId], 4)
+            : { x: wp.x, y: wp.y };
+          ctx.fillStyle = '#0284c7';
+          ctx.beginPath();
+          ctx.arc(sp.x, sp.y, 11, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.strokeStyle = '#ffffff';
+          ctx.lineWidth = 2;
+          ctx.stroke();
+
+          ctx.fillStyle = '#ffffff';
+          ctx.font = 'bold 11px sans-serif';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(String(idx + 1), sp.x, sp.y + 0.5);
+        });
+        ctx.restore();
+      }
+    }
+
+    // 2. Статичный 2D-макет коридора 1 этажа сверху
+    if (currentRoomId === 'floor1_corridor') {
+      ctx.save();
+      ctx.fillStyle = '#0f172a';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      // Коридор сверху по центру
+      const corX = 135, corY = 155, corW = 640, corH = 140;
+      ctx.fillStyle = '#1e293b';
+      ctx.fillRect(corX, corY, corW, corH);
+      ctx.strokeStyle = '#94a3b8';
+      ctx.lineWidth = 4;
+      ctx.strokeRect(corX, corY, corW, corH);
+
+      ctx.fillStyle = '#e2e8f0';
+      ctx.font = 'bold 14px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('КОРИДОР 1 ЭТАЖА (2D-ПЛАН СВЕРХУ • ДВЕРИ ПО ОБЕИМ СТЕНАМ)', corX + corW * 0.5, corY + 26);
+
+      // Двери на верхней и нижней стенах коридора
+      [250, 530].forEach((dx) => {
+        ctx.fillStyle = '#38bdf8';
+        ctx.fillRect(dx, corY - 5, 56, 10);
+      });
+      [250, 530].forEach((dx) => {
+        ctx.fillStyle = '#f59e0b';
+        ctx.fillRect(dx, corY + corH - 5, 56, 10);
+      });
+
+      // Карточки помещений 1 этажа ниже коридора (клик по карточке открывает помещение)
+      const floor1Rooms = Object.entries(ROOMS || {}).filter(([k, r]) => k !== 'floor1_corridor' && r.floorId === 'floor_1');
+      floor1Rooms.forEach(([k, r], idx) => {
+        const bx = typeof r._mapX === 'number' ? r._mapX : (135 + (idx % 3) * 220);
+        const by = typeof r._mapY === 'number' ? r._mapY : (455 + Math.floor(idx / 3) * 110);
+        const bw = typeof r._mapW === 'number' ? r._mapW : 195;
+        const bh = typeof r._mapH === 'number' ? r._mapH : 92;
+
+        // Линия связи от двери коридора к помещению
+        ctx.strokeStyle = 'rgba(148, 163, 184, 0.45)';
+        ctx.setLineDash([5, 5]);
+        ctx.beginPath();
+        ctx.moveTo(bx + bw * 0.5, corY + corH);
+        ctx.lineTo(bx + bw * 0.5, by);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        ctx.fillStyle = k === 'xray_lab' ? '#0369a1' : (k === 'floor1_suite' ? '#b45309' : '#334155');
+        ctx.fillRect(bx, by, bw, bh);
+        ctx.strokeStyle = '#f8fafc';
+        ctx.lineWidth = 2;
+        ctx.strokeRect(bx, by, bw, bh);
+
+        ctx.fillStyle = '#ffffff';
+        ctx.font = 'bold 12px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(r.name, bx + bw * 0.5, by + 28, bw - 16);
+
+        ctx.fillStyle = '#e2e8f0';
+        ctx.font = '11px sans-serif';
+        ctx.fillText('Нажмите, чтобы открыть', bx + bw * 0.5, by + bh - 18, bw - 16);
+      });
+
+      ctx.restore();
+    }
+  }
+
+  // Клик по карточке помещения на 2D-макете коридора 1 этажа
+  canvas.addEventListener('click', (e) => {
+    if (editMode || currentRoomId !== 'floor1_corridor') return;
+    const { x, y } = getCanvasPos(e);
+    const floor1Rooms = Object.entries(ROOMS || {}).filter(([k, r]) => k !== 'floor1_corridor' && r.floorId === 'floor_1');
+    for (let idx = 0; idx < floor1Rooms.length; idx++) {
+      const [k, r] = floor1Rooms[idx];
+      const bx = typeof r._mapX === 'number' ? r._mapX : (135 + (idx % 3) * 220);
+      const by = typeof r._mapY === 'number' ? r._mapY : (455 + Math.floor(idx / 3) * 110);
+      const bw = typeof r._mapW === 'number' ? r._mapW : 195;
+      const bh = typeof r._mapH === 'number' ? r._mapH : 92;
+      if (x >= bx && x <= bx + bw && y >= by && y <= by + bh) {
+        setRoom(k);
+        return;
+      }
+    }
+  });
+
+  // Аккуратно размещаем кнопку "Мой профиль" рядом с редактором и встроенные действия в редакторе без наложений
+  function syncSingleRowEditorAndProfile() {
+    enforceStaticFloor12D();
+
+    let profBtn = document.getElementById('btnMyProfileClean');
+    if (!profBtn) {
+      profBtn = document.createElement('button');
+      profBtn.id = 'btnMyProfileClean';
+      profBtn.type = 'button';
+      profBtn.textContent = '👤 Мой профиль';
+      profBtn.style.cssText = 'position:fixed;top:10px;right:14px;z-index:1300;background:#0f766e;color:#fff;border:1px solid #2dd4bf;border-radius:6px;padding:4px 9px;font-family:sans-serif;font-size:11px;font-weight:700;cursor:pointer;';
+      profBtn.onclick = openProfileCreator;
+      document.body.appendChild(profBtn);
+    }
+
+    const edBar = document.querySelector('.editor-bar');
+    if (edBar && !edBar.dataset.cleanExtras) {
+      edBar.dataset.cleanExtras = '1';
+      const bFloor = document.createElement('button');
+      bFloor.type = 'button';
+      bFloor.textContent = '+ Этаж';
+      bFloor.style.cssText = 'background:#0369a1;color:#fff;border:none;border-radius:5px;padding:3px 7px;font-size:10.5px;font-weight:700;cursor:pointer;';
+      bFloor.onclick = addFloorClean;
+
+      const bRoom = document.createElement('button');
+      bRoom.type = 'button';
+      bRoom.textContent = '+ Помещение';
+      bRoom.style.cssText = 'background:#0f766e;color:#fff;border:none;border-radius:5px;padding:3px 7px;font-size:10.5px;font-weight:700;cursor:pointer;';
+      bRoom.onclick = addRoomClean;
+
+      const bHub = document.createElement('button');
+      bHub.type = 'button';
+      bHub.textContent = '🧰 Хаб';
+      bHub.style.cssText = 'background:#7e22ce;color:#fff;border:none;border-radius:5px;padding:3px 7px;font-size:10.5px;font-weight:700;cursor:pointer;';
+      bHub.onclick = openHubModal;
+
+      edBar.appendChild(bFloor);
+      edBar.appendChild(bRoom);
+      edBar.appendChild(bHub);
+    }
+  }
+
+  applyProfile(loadProfile());
+
+  function cleanLoop() {
+    syncSingleRowEditorAndProfile();
+    drawClean2DOverlay();
+    requestAnimationFrame(cleanLoop);
+  }
+  requestAnimationFrame(cleanLoop);
 })();
-// === CUSTOM STAFF CHARACTER CREATOR END ===
+// === CLEAN EDITOR, FLOOR 1 2D MAP & ROUTE WAYPOINTS END ===
