@@ -1699,46 +1699,77 @@ function openStaffProfileModal(npc) {
 
 
 // === STABLE FLOOR 1 SCHEME, SPORTS HUB, PROFILE & WAYPOINTS START ===
-(function initCleanWhiteBlueFloor1() {
+(function initCleanWhiteBlueFloor1Full() {
   if (window.__cleanWhiteBlueFloor1Mounted) return;
   window.__cleanWhiteBlueFloor1Mounted = true;
 
-  const SCHEME_KEY = 'labtwin_floor1_scheme_clean_v1';
+  const SCHEME_KEY = 'labtwin_floor1_scheme_full_v8';
   const PROFILE_KEY = 'labtwin_custom_player_profile_v1';
   const CUSTOM_NPC_ID = 'emp_player_custom';
+  const FONT_STACK = '"Inter","Segoe UI",system-ui,-apple-system,sans-serif';
+
+  // Гарантируем, что узел со спуском в подвал открывается как отдельное помещение floor1_suite
+  if (ROOMS.floor1_suite) {
+    ROOMS.floor1_suite.name = 'Помещение со спуском в подвал и смежными зонами';
+    ROOMS.floor1_suite.subtitle = '1 этаж • Отдельное помещение: вход, лестница вниз, переходы и примыкающие отсеки';
+  }
 
   const defaultScheme = {
     blockLetter: 'Б',
-    selectedRoomId: 'room_stairs_down',
+    selectedRoomId: 'fp_k_suite',
     hoveredRoomId: null,
     wallDrawMode: false,
     wallStart: null,
     pointer: { x: 0, y: 0 },
     rooms: [
-      { id: 'room_stairs_down', num: '06', title: 'Спуск вниз / Блок', desc: 'Узел со спуском вниз и примыкающими помещениями', x: 110, y: 392, w: 230, h: 156, targetRoomId: 'floor1_suite', accent: 'orange' },
-      { id: 'room_104', num: '104', title: 'Кабинет 104', desc: 'Рабочее помещение вдоль коридора', x: 355, y: 392, w: 145, h: 156, targetRoomId: 'floor1_suite', accent: 'blue' },
-      { id: 'room_105', num: '105', title: 'Кабинет 105', desc: 'Рабочее помещение вдоль коридора', x: 515, y: 392, w: 145, h: 156, targetRoomId: 'floor1_suite', accent: 'blue' },
-      { id: 'room_101', num: '101', title: 'Кабинет 101', desc: 'Верхний ряд: кабинет у коридора', x: 135, y: 88, w: 135, h: 122, targetRoomId: 'floor1_suite', accent: 'blue' },
-      { id: 'room_102', num: '102', title: 'Кабинет 102', desc: 'Верхний ряд: кабинет у коридора', x: 285, y: 88, w: 135, h: 122, targetRoomId: 'floor1_suite', accent: 'blue' },
-      { id: 'room_103', num: '103', title: 'Кабинет 103', desc: 'Верхний ряд: кабинет у коридора', x: 435, y: 88, w: 145, h: 122, targetRoomId: 'floor1_suite', accent: 'blue' },
-      { id: 'room_micro', num: '108', title: 'Микроскоп', desc: 'Кабинет с радиомикроскопом', x: 645, y: 88, w: 235, h: 122, targetRoomId: 'xray_lab', accent: 'blue' }
+      // Левый торец и санблок
+      { id: 'fp_09', num: '09', title: 'Пом. 09', desc: 'Левое крыло: служебное помещение у торца', x: 76, y: 84, w: 62, h: 120, targetRoomId: 'floor1_suite', accent: 'blue' },
+      { id: 'fp_san', num: 'С/У', title: 'Санблок', desc: 'Санитарно-бытовой узел в левой части этажа', x: 140, y: 84, w: 54, h: 120, targetRoomId: 'floor1_corridor', accent: 'blue' },
+      // Верхний ряд помещений вдоль коридора
+      { id: 'fp_10', num: '10', title: 'Пом. 10', desc: 'Верхний ряд: кабинет вдоль коридора', x: 196, y: 84, w: 66, h: 120, targetRoomId: 'floor1_suite', accent: 'blue' },
+      { id: 'fp_11', num: '11', title: 'Пом. 11', desc: 'Верхний ряд: кабинет вдоль коридора', x: 264, y: 84, w: 66, h: 120, targetRoomId: 'floor1_suite', accent: 'blue' },
+      { id: 'fp_12', num: '12', title: 'Пом. 12', desc: 'Верхний ряд: кабинет вдоль коридора', x: 332, y: 84, w: 72, h: 120, targetRoomId: 'floor1_suite', accent: 'blue' },
+      { id: 'fp_13', num: '13', title: 'Пом. 13', desc: 'Верхний ряд: рабочий зал вдоль коридора', x: 406, y: 84, w: 86, h: 120, targetRoomId: 'floor1_suite', accent: 'blue' },
+      { id: 'fp_14', num: '14', title: 'Пом. 14', desc: 'Верхний ряд: крупное помещение вдоль коридора', x: 494, y: 84, w: 104, h: 120, targetRoomId: 'floor1_suite', accent: 'blue' },
+      { id: 'fp_15', num: '15', title: 'Пом. 15', desc: 'Верхний ряд: малый отсек у коридора', x: 600, y: 84, w: 42, h: 120, targetRoomId: 'floor1_suite', accent: 'blue' },
+      { id: 'fp_16', num: '16', title: 'Пом. 16', desc: 'Верхний ряд: кабинет вдоль коридора', x: 644, y: 84, w: 58, h: 120, targetRoomId: 'floor1_suite', accent: 'blue' },
+      { id: 'fp_17', num: '17', title: 'Пом. 17', desc: 'Верхний ряд: примыкающий отсек', x: 704, y: 84, w: 42, h: 120, targetRoomId: 'floor1_suite', accent: 'blue' },
+      { id: 'fp_18_m', num: '18 (М)', title: 'Микроскоп (М)', desc: 'Кабинет радиомикроскопа и примыкающие отсеки', x: 748, y: 76, w: 158, h: 128, targetRoomId: 'xray_lab', accent: 'blue' },
+
+      // Лестничный узел в левой части и отдельное помещение со спуском вниз (не проваливает в подвал сразу)
+      { id: 'fp_stair_l', num: 'Лестн.', title: 'Лестница', desc: 'Лестничный узел в левой части этажа', x: 96, y: 428, w: 68, h: 120, targetRoomId: 'floor1_suite', accent: 'blue' },
+      { id: 'fp_k_suite', num: '06-07 (К)', title: 'Блок со спуском вниз', desc: 'Отдельное помещение со своей структурой и лестницей вниз в подвал', x: 166, y: 378, w: 168, h: 170, targetRoomId: 'floor1_suite', accent: 'orange' },
+
+      // Нижний ряд помещений вдоль коридора справа от блока со спуском вниз
+      { id: 'fp_05', num: '05', title: 'Пом. 05', desc: 'Нижний ряд: помещение вдоль коридора', x: 336, y: 378, w: 84, h: 160, targetRoomId: 'floor1_suite', accent: 'blue' },
+      { id: 'fp_04', num: '04', title: 'Пом. 04', desc: 'Нижний ряд: помещение вдоль коридора', x: 422, y: 378, w: 76, h: 160, targetRoomId: 'floor1_suite', accent: 'blue' },
+      { id: 'fp_03', num: '03', title: 'Пом. 03', desc: 'Нижний ряд: помещение вдоль коридора', x: 500, y: 378, w: 86, h: 160, targetRoomId: 'floor1_suite', accent: 'blue' },
+      { id: 'fp_03a', num: '03а', title: 'Узел / проход', desc: 'Нижний ряд: перегородки и проходы', x: 588, y: 378, w: 76, h: 160, targetRoomId: 'floor1_corridor', accent: 'blue' },
+      { id: 'fp_02', num: '02', title: 'Пом. 02', desc: 'Нижний ряд: просторное помещение вдоль коридора', x: 666, y: 378, w: 124, h: 160, targetRoomId: 'floor1_suite', accent: 'blue' },
+      { id: 'fp_01', num: '01', title: 'Пом. 01', desc: 'Нижний ряд: помещение правого крыла', x: 792, y: 378, w: 58, h: 160, targetRoomId: 'floor1_suite', accent: 'blue' },
+      { id: 'fp_00', num: '00', title: 'Правый отсек', desc: 'Правое крыло нижнего ряда', x: 852, y: 378, w: 62, h: 160, targetRoomId: 'floor1_suite', accent: 'blue' }
     ],
     walls: [
-      { x1: 90, y1: 224, x2: 910, y2: 224 },
-      { x1: 90, y1: 378, x2: 910, y2: 378 },
-      { x1: 90, y1: 224, x2: 90, y2: 378 },
-      { x1: 910, y1: 224, x2: 910, y2: 378 }
+      { x1: 76, y1: 216, x2: 914, y2: 216 },
+      { x1: 166, y1: 366, x2: 914, y2: 366 },
+      { x1: 76, y1: 216, x2: 76, y2: 366 },
+      { x1: 914, y1: 216, x2: 914, y2: 366 }
     ],
     doors: [
-      { x: 185, y: 220, w: 36, h: 8 },
-      { x: 335, y: 220, w: 36, h: 8 },
-      { x: 490, y: 220, w: 36, h: 8 },
-      { x: 745, y: 220, w: 42, h: 8 },
-      { x: 205, y: 374, w: 42, h: 8 },
-      { x: 410, y: 374, w: 36, h: 8 },
-      { x: 570, y: 374, w: 36, h: 8 }
+      { x: 222, y: 212, w: 22, h: 8 },
+      { x: 290, y: 212, w: 22, h: 8 },
+      { x: 362, y: 212, w: 22, h: 8 },
+      { x: 444, y: 212, w: 24, h: 8 },
+      { x: 540, y: 212, w: 24, h: 8 },
+      { x: 666, y: 212, w: 22, h: 8 },
+      { x: 815, y: 212, w: 26, h: 8 },
+      { x: 238, y: 362, w: 26, h: 8 },
+      { x: 372, y: 362, w: 22, h: 8 },
+      { x: 454, y: 362, w: 22, h: 8 },
+      { x: 536, y: 362, w: 22, h: 8 },
+      { x: 720, y: 362, w: 24, h: 8 }
     ],
-    downShaft: { x: 255, y: 422, w: 68, h: 48, label: 'Спуск вниз' }
+    downShaftMarker: { x: 226, y: 396, w: 64, h: 30, label: 'Спуск вниз' }
   };
 
   function loadScheme() {
@@ -1752,7 +1783,7 @@ function openStaffProfileModal(npc) {
           rooms: Array.isArray(p.rooms) && p.rooms.length ? p.rooms : defaultScheme.rooms,
           walls: Array.isArray(p.walls) && p.walls.length ? p.walls : defaultScheme.walls,
           doors: Array.isArray(p.doors) && p.doors.length ? p.doors : defaultScheme.doors,
-          downShaft: p.downShaft || defaultScheme.downShaft
+          downShaftMarker: p.downShaftMarker || defaultScheme.downShaftMarker
         };
       }
     } catch (_) {}
@@ -1774,7 +1805,7 @@ function openStaffProfileModal(npc) {
         rooms: sch.rooms,
         walls: sch.walls,
         doors: sch.doors,
-        downShaft: sch.downShaft
+        downShaftMarker: sch.downShaftMarker
       }));
     } catch (_) {}
   }
@@ -1944,7 +1975,7 @@ function openStaffProfileModal(npc) {
       <div class="modal-header">
         <div>
           <div class="modal-title">Редактор этажа • Блок ${sch.blockLetter}</div>
-          <div class="modal-tag">Номер и название кабинета, описание при наведении, спуск вниз, стены</div>
+          <div class="modal-tag">Номер и название помещения, описание при наведении, стены</div>
         </div>
         <button id="mClose">✕</button>
       </div>
@@ -1954,10 +1985,10 @@ function openStaffProfileModal(npc) {
           <button type="button" id="scW" style="background:${sch.wallDrawMode ? '#ea580c' : '#1d4ed8'};color:#fff;border:none;border-radius:6px;padding:5px 9px;font-weight:600;cursor:pointer;">
             ${sch.wallDrawMode ? 'Стены: ВКЛ (2 клика)' : 'Рисовать стену'}
           </button>
-          <button type="button" id="scAdd" style="background:#0284c7;color:#fff;border:none;border-radius:6px;padding:5px 9px;font-weight:600;cursor:pointer;">+ Кабинет</button>
+          <button type="button" id="scAdd" style="background:#0284c7;color:#fff;border:none;border-radius:6px;padding:5px 9px;font-weight:600;cursor:pointer;">+ Помещение</button>
         </div>
-        <div style="display:flex;gap:5px;flex-wrap:wrap;">
-          ${sch.rooms.map((rm) => `<button type="button" data-rmid="${rm.id}" style="padding:4px 8px;border-radius:6px;border:1px solid ${cur && cur.id === rm.id ? '#ea580c' : '#93c5fd'};background:${cur && cur.id === rm.id ? '#dbeafe' : '#ffffff'};color:#0f172a;font-size:11px;font-weight:600;cursor:pointer;">№ ${rm.num} • ${rm.title}</button>`).join('')}
+        <div style="display:flex;gap:5px;flex-wrap:wrap;max-height:110px;overflow-y:auto;">
+          ${sch.rooms.map((rm) => `<button type="button" data-rmid="${rm.id}" style="padding:3px 7px;border-radius:6px;border:1px solid ${cur && cur.id === rm.id ? '#ea580c' : '#93c5fd'};background:${cur && cur.id === rm.id ? '#dbeafe' : '#ffffff'};color:#0f172a;font-size:10.5px;font-weight:600;cursor:pointer;">№ ${rm.num} • ${rm.title}</button>`).join('')}
         </div>
         ${cur ? `
           <div style="background:#f8fafc;border:1px solid #cbd5e1;border-radius:8px;padding:8px;display:flex;flex-direction:column;gap:6px;">
@@ -1996,7 +2027,7 @@ function openStaffProfileModal(npc) {
     if (addBtn) {
       addBtn.onclick = () => {
         const n = sch.rooms.length + 1;
-        const nr = { id: 'rm_' + Date.now().toString().slice(-4), num: String(110 + n), title: 'Кабинет ' + (110 + n), desc: 'Помещение этажа', x: 145 + ((n * 135) % 620), y: 88, w: 120, h: 122, targetRoomId: 'floor1_suite', accent: 'blue' };
+        const nr = { id: 'rm_' + Date.now().toString().slice(-4), num: String(110 + n), title: 'Пом. ' + (110 + n), desc: 'Помещение этажа', x: 145 + ((n * 110) % 620), y: 84, w: 96, h: 120, targetRoomId: 'floor1_suite', accent: 'blue' };
         sch.rooms.push(nr);
         sch.selectedRoomId = nr.id;
         saveSch();
@@ -2081,11 +2112,8 @@ function openStaffProfileModal(npc) {
       }
       return;
     }
-    if (sch.downShaft && pt.x >= sch.downShaft.x && pt.x <= sch.downShaft.x + sch.downShaft.w &&
-        pt.y >= sch.downShaft.y && pt.y <= sch.downShaft.y + sch.downShaft.h) {
-      if (ROOMS.press_hall) setRoom('press_hall');
-      return;
-    }
+
+    // При нажатии на помещение (включая блок со спуском вниз) открываем само помещение со своей структурой, а не сразу подвал
     const hit = sch.rooms.find((r) => pt.x >= r.x && pt.x <= r.x + r.w && pt.y >= r.y && pt.y <= r.y + r.h);
     if (hit) {
       sch.selectedRoomId = hit.id;
@@ -2096,8 +2124,6 @@ function openStaffProfileModal(npc) {
   });
 
   applyProfToNpc(loadProf());
-
-  const FONT_STACK = '"Inter","Segoe UI",system-ui,-apple-system,sans-serif';
 
   window.renderStableExtensionsOverlay = function renderStableExtensionsOverlay() {
     const ctx = (typeof renderer !== 'undefined' && renderer && renderer.ctx) ? renderer.ctx : canvas.getContext('2d');
@@ -2135,20 +2161,19 @@ function openStaffProfileModal(npc) {
 
     if (currentRoomId === 'floor1_corridor') {
       ctx.save();
-      // Чистый белый фон со светло-голубым оттенком
       ctx.fillStyle = '#f8fafc';
       ctx.fillRect(0, 0, canvas.width, canvas.height);
 
-      // Коридор в мягких сине-белых тонах
+      // Центральный коридор всего этажа
       ctx.fillStyle = '#e0f2fe';
-      ctx.fillRect(90, 224, 820, 154);
+      ctx.fillRect(76, 216, 838, 150);
       ctx.strokeStyle = '#60a5fa';
       ctx.lineWidth = 1.5;
-      ctx.strokeRect(90, 224, 820, 154);
+      ctx.strokeRect(76, 216, 838, 150);
       ctx.fillStyle = '#1e3a8a';
       ctx.font = `600 12px ${FONT_STACK}`;
       ctx.textAlign = 'center';
-      ctx.fillText(`Коридор • 1 этаж • Блок ${sch.blockLetter}`, 500, 305);
+      ctx.fillText(`Коридор • 1 этаж • Блок ${sch.blockLetter}`, 495, 296);
 
       for (const r of sch.rooms) {
         const isHov = sch.hoveredRoomId === r.id;
@@ -2161,49 +2186,43 @@ function openStaffProfileModal(npc) {
         ctx.lineWidth = isSel ? 2 : 1.5;
         ctx.strokeRect(r.x, r.y, r.w, r.h);
 
-        // Аккуратная подпись сверху: номер и краткое наименование
         ctx.fillStyle = isOrange ? '#c2410c' : '#1e3a8a';
-        ctx.font = `600 11px ${FONT_STACK}`;
+        ctx.font = `600 9.5px ${FONT_STACK}`;
         ctx.textAlign = 'left';
-        ctx.fillText(`№ ${r.num} • ${r.title}`, r.x + 2, Math.max(18, r.y - 6), r.w - 4);
+        ctx.fillText(`№ ${r.num} • ${r.title}`, r.x + 2, Math.max(17, r.y - 4), r.w - 4);
 
-        // Кнопка входа внутрь
-        const bw = 64, bh = 22;
+        const bw = Math.min(54, r.w - 10), bh = 18;
         const bx = r.x + r.w * 0.5 - bw * 0.5;
-        const by = r.y + r.h - bh - 8;
-        ctx.fillStyle = isOrange ? '#ea580c' : '#1d4ed8';
-        ctx.fillRect(bx, by, bw, bh);
-        ctx.fillStyle = '#ffffff';
-        ctx.font = `600 11px ${FONT_STACK}`;
-        ctx.textAlign = 'center';
-        ctx.fillText('Войти', bx + bw * 0.5, by + 14.5);
+        const by = r.y + r.h - bh - 5;
+        if (bw >= 28) {
+          ctx.fillStyle = isOrange ? '#ea580c' : '#1d4ed8';
+          ctx.fillRect(bx, by, bw, bh);
+          ctx.fillStyle = '#ffffff';
+          ctx.font = `600 9.5px ${FONT_STACK}`;
+          ctx.textAlign = 'center';
+          ctx.fillText('Войти', bx + bw * 0.5, by + 12);
+        }
       }
 
-      // Узел со спуском вниз (оранжевый акцент)
-      if (sch.downShaft) {
-        const s = sch.downShaft;
+      // Обозначение узла со спуском вниз внутри помещения (не перебрасывает в подвал напрямую по клику на схему)
+      if (sch.downShaftMarker) {
+        const s = sch.downShaftMarker;
         ctx.fillStyle = '#ffedd5';
         ctx.fillRect(s.x, s.y, s.w, s.h);
         ctx.strokeStyle = '#ea580c';
-        ctx.lineWidth = 1.6;
+        ctx.lineWidth = 1.4;
         ctx.strokeRect(s.x, s.y, s.w, s.h);
-        for (let i = 1; i < 5; i++) {
-          const sy = s.y + (s.h / 5) * i;
-          ctx.beginPath(); ctx.moveTo(s.x, sy); ctx.lineTo(s.x + s.w, sy); ctx.stroke();
-        }
         ctx.fillStyle = '#9a3412';
-        ctx.font = `600 10px ${FONT_STACK}`;
+        ctx.font = `600 8.5px ${FONT_STACK}`;
         ctx.textAlign = 'center';
-        ctx.fillText(s.label || 'Спуск вниз', s.x + s.w * 0.5, s.y - 5);
+        ctx.fillText(s.label || 'Спуск вниз', s.x + s.w * 0.5, s.y + s.h * 0.5 + 3);
       }
 
-      // Двери
       for (const d of sch.doors) {
         ctx.fillStyle = '#2563eb';
         ctx.fillRect(d.x, d.y, d.w, d.h);
       }
 
-      // Стены
       ctx.strokeStyle = '#1e3a8a';
       ctx.lineWidth = 3;
       for (const w of sch.walls) {
@@ -2216,7 +2235,6 @@ function openStaffProfileModal(npc) {
         ctx.setLineDash([]);
       }
 
-      // Всплывающая подсказка при наведении на помещение (фиксируется у курсора без прыжков)
       const hov = sch.rooms.find((r) => r.id === sch.hoveredRoomId);
       if (hov && hov.desc) {
         const msg = `№ ${hov.num} (${hov.title}): ${hov.desc}`;
