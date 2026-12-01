@@ -1703,7 +1703,7 @@ function openStaffProfileModal(npc) {
   if (window.__stableLabTwinExtMounted) return;
   window.__stableLabTwinExtMounted = true;
 
-  const SCHEME_KEY = 'labtwin_floor1_scheme_v5';
+  const SCHEME_KEY = 'labtwin_floor1_scheme_v6';
   const PROFILE_KEY = 'labtwin_custom_player_profile_v1';
   const CUSTOM_NPC_ID = 'emp_player_custom';
 
@@ -1716,13 +1716,13 @@ function openStaffProfileModal(npc) {
     wallStart: null,
     pointer: { x: 0, y: 0 },
     rooms: [
-      { id: 'room_101', num: '101', title: 'Каб. 101', desc: 'Приём проб и координация работ блока', x: 130, y: 90, w: 135, h: 118, targetRoomId: 'floor1_suite', badge: '', fill: '#1e3a5f' },
-      { id: 'room_102', num: '102', title: 'Каб. 102', desc: 'Камеральная обработка и расчёты', x: 275, y: 90, w: 135, h: 118, targetRoomId: 'floor1_suite', badge: '', fill: '#1e463a' },
-      { id: 'room_103', num: '103', title: 'Каб. 103', desc: 'Переговорная и технический архив', x: 420, y: 90, w: 145, h: 118, targetRoomId: 'floor1_suite', badge: '', fill: '#3b2f54' },
-      { id: 'room_m_lab', num: '108 (М)', title: 'Радиомикроскоп (М)', desc: 'Кабинет 108: установка радиомикроскопа («М»), рабочий пост и пробоподготовка шлифов', x: 645, y: 82, w: 255, h: 126, targetRoomId: 'xray_lab', badge: 'М', fill: '#0c4a6e' },
-      { id: 'room_k_suite', num: '106-107 (К)', title: 'Блок 106–107 + Кухонька (К)', desc: 'Вход, лестница вниз в прессовый зал, коридор ~2 м, лобби 2×2 с кофемашиной, кабинеты 3×3 и 2×3 + кухонька («К»)', x: 105, y: 390, w: 335, h: 168, targetRoomId: 'floor1_suite', badge: 'К', fill: '#5c2d0c' },
-      { id: 'room_104', num: '104', title: 'Каб. 104', desc: 'Подготовка образцов и документация', x: 452, y: 390, w: 135, h: 155, targetRoomId: 'floor1_suite', badge: '', fill: '#14532d' },
-      { id: 'room_105', num: '105', title: 'Каб. 105', desc: 'Рабочий кабинет специалистов блока', x: 598, y: 390, w: 140, h: 155, targetRoomId: 'floor1_suite', badge: '', fill: '#312e81' }
+      { id: 'room_101', num: '101', title: 'Каб. 101', desc: 'Приём проб и координация работ блока', x: 130, y: 92, w: 125, h: 114, targetRoomId: 'floor1_suite', badge: '', fill: '#1e3a5f' },
+      { id: 'room_102', num: '102', title: 'Каб. 102', desc: 'Камеральная обработка и расчёты', x: 265, y: 92, w: 125, h: 114, targetRoomId: 'floor1_suite', badge: '', fill: '#1e463a' },
+      { id: 'room_103', num: '103', title: 'Каб. 103', desc: 'Переговорная и технический архив', x: 400, y: 92, w: 155, h: 114, targetRoomId: 'floor1_suite', badge: '', fill: '#3b2f54' },
+      { id: 'room_m_lab', num: '108 (М)', title: 'Радиомикроскоп (М)', desc: 'Кабинет по плану (справа вверху, отметка «М»): установка радиомикроскопа и отсеки кабинета', x: 645, y: 78, w: 255, h: 128, targetRoomId: 'xray_lab', badge: 'М', fill: '#0c4a6e' },
+      { id: 'room_k_suite', num: 'К', title: 'Блок «К» (лестница и смежные зоны)', desc: 'Кабинет по плану (внизу слева, отметка «К»): вход, лестница, проходы и смежные отсеки', x: 105, y: 386, w: 325, h: 172, targetRoomId: 'floor1_suite', badge: 'К', fill: '#5c2d0c' },
+      { id: 'room_104', num: '104', title: 'Каб. 104', desc: 'Подготовка образцов и документация', x: 442, y: 386, w: 135, h: 156, targetRoomId: 'floor1_suite', badge: '', fill: '#14532d' },
+      { id: 'room_105', num: '105', title: 'Каб. 105', desc: 'Рабочий кабинет специалистов блока', x: 588, y: 386, w: 145, h: 156, targetRoomId: 'floor1_suite', badge: '', fill: '#312e81' }
     ],
     walls: [
       { x1: 90, y1: 222, x2: 915, y2: 222 },
@@ -1731,15 +1731,15 @@ function openStaffProfileModal(npc) {
       { x1: 915, y1: 222, x2: 915, y2: 374 }
     ],
     doors: [
-      { x: 185, y: 218, w: 42, h: 8 },
-      { x: 330, y: 218, w: 42, h: 8 },
-      { x: 475, y: 218, w: 42, h: 8 },
+      { x: 180, y: 218, w: 42, h: 8 },
+      { x: 320, y: 218, w: 42, h: 8 },
+      { x: 470, y: 218, w: 42, h: 8 },
       { x: 755, y: 218, w: 48, h: 8 },
-      { x: 215, y: 370, w: 48, h: 8 },
+      { x: 210, y: 370, w: 48, h: 8 },
       { x: 495, y: 370, w: 42, h: 8 },
       { x: 645, y: 370, w: 42, h: 8 }
     ],
-    stairs: { x: 270, y: 424, w: 72, h: 48, label: 'Лестница вниз' }
+    stairs: { x: 235, y: 406, w: 74, h: 36, label: 'Лестница' }
   };
 
   function loadScheme() {
@@ -2121,66 +2121,37 @@ function openStaffProfileModal(npc) {
 
   applyProfToNpc(loadProf());
 
-  function drawDetailedSuite106_107(ctx, r) {
-    // Внутренние перегородки: вход/лестница слева, проход и лобби 2x2 с кофемашиной, кабинет 3x3 и 2x3 + кухонька (К)
+  // Повтор контура блока «К» (внизу слева на плане): вход, лестница, проход и смежные отсеки
+  function drawPlanBlockK(ctx, r) {
     ctx.save();
     ctx.strokeStyle = '#fde68a';
-    ctx.lineWidth = 1.6;
+    ctx.lineWidth = 1.5;
     ctx.strokeRect(r.x + 8, r.y + 8, r.w - 16, r.h - 16);
 
-    // Зона лобби 2x2 + кофемашина
-    ctx.fillStyle = 'rgba(2, 132, 199, 0.35)';
-    ctx.fillRect(r.x + 128, r.y + 12, 86, 62);
-    ctx.strokeRect(r.x + 128, r.y + 12, 86, 62);
-    ctx.fillStyle = '#38bdf8';
-    ctx.fillRect(r.x + 188, r.y + 18, 18, 14); // кофемашина
-    ctx.fillStyle = '#f8fafc';
-    ctx.font = 'bold 8.5px sans-serif';
-    ctx.textAlign = 'center';
-    ctx.fillText('Лобби 2×2 • Кофе', r.x + 171, r.y + 62);
+    // Левый входной узел и смежный отсек
+    ctx.strokeRect(r.x + 8, r.y + 8, 72, r.h - 16);
+    ctx.strokeRect(r.x + 80, r.y + 8, 52, 68);
 
-    // Кабинет 3x3
-    ctx.fillStyle = 'rgba(15, 118, 110, 0.35)';
-    ctx.fillRect(r.x + 128, r.y + 80, 96, 74);
-    ctx.strokeRect(r.x + 128, r.y + 80, 96, 74);
-    ctx.fillStyle = '#f8fafc';
-    ctx.fillText('Каб. 3×3', r.x + 176, r.y + 122);
-
-    // Кабинет 2x3 + кухонька (К)
-    ctx.fillStyle = 'rgba(234, 88, 12, 0.35)';
-    ctx.fillRect(r.x + 230, r.y + 80, 95, 74);
-    ctx.strokeRect(r.x + 230, r.y + 80, 95, 74);
-    ctx.fillStyle = '#f59e0b';
-    ctx.fillRect(r.x + 286, r.y + 86, 32, 16); // кухонька
-    ctx.fillStyle = '#fef08a';
-    ctx.fillText('2×3 + Кухня (К)', r.x + 277, r.y + 128);
+    // Центральный проход и нижний/правый отсеки по контуру плана
+    ctx.strokeRect(r.x + 132, r.y + 8, 92, 34);
+    ctx.strokeRect(r.x + 132, r.y + 72, 92, r.h - 80);
+    ctx.strokeRect(r.x + 224, r.y + 8, r.w - 232, r.h - 16);
     ctx.restore();
   }
 
-  function drawDetailedMicroscope108(ctx, r) {
-    // Внутренняя планировка 108 (М): установка радиомикроскопа (М) и станция образцов
+  // Повтор контура блока «М» (вверху справа на плане): отсеки кабинета с отметкой радиомикроскопа
+  function drawPlanBlockM(ctx, r) {
     ctx.save();
     ctx.strokeStyle = '#7dd3fc';
-    ctx.lineWidth = 1.6;
+    ctx.lineWidth = 1.5;
     ctx.strokeRect(r.x + 8, r.y + 8, r.w - 16, r.h - 16);
 
-    // Пост радиомикроскопа
-    ctx.fillStyle = 'rgba(56, 189, 248, 0.28)';
-    ctx.fillRect(r.x + 16, r.y + 18, 118, 86);
-    ctx.strokeRect(r.x + 16, r.y + 18, 118, 86);
-    ctx.fillStyle = '#38bdf8';
-    ctx.fillRect(r.x + 56, r.y + 42, 38, 38); // блок радиомикроскопа
-    ctx.fillStyle = '#f8fafc';
-    ctx.font = 'bold 9px sans-serif';
-    ctx.textAlign = 'center';
-    ctx.fillText('Микроскоп (М)', r.x + 75, r.y + 95);
-
-    // Стол анализа шлифов
-    ctx.fillStyle = 'rgba(14, 165, 233, 0.22)';
-    ctx.fillRect(r.x + 144, r.y + 18, 92, 86);
-    ctx.strokeRect(r.x + 144, r.y + 18, 92, 86);
-    ctx.fillStyle = '#e0f2fe';
-    ctx.fillText('Шлифы и ПК', r.x + 190, r.y + 64);
+    // Левый отсек и проходной карман, основной зал микроскопа справа
+    ctx.strokeRect(r.x + 8, r.y + 8, 56, 62);
+    ctx.strokeRect(r.x + 64, r.y + 42, 48, 36);
+    ctx.fillStyle = 'rgba(56, 189, 248, 0.24)';
+    ctx.fillRect(r.x + 112, r.y + 14, 72, 54);
+    ctx.strokeRect(r.x + 112, r.y + 14, 72, 54);
     ctx.restore();
   }
 
@@ -2220,7 +2191,6 @@ function openStaffProfileModal(npc) {
 
     if (currentRoomId === 'floor1_corridor') {
       ctx.save();
-      // Тёплая живая цветопередача этажа вместо серого на сером
       const floorGrad = ctx.createLinearGradient(0, 0, canvas.width, canvas.height);
       floorGrad.addColorStop(0, '#1e293b');
       floorGrad.addColorStop(0.5, '#2b3544');
@@ -2234,7 +2204,6 @@ function openStaffProfileModal(npc) {
         ctx.globalAlpha = 1;
       }
 
-      // Тёплый коридор по центру этажа
       ctx.fillStyle = '#d9b382';
       ctx.fillRect(90, 222, 825, 152);
       ctx.fillStyle = '#1e293b';
@@ -2251,8 +2220,8 @@ function openStaffProfileModal(npc) {
         ctx.lineWidth = isSel ? 2.6 : 1.8;
         ctx.strokeRect(r.x, r.y, r.w, r.h);
 
-        if (r.id === 'room_k_suite') drawDetailedSuite106_107(ctx, r);
-        if (r.id === 'room_m_lab') drawDetailedMicroscope108(ctx, r);
+        if (r.id === 'room_k_suite') drawPlanBlockK(ctx, r);
+        if (r.id === 'room_m_lab') drawPlanBlockM(ctx, r);
 
         ctx.fillStyle = '#fde047';
         ctx.font = 'bold 11px sans-serif';
@@ -2284,11 +2253,11 @@ function openStaffProfileModal(npc) {
         ctx.fillRect(st.x, st.y, st.w, st.h);
         ctx.strokeStyle = '#fef08a'; ctx.lineWidth = 1.6; ctx.strokeRect(st.x, st.y, st.w, st.h);
         for (let i = 1; i < 6; i++) {
-          const sy = st.y + (st.h / 6) * i;
-          ctx.beginPath(); ctx.moveTo(st.x, sy); ctx.lineTo(st.x + st.w, sy); ctx.stroke();
+          const sx = st.x + (st.w / 6) * i;
+          ctx.beginPath(); ctx.moveTo(sx, st.y); ctx.lineTo(sx, st.y + st.h); ctx.stroke();
         }
         ctx.fillStyle = '#fff'; ctx.font = 'bold 9.5px sans-serif'; ctx.textAlign = 'center';
-        ctx.fillText(st.label || 'Лестница вниз', st.x + st.w * 0.5, st.y + st.h + 12);
+        ctx.fillText(st.label || 'Лестница', st.x + st.w * 0.5, st.y + st.h + 12);
       }
 
       for (const d of sch.doors) {
