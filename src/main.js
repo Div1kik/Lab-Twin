@@ -2462,30 +2462,24 @@ function openStaffProfileModal(npc) {
 // === FLOOR1 SUITE WHITE-BLUE PLAN ALIGNMENT END ===
 
 // === FLOOR 1 VOLUMETRIC RENDERING UPGRADE START ===
-(function upgradeFloor1VolumetricDepth() {
-  if (window.__floor1VolumetricUpgraded) return;
-  window.__floor1VolumetricUpgraded = true;
+(function applyFloor1VolumetricPatch() {
+  if (window.__floor1VolumetricPatchApplied) return;
+  window.__floor1VolumetricPatchApplied = true;
 
   const FONT_STACK = '"Inter","Segoe UI",system-ui,-apple-system,sans-serif';
 
-  function drawExtrudedWall(ctx, x1, y1, x2, y2, thick) {
-    const dx = x2 - x1;
-    const dy = y2 - y1;
-    const len = Math.hypot(dx, dy);
-    if (len < 0.5) return;
-
-    // Смещение "высоты" стены вверх-влево и объёмная тень на пол вниз-вправо
-    const liftX = -2.5;
-    const liftY = -6.5;
-    const shX = 4.5;
-    const shY = 6.0;
+  function drawVolWall(ctx, x1, y1, x2, y2, thick) {
     const w = thick || 5;
+    const liftX = -2.5;
+    const liftY = -6.0;
+    const shX = 4.0;
+    const shY = 5.5;
 
     ctx.save();
     ctx.lineCap = 'round';
     ctx.lineJoin = 'round';
 
-    // 1. Тень от стены на полу
+    // Тень стены на полу
     ctx.strokeStyle = 'rgba(15, 23, 42, 0.14)';
     ctx.lineWidth = w + 3;
     ctx.beginPath();
@@ -2493,15 +2487,15 @@ function openStaffProfileModal(npc) {
     ctx.lineTo(x2 + shX, y2 + shY);
     ctx.stroke();
 
-    // 2. Боковая грань высоты стены (соединяем основание и верхнюю кромку)
-    ctx.strokeStyle = '#c9b293';
-    ctx.lineWidth = w + 2;
+    // Объёмная боковая грань высоты стены
+    ctx.strokeStyle = '#cbb799';
+    ctx.lineWidth = w + 2.5;
     ctx.beginPath();
     ctx.moveTo(x1 + liftX * 0.5, y1 + liftY * 0.5);
     ctx.lineTo(x2 + liftX * 0.5, y2 + liftY * 0.5);
     ctx.stroke();
 
-    // 3. Светло-бежевая верхняя грань стены
+    // Светло-бежевая верхняя плоскость стены
     ctx.strokeStyle = '#f3eadc';
     ctx.lineWidth = w;
     ctx.beginPath();
@@ -2509,8 +2503,8 @@ function openStaffProfileModal(npc) {
     ctx.lineTo(x2 + liftX, y2 + liftY);
     ctx.stroke();
 
-    // 4. Чёткий контур верхнего ребра
-    ctx.strokeStyle = 'rgba(30, 58, 138, 0.42)';
+    // Аккуратная синяя кромка
+    ctx.strokeStyle = 'rgba(29, 78, 216, 0.36)';
     ctx.lineWidth = 1;
     ctx.beginPath();
     ctx.moveTo(x1 + liftX, y1 + liftY);
@@ -2520,9 +2514,9 @@ function openStaffProfileModal(npc) {
     ctx.restore();
   }
 
-  function drawExtrudedDoor(ctx, d) {
+  function drawVolDoor(ctx, d) {
     const liftX = -2.5;
-    const liftY = -6.5;
+    const liftY = -6.0;
     const dx = d.x + liftX;
     const dy = d.y + liftY;
 
@@ -2531,52 +2525,52 @@ function openStaffProfileModal(npc) {
     ctx.fillStyle = 'rgba(15, 23, 42, 0.18)';
     ctx.fillRect(dx + 3, dy + 4, d.w, d.h);
 
-    // Коробка / объёмный край
-    ctx.fillStyle = '#8f6338';
+    // Коробка / объёмный торец
+    ctx.fillStyle = '#9c7348';
     ctx.fillRect(dx - 1, dy - 1, d.w + 2, d.h + 2);
 
-    // Светло-коричневое полотно двери с лёгким градиентом
+    // Светло-коричневое полотно двери
     const grad = ctx.createLinearGradient(dx, dy, dx + d.w, dy + d.h);
     grad.addColorStop(0, '#d6ad7e');
     grad.addColorStop(1, '#b88958');
     ctx.fillStyle = grad;
     ctx.fillRect(dx, dy, d.w, d.h);
 
-    ctx.strokeStyle = '#6b4724';
+    ctx.strokeStyle = '#7c552d';
     ctx.lineWidth = 1;
     ctx.strokeRect(dx, dy, d.w, d.h);
     ctx.restore();
   }
 
-  function drawVolumetricRoomCard(ctx, r, isHov, isSel) {
+  function drawVolRoom(ctx, r, isHov, isSel) {
     const isOrange = r.accent === 'orange';
     const liftX = -2;
     const liftY = -4;
 
     ctx.save();
-    // Объёмная тень под помещением
+    // Тень под помещением
     ctx.fillStyle = 'rgba(15, 23, 42, 0.11)';
     ctx.fillRect(r.x + 4, r.y + 5, r.w, r.h);
 
-    // Боковой срез / объём плиты помещения
+    // Объёмный край плиты помещения
     ctx.fillStyle = isOrange ? '#fed7aa' : '#bfdbfe';
     ctx.fillRect(r.x + liftX * 0.5, r.y + liftY * 0.5, r.w, r.h);
 
-    // Основная поверхность помещения
+    // Поверхность помещения в бело-синих тонах (или с оранжевым акцентом)
     ctx.fillStyle = isHov ? (isOrange ? '#ffedd5' : '#dbeafe') : (isOrange ? '#fffaf5' : '#ffffff');
     ctx.fillRect(r.x + liftX, r.y + liftY, r.w, r.h);
 
-    // Внутренняя светлая фаска
+    // Внутренняя фаска
     ctx.strokeStyle = isOrange ? 'rgba(234, 88, 12, 0.25)' : 'rgba(59, 130, 246, 0.22)';
     ctx.lineWidth = 1;
     ctx.strokeRect(r.x + liftX + 2, r.y + liftY + 2, Math.max(0, r.w - 4), Math.max(0, r.h - 4));
 
-    // Внешний контур
+    // Контур помещения
     ctx.strokeStyle = isSel ? '#ea580c' : (isOrange ? '#f97316' : '#3b82f6');
     ctx.lineWidth = isSel ? 2.2 : 1.5;
     ctx.strokeRect(r.x + liftX, r.y + liftY, r.w, r.h);
 
-    // Подпись номера и названия над помещением
+    // Подпись номера и краткого названия
     ctx.fillStyle = isOrange ? '#c2410c' : '#1e3a8a';
     ctx.font = `600 9.5px ${FONT_STACK}`;
     ctx.textAlign = 'left';
@@ -2609,7 +2603,7 @@ function openStaffProfileModal(npc) {
     if (!sch) return;
 
     ctx.save();
-    // Чистый белый фон с мягкой сеткой пола
+    // Чистый белый фон с мягкой сеткой
     ctx.fillStyle = '#f8fafc';
     ctx.fillRect(0, 0, canvas.width, canvas.height);
 
@@ -2622,7 +2616,7 @@ function openStaffProfileModal(npc) {
       ctx.beginPath(); ctx.moveTo(0, gy); ctx.lineTo(canvas.width, gy); ctx.stroke();
     }
 
-    // Объёмный коридор с тенью по краям
+    // Объёмный коридор с тенью и градиентом
     ctx.fillStyle = 'rgba(15, 23, 42, 0.09)';
     ctx.fillRect(80, 220, 838, 150);
 
@@ -2636,7 +2630,7 @@ function openStaffProfileModal(npc) {
     ctx.lineWidth = 1.4;
     ctx.strokeRect(76, 216, 838, 150);
 
-    // Мягкая тень от верхней стены коридора вниз на пол коридора
+    // Тень от верхней стены на пол коридора
     const topShadow = ctx.createLinearGradient(0, 216, 0, 240);
     topShadow.addColorStop(0, 'rgba(30, 58, 138, 0.16)');
     topShadow.addColorStop(1, 'rgba(30, 58, 138, 0)');
@@ -2648,14 +2642,14 @@ function openStaffProfileModal(npc) {
     ctx.textAlign = 'center';
     ctx.fillText(`Коридор • 1 этаж • Блок ${sch.blockLetter}`, 495, 296);
 
-    // Объёмные помещения
+    // Помещения
     for (const r of sch.rooms) {
       const isHov = sch.hoveredRoomId === r.id;
       const isSel = sch.selectedRoomId === r.id;
-      drawVolumetricRoomCard(ctx, r, isHov, isSel);
+      drawVolRoom(ctx, r, isHov, isSel);
     }
 
-    // Объёмный узел со спуском вниз (оранжевый акцент + ступени с тенью)
+    // Узел со спуском вниз (оранжевый акцент)
     if (sch.downShaftMarker) {
       const s = sch.downShaftMarker;
       ctx.fillStyle = 'rgba(154, 52, 18, 0.16)';
@@ -2685,7 +2679,7 @@ function openStaffProfileModal(npc) {
 
     // Объёмные светло-бежевые стены
     for (const w of sch.walls) {
-      drawExtrudedWall(ctx, w.x1, w.y1, w.x2, w.y2, w.thickness || 5);
+      drawVolWall(ctx, w.x1, w.y1, w.x2, w.y2, w.thickness || 5);
     }
     if (sch.wallDrawMode && sch.wallStart) {
       ctx.strokeStyle = '#ea580c';
@@ -2699,10 +2693,10 @@ function openStaffProfileModal(npc) {
 
     // Объёмные светло-коричневые двери
     for (const d of sch.doors) {
-      drawExtrudedDoor(ctx, d);
+      drawVolDoor(ctx, d);
     }
 
-    // Подсказка при наведении
+    // Тултип при наведении
     const hov = sch.rooms.find((r) => r.id === sch.hoveredRoomId);
     if (hov && hov.desc) {
       const msg = `№ ${hov.num} (${hov.title}): ${hov.desc}`;
