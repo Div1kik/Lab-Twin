@@ -655,6 +655,63 @@ function setRoom(roomId) {
   closeModal();
 }
 
+// === STAFF AVATAR LIVE PREVIEW IN EDITOR START ===
+(function attachStaffAvatarLivePreview() {
+  if (window.__staffAvatarLivePreviewAttached) return;
+  window.__staffAvatarLivePreviewAttached = true;
+
+  const origOpenModal = openModal;
+  openModal = function patchedOpenModal(html) {
+    origOpenModal(html);
+    const shirtInp = modalContent.querySelector('#stShirt');
+    const pantsInp = modalContent.querySelector('#stPants');
+    const hairInp = modalContent.querySelector('#stHair');
+    const nameInp = modalContent.querySelector('#stName');
+    if (!shirtInp || !pantsInp || !hairInp) return;
+
+    let pvCanvas = modalContent.querySelector('#stAvatarPreviewCanvas');
+    if (!pvCanvas) {
+      const wrap = document.createElement('div');
+      wrap.style.cssText = 'display:flex;align-items:center;gap:12px;background:#0f172a;border:1px solid #334155;border-radius:8px;padding:8px 10px;';
+      pvCanvas = document.createElement('canvas');
+      pvCanvas.id = 'stAvatarPreviewCanvas';
+      pvCanvas.width = 92;
+      pvCanvas.height = 104;
+      pvCanvas.style.cssText = 'width:92px;height:104px;border-radius:6px;background:#1e293b;border:1px solid #475569;flex-shrink:0;';
+      const infoBox = document.createElement('div');
+      infoBox.style.cssText = 'font-size:11.5px;color:#cbd5e1;line-height:1.45;';
+      infoBox.innerHTML = '<div style="font-weight:700;color:#38bdf8;margin-bottom:2px;">Предпросмотр аватара</div><div>Меняй форму, брюки и волосы — силуэт и детали обновляются в реальном времени.</div>';
+      wrap.appendChild(pvCanvas);
+      wrap.appendChild(infoBox);
+      const bodyEl = modalContent.querySelector('.modal-body');
+      if (bodyEl) bodyEl.insertBefore(wrap, bodyEl.firstChild);
+    }
+
+    const drawPreview = () => {
+      const pctx = pvCanvas.getContext('2d');
+      if (!pctx) return;
+      pctx.clearRect(0, 0, pvCanvas.width, pvCanvas.height);
+      const av = {
+        shirt: shirtInp.value || '#0284c7',
+        pants: pantsInp.value || '#0f172a',
+        hair: hairInp.value || '#1e293b',
+        skin: '#f1c29b'
+      };
+      const lbl = (nameInp && nameInp.value.trim()) ? nameInp.value.trim() : 'Сотрудник';
+      if (renderer && typeof renderer._drawDetailedFigure === 'function') {
+        renderer._drawDetailedFigure(pctx, pvCanvas.width * 0.5, pvCanvas.height - 14, av, false, 0.4, false, 0, true, lbl, 1.35);
+      }
+    };
+
+    drawPreview();
+    shirtInp.addEventListener('input', drawPreview);
+    pantsInp.addEventListener('input', drawPreview);
+    hairInp.addEventListener('input', drawPreview);
+    if (nameInp) nameInp.addEventListener('input', drawPreview);
+  };
+})();
+// === STAFF AVATAR LIVE PREVIEW IN EDITOR END ===
+
 function openModal(html) {
   modalContent.innerHTML = html;
   backdrop.classList.add('open');

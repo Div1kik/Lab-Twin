@@ -156,7 +156,7 @@ export class LabRenderer {
   }
 
   isIsoActive(room) {
-    return !this.editMode && this.viewMode === 'iso' && room && (room.id === 'press_hall' || room.id === 'sample_prep' || room.id === 'xray_lab' || room.id === 'sports_hall' || room.id === 'floor1_corridor' || room.id === 'floor1_suite');
+    return !this.editMode && this.viewMode === 'iso' && room && (room.id === 'press_hall' || room.id === 'core_opening' || room.id === 'sample_prep' || room.id === 'xray_lab' || room.id === 'sports_hall' || room.id === 'floor1_corridor' || room.id === 'floor1_suite' || room.id === 'floor1_corridor' || room.id === 'floor1_suite');
   }
 
   _getIsoAngle(room) {
@@ -1573,7 +1573,7 @@ export class LabRenderer {
     const btnSize = 28;
     const gap = 5;
     const isIso = this.isIsoActive(room);
-    const has3D = room && (room.id === 'press_hall' || room.id === 'sample_prep' || room.id === 'xray_lab' || room.id === 'sports_hall' || room.id === 'floor1_corridor' || room.id === 'floor1_suite');
+    const has3D = room && (room.id === 'press_hall' || room.id === 'core_opening' || room.id === 'sample_prep' || room.id === 'xray_lab' || room.id === 'sports_hall' || room.id === 'floor1_corridor' || room.id === 'floor1_suite' || room.id === 'floor1_corridor' || room.id === 'floor1_suite');
     const viewBtnW = has3D ? 88 : 0;
     const baseX = width - (btnSize * 3 + gap * 2 + 12 + (viewBtnW ? viewBtnW + gap : 0));
     const baseY = height - btnSize - 10;
@@ -1762,6 +1762,169 @@ export class LabRenderer {
       ctx.fillStyle = '#38bdf8';
       ctx.textAlign = 'center';
       ctx.fillText(eq.name, lx, ly + 2.6);
+    }
+
+    ctx.restore();
+  }
+
+  _drawDetailedFigure(ctx, cx, footY, av, isLabCoat, phase, working, tVal, isHovered, nameLabel, scaleMul = 1) {
+    const stride = Math.sin(phase);
+    const stepLiftL = Math.max(0, Math.cos(phase)) * 3.2;
+    const stepLiftR = Math.max(0, -Math.cos(phase)) * 3.2;
+    const workSwing = working ? Math.sin(tVal * 5.2) : 0;
+    const bob = (Math.abs(stride) > 0.05 || working) ? Math.abs(Math.cos(phase)) * 1.8 : 0;
+
+    const hipY = footY - 14 * scaleMul - bob;
+    const kneeY = footY - 7 * scaleMul - bob * 0.5;
+    const shY = footY - 27 * scaleMul - bob;
+    const neckY = shY - 3 * scaleMul;
+    const headY = shY - 10.5 * scaleMul;
+
+    const hipLX = cx - 4.5 * scaleMul;
+    const hipRX = cx + 4.5 * scaleMul;
+    const footLX = cx - 4.8 * scaleMul - stride * 5.2 * scaleMul;
+    const footLY = footY - stepLiftL * scaleMul;
+    const footRX = cx + 4.8 * scaleMul + stride * 5.2 * scaleMul;
+    const footRY = footY - stepLiftR * scaleMul;
+
+    const kneeLX = (hipLX + footLX) * 0.5 - 1 * scaleMul;
+    const kneeLY = kneeY;
+    const kneeRX = (hipRX + footRX) * 0.5 + 1 * scaleMul;
+    const kneeRY = kneeY;
+
+    ctx.save();
+    if (isHovered) {
+      ctx.shadowColor = '#38bdf8';
+      ctx.shadowBlur = 14;
+    }
+
+    // Контактная тень на полу
+    ctx.fillStyle = 'rgba(15, 23, 42, 0.36)';
+    ctx.beginPath();
+    ctx.ellipse(cx + 2 * scaleMul, footY + 1.5 * scaleMul, 15 * scaleMul, 5 * scaleMul, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Ноги (бедро -> колено -> голень -> обувь)
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    ctx.strokeStyle = av.pants || '#0f172a';
+    ctx.lineWidth = 4.6 * scaleMul;
+    ctx.beginPath();
+    ctx.moveTo(hipLX, hipY); ctx.lineTo(kneeLX, kneeLY); ctx.lineTo(footLX, footLY);
+    ctx.moveTo(hipRX, hipY); ctx.lineTo(kneeRX, kneeRY); ctx.lineTo(footRX, footRY);
+    ctx.stroke();
+
+    // Обувь
+    ctx.fillStyle = '#1e293b';
+    ctx.beginPath();
+    ctx.ellipse(footLX + 1.5 * scaleMul, footLY + 1 * scaleMul, 4.2 * scaleMul, 2.2 * scaleMul, 0, 0, Math.PI * 2);
+    ctx.ellipse(footRX + 1.5 * scaleMul, footRY + 1 * scaleMul, 4.2 * scaleMul, 2.2 * scaleMul, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Торс с объёмным градиентом и деталями формы
+    const torsoW = 21 * scaleMul;
+    const torsoH = 15 * scaleMul;
+    const torsoX = cx - torsoW * 0.5;
+    const torsoY = shY - 1 * scaleMul;
+
+    const tGrad = ctx.createLinearGradient(torsoX, torsoY, torsoX + torsoW, torsoY + torsoH);
+    const baseShirt = isLabCoat ? '#f8fafc' : (av.shirt || '#0284c7');
+    tGrad.addColorStop(0, baseShirt);
+    tGrad.addColorStop(1, isLabCoat ? '#cbd5e1' : 'rgba(15,23,42,0.28)');
+    ctx.fillStyle = baseShirt;
+    this.roundRect(ctx, torsoX, torsoY, torsoW, torsoH, 5.5 * scaleMul, true, false);
+    ctx.fillStyle = tGrad;
+    this.roundRect(ctx, torsoX, torsoY, torsoW, torsoH, 5.5 * scaleMul, true, false);
+
+    // Детали формы / халата / ремень
+    if (isLabCoat) {
+      ctx.strokeStyle = '#64748b';
+      ctx.lineWidth = 1.2 * scaleMul;
+      ctx.beginPath();
+      ctx.moveTo(cx, torsoY + 1 * scaleMul);
+      ctx.lineTo(cx, torsoY + torsoH - 1 * scaleMul);
+      ctx.stroke();
+    } else {
+      ctx.strokeStyle = 'rgba(250, 204, 21, 0.75)';
+      ctx.lineWidth = 1.6 * scaleMul;
+      ctx.beginPath();
+      ctx.moveTo(torsoX + 2.5 * scaleMul, torsoY + torsoH - 3 * scaleMul);
+      ctx.lineTo(torsoX + torsoW - 2.5 * scaleMul, torsoY + torsoH - 3 * scaleMul);
+      ctx.stroke();
+    }
+
+    ctx.strokeStyle = isHovered ? '#38bdf8' : 'rgba(255,255,255,0.85)';
+    ctx.lineWidth = (isHovered ? 2.1 : 1.3) * scaleMul;
+    this.roundRect(ctx, torsoX, torsoY, torsoW, torsoH, 5.5 * scaleMul, false, true);
+
+    // Шея
+    ctx.fillStyle = av.skin || '#f1c29b';
+    ctx.fillRect(cx - 3 * scaleMul, neckY, 6 * scaleMul, 4 * scaleMul);
+
+    // Руки (плечо -> локоть -> кисть)
+    const shLX = torsoX + 1.5 * scaleMul;
+    const shRX = torsoX + torsoW - 1.5 * scaleMul;
+    const elbLX = shLX - 2.5 * scaleMul + stride * 2.5 * scaleMul;
+    const elbLY = shY + 6.5 * scaleMul;
+    const elbRX = shRX + 2.5 * scaleMul - stride * 2.5 * scaleMul;
+    const elbRY = shY + 6.5 * scaleMul;
+
+    const handLX = working ? cx - 7 * scaleMul + workSwing * 5 * scaleMul : elbLX - 1 * scaleMul + stride * 3 * scaleMul;
+    const handLY = working ? shY + 4 * scaleMul - Math.abs(workSwing) * 4 * scaleMul : shY + 12 * scaleMul - stride * 2 * scaleMul;
+    const handRX = working ? cx + 7 * scaleMul - workSwing * 5 * scaleMul : elbRX + 1 * scaleMul - stride * 3 * scaleMul;
+    const handRY = working ? shY + 4 * scaleMul - Math.abs(workSwing) * 4 * scaleMul : shY + 12 * scaleMul + stride * 2 * scaleMul;
+
+    ctx.strokeStyle = baseShirt;
+    ctx.lineWidth = 4 * scaleMul;
+    ctx.beginPath();
+    ctx.moveTo(shLX, shY + 1.5 * scaleMul); ctx.lineTo(elbLX, elbLY); ctx.lineTo(handLX, handLY);
+    ctx.moveTo(shRX, shY + 1.5 * scaleMul); ctx.lineTo(elbRX, elbRY); ctx.lineTo(handRX, handRY);
+    ctx.stroke();
+
+    // Кисти рук
+    ctx.fillStyle = av.skin || '#f1c29b';
+    ctx.beginPath();
+    ctx.arc(handLX, handLY, 2.7 * scaleMul, 0, Math.PI * 2);
+    ctx.arc(handRX, handRY, 2.7 * scaleMul, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Голова, черты лица и волосы
+    const headR = 7.2 * scaleMul;
+    ctx.fillStyle = av.skin || '#f1c29b';
+    ctx.beginPath();
+    ctx.arc(cx, headY, headR, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Лёгкая тень под волосами и глаза
+    ctx.fillStyle = '#0f172a';
+    ctx.beginPath();
+    ctx.arc(cx - 2.2 * scaleMul, headY + 0.5 * scaleMul, 1.15 * scaleMul, 0, Math.PI * 2);
+    ctx.arc(cx + 2.2 * scaleMul, headY + 0.5 * scaleMul, 1.15 * scaleMul, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = av.hair || '#1e293b';
+    ctx.beginPath();
+    ctx.arc(cx, headY - 1.4 * scaleMul, headR * 1.03, Math.PI * 0.96, Math.PI * 2.04);
+    ctx.fill();
+
+    if (working) {
+      ctx.fillStyle = '#38bdf8';
+      ctx.beginPath();
+      ctx.arc(cx + 11 * scaleMul, headY - 4 * scaleMul, 2.4 * scaleMul + Math.abs(workSwing) * 1.2 * scaleMul, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    ctx.shadowBlur = 0;
+
+    if (nameLabel) {
+      ctx.font = `bold ${Math.round(10.5 * Math.max(0.9, Math.min(1.25, scaleMul)))}px "Inter","Segoe UI",system-ui,sans-serif`;
+      const tw = ctx.measureText(nameLabel).width + 12;
+      const tagY = headY - headR - 11 * scaleMul;
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.92)';
+      this.roundRect(ctx, cx - tw * 0.5, tagY - 7, tw, 15, 4, true, false);
+      ctx.fillStyle = '#f8fafc';
+      ctx.textAlign = 'center';
+      ctx.fillText(nameLabel, cx, tagY + 3.5);
     }
 
     ctx.restore();
