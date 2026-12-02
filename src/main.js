@@ -2164,8 +2164,7 @@ function openStaffProfileModal(npc) {
 
     if (false && currentRoomId === 'floor1_corridor') {
       ctx.save();
-      ctx.fillStyle = '#f8fafc';
-      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      return; // Отрисовка идёт в полноценном изометрическом 3D-макете LabRenderer
 
       // Центральный коридор всего этажа
       ctx.fillStyle = '#e0f2fe';
