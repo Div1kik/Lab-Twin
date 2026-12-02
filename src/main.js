@@ -3380,7 +3380,7 @@ function openStaffProfileModal(npc) {
     sofaH: { x: 165, y: 88, w: 86, h: 20 },
     sofaV: { x: 165, y: 108, w: 20, h: 54 },
     flowers: { x: 258, y: 144, r: 10 },
-    coffee: { x: 294, y: 220, w: 26, h: 20 }
+    coffee: { x: 255, y: 382, w: 26, h: 20 }
   };
 
   const CORRIDOR_ZONES = [
@@ -3787,6 +3787,17 @@ function openStaffProfileModal(npc) {
       drawBox(SUITE_LAYOUT.electrician, '#f0f9ff', '#0284c7', '#0369a1');
       drawBox(SUITE_LAYOUT.office, '#ffffff', '#1d4ed8', '#1e3a8a');
       drawBox(SUITE_LAYOUT.rightWing, '#f8fafc', '#60a5fa', '#1e3a8a');
+
+            // Кофемашина на своём месте по чертежу (в зоне входа/прохода блока со спуском вниз)
+      ctx.fillStyle = '#ffedd5';
+      ctx.fillRect(285, 130, 32, 24);
+      ctx.strokeStyle = '#ea580c';
+      ctx.lineWidth = 1.5;
+      ctx.strokeRect(285, 130, 32, 24);
+      ctx.fillStyle = '#9a3412';
+      ctx.font = `600 9px ${FONT_STACK}`;
+      ctx.textAlign = 'center';
+      ctx.fillText('Кофе', 301, 124);
 
       // Лестница вниз (оранжевый акцент -> переход в прессовый зал)
       const st = SUITE_LAYOUT.stairsDown;
