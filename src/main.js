@@ -2844,3 +2844,123 @@ function openStaffProfileModal(npc) {
   }, true);
 })();
 // === FLOOR1 3D SCREEN HITTEST HOOK END ===
+
+// === FLOOR1 SUITE STAIRS & STAFF ROUTE CONTROL FIX START ===
+(function fixSuiteStairsAndStaffControls() {
+  if (window.__suiteStairsAndStaffControlsFixed) return;
+  window.__suiteStairsAndStaffControlsFixed = true;
+
+  // При двойном клике по сотруднику в режиме редактора открываем его профиль/настройку (одиночный клик — выделение и перетаскивание)
+  canvas.addEventListener('dblclick', (e) => {
+    if (!editMode || routeDrawingMode) return;
+    const { x, y } = getCanvasPos(e);
+    const hit = hitTestStaff(x, y);
+    if (hit && hit.data) {
+      e.stopImmediatePropagation();
+      selectedStaff = hit.data;
+      renderer.routeEditStaff = selectedStaff;
+      updateEdInfo();
+      openStaffEditorModal(hit.data);
+    }
+  }, true);
+
+  // Добавляем кнопку "⚙ Настроить" в редактор для выбранного сотрудника
+  if (editorBar && !editorBar.querySelector('#edCfgStaff')) {
+    const btnCfg = document.createElement('button');
+    btnCfg.id = 'edCfgStaff';
+    btnCfg.type = 'button';
+    btnCfg.textContent = '⚙ Сотрудник';
+    btnCfg.style.cssText = 'display:none;background:#0f766e;color:#fff;border:none;border-radius:5px;padding:5px 8px;font-size:10.5px;font-weight:700;cursor:pointer;';
+    btnCfg.onclick = () => {
+      const target = selectedStaff || npcState.find((n) => n.roomId === currentRoomId) || npcState[0];
+      if (target) openStaffEditorModal(target);
+    };
+    editorBar.insertBefore(btnCfg, edExport);
+
+    const origUpdateEdInfo = updateEdInfo;
+    updateEdInfo = function patchedUpdateEdInfo() {
+      origUpdateEdInfo();
+      btnCfg.style.display = (editMode && edTool === 'eq') ? 'inline-block' : 'none';
+    };
+  }
+
+  // Отрисовываем лестницу в узкой левой части (около 2/3 высоты) в комнате floor1_suite поверх 3D-макета
+  const origRenderExt = window.renderStableExtensionsOverlay;
+  window.renderStableExtensionsOverlay = function patchedRenderExt() {
+    if (typeof origRenderExt === 'function') origRenderExt();
+    if (currentRoomId !== 'floor1_suite') return;
+    const ctx = (renderer && renderer.ctx) ? renderer.ctx : canvas.getContext('2d');
+    if (!ctx) return;
+
+    const x0 = 28, y0 = 36;
+    const stX = x0 + 44, stY = y0 + 52, stW = 76, stH = 245;
+    const isIso = renderer && typeof renderer.isIsoActive === 'function' && renderer.isIsoActive(ROOMS.floor1_suite);
+
+    ctx.save();
+    if (isIso && typeof renderer._drawIsoPrism === 'function') {
+      renderer._drawIsoPrism(ctx, ROOMS.floor1_suite, stX, stY, stW, stH, 10, 14, '#fff7ed', '#fdba74', '#ea580c', '#c2410c', 0.96);
+      for (let i = 1; i < 10; i++) {
+        const sy = stY + (stH / 10) * i;
+        renderer._drawIsoPrism(ctx, ROOMS.floor1_suite, stX + 8, sy, stW - 16, 6, 24, 3, '#fed7aa', '#ea580c', '#c2410c', 'rgba(154,52,18,0.35)', 0.95);
+      }
+      const sp = renderer.worldToScreen(stX + stW * 0.5, stY + stH * 0.5, ROOMS.floor1_suite, 32);
+      ctx.fillStyle = '#9a3412';
+      ctx.font = '600 10px "Inter","Segoe UI",system-ui,sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('Лестница в прессовый зал', sp.x, sp.y);
+    } else {
+      ctx.fillStyle = '#fff7ed';
+      ctx.fillRect(stX, stY, stW, stH);
+      ctx.strokeStyle = '#ea580c';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(stX, stY, stW, stH);
+      for (let i = 1; i < 10; i++) {
+        const sy = stY + (stH / 10) * i;
+        ctx.beginPath(); ctx.moveTo(stX + 6, sy); ctx.lineTo(stX + stW - 6, sy); ctx.stroke();
+      }
+      ctx.fillStyle = '#9a3412';
+      ctx.font = '600 10px "Inter","Segoe UI",system-ui,sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('Лестница в прессовый зал', stX + stW * 0.5, stY + stH + 14);
+    }
+    ctx.restore();
+  };
+
+  // Клик по лестнице в floor1_suite переводит в прессовый зал
+  canvas.addEventListener('click', (e) => {
+    if (editMode || currentRoomId !== 'floor1_suite') return;
+    const rect = canvas.getBoundingClientRect();
+    const sx = ((e.clientX - rect.left) / Math.max(1, rect.width)) * canvas.width;
+    const sy = ((e.clientY - rect.top) / Math.max(1, rect.height)) * canvas.height;
+    const room = ROOMS.floor1_suite;
+    const x0 = 28, y0 = 36;
+    const stX = x0 + 44, stY = y0 + 52, stW = 76, stH = 245;
+
+    let hitStairs = false;
+    if (renderer && typeof renderer.isIsoActive === 'function' && renderer.isIsoActive(room)) {
+      const pts = [
+        renderer.worldToScreen(stX, stY, room, 24),
+        renderer.worldToScreen(stX + stW, stY, room, 24),
+        renderer.worldToScreen(stX + stW, stY + stH, room, 24),
+        renderer.worldToScreen(stX, stY + stH, room, 24)
+      ];
+      let inside = false;
+      for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) {
+        const xi = pts[i].x, yi = pts[i].y, xj = pts[j].x, yj = pts[j].y;
+        if (((yi > sy) !== (yj > sy)) && (sx < (xj - xi) * (sy - yi) / ((yj - yi) || 1e-6) + xi)) {
+          inside = !inside;
+        }
+      }
+      hitStairs = inside;
+    } else {
+      const wp = renderer.screenToWorld(sx, sy, room);
+      hitStairs = wp.x >= stX && wp.x <= stX + stW && wp.y >= stY && wp.y <= stY + stH;
+    }
+
+    if (hitStairs && ROOMS.press_hall) {
+      e.stopImmediatePropagation();
+      setRoom('press_hall');
+    }
+  }, true);
+})();
+// === FLOOR1 SUITE STAIRS & STAFF ROUTE CONTROL FIX END ===
