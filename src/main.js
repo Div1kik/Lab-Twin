@@ -3082,3 +3082,227 @@ function openStaffProfileModal(npc) {
   }, true);
 })();
 // === SANYA (ELECTRICIAN + MINIGAMES) & MAXIM (OFFICE 2 MONITORS) END ===
+
+// === MAP SPOT MEETING SCHEDULER START ===
+(function initMapSpotMeetingScheduler() {
+  if (window.__mapSpotMeetingSchedulerInit) return;
+  window.__mapSpotMeetingSchedulerInit = true;
+
+  const MEETINGS_KEY = 'labtwin_map_meetings_v1';
+
+  function loadMeetings() {
+    try {
+      const raw = localStorage.getItem(MEETINGS_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed)) return parsed;
+      }
+    } catch (_) {}
+    return [];
+  }
+
+  function saveMeetings(list) {
+    try {
+      localStorage.setItem(MEETINGS_KEY, JSON.stringify(list));
+    } catch (_) {}
+  }
+
+  let meetings = loadMeetings();
+
+  function formatSpotTitle(spot) {
+    if (!spot) return 'Выбранное место на карте';
+    if (spot.num && spot.title) return `№ ${spot.num} • ${spot.title}`;
+    return spot.title || spot.name || spot.label || 'Выбранное место на карте';
+  }
+
+  function openSpotMeetingModal(spot) {
+    const spotKey = String(spot.id || spot.num || formatSpotTitle(spot));
+    const spotTitle = formatSpotTitle(spot);
+    const spotDesc = spot.desc || spot.hint || 'Точка на плане/карте лаборатории';
+    const targetRoomId = spot.targetRoomId || currentRoomId;
+
+    const staffChoices = (Array.isArray(npcState) && npcState.length)
+      ? npcState.map((n) => `<option value="${n.name}">${n.name}${n.role ? ' — ' + n.role : ''}</option>`).join('')
+      : '<option value="Саня">Саня</option><option value="Максим">Максим</option><option value="Юлия">Юлия</option>';
+
+    const renderModalBody = () => {
+      const spotMeetings = meetings.filter((m) => m.spotKey === spotKey);
+      const listHtml = spotMeetings.length
+        ? spotMeetings.map((m, idx) => `
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;background:#f8fafc;border:1px solid #cbd5e1;border-radius:7px;padding:7px 9px;">
+              <div>
+                <div style="font-size:12px;font-weight:700;color:#0f172a;">${m.topic || 'Встреча'}</div>
+                <div style="font-size:11px;color:#334155;">${m.when || 'Время не указано'} • Участник: ${m.person || 'Команда'}</div>
+                ${m.note ? `<div style="font-size:10.5px;color:#64748b;margin-top:2px;">${m.note}</div>` : ''}
+              </div>
+              <button type="button" data-del-mtg="${idx}" style="background:#fff7ed;color:#c2410c;border:1px solid #fdba74;border-radius:6px;padding:4px 8px;font-size:11px;font-weight:600;cursor:pointer;">✕</button>
+            </div>
+          `).join('')
+        : '<div style="font-size:11.5px;color:#64748b;">На это место пока нет назначенных встреч.</div>';
+
+      openModal(`
+        <div class="modal-header">
+          <div>
+            <div class="modal-title">${spotTitle}</div>
+            <div class="modal-tag">${spotDesc}</div>
+          </div>
+          <button id="mClose">✕</button>
+        </div>
+        <div class="modal-body" style="display:flex;flex-direction:column;gap:9px;font-size:12px;">
+          <div style="background:#f0f9ff;border:1px solid #93c5fd;border-radius:8px;padding:9px;display:flex;flex-direction:column;gap:7px;">
+            <div style="font-weight:700;color:#1e3a8a;">Назначить встречу в этом месте</div>
+            <label style="display:flex;flex-direction:column;gap:3px;">
+              <span>Тема встречи</span>
+              <input id="mtgTopic" type="text" placeholder="Например: Сверка образцов / Обсуждение задачи" style="background:#ffffff;color:#0f172a;border:1px solid #93c5fd;border-radius:6px;padding:6px 8px;" />
+            </label>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+              <label style="display:flex;flex-direction:column;gap:3px;">
+                <span>Дата и время</span>
+                <input id="mtgWhen" type="datetime-local" style="background:#ffffff;color:#0f172a;border:1px solid #93c5fd;border-radius:6px;padding:5px 7px;" />
+              </label>
+              <label style="display:flex;flex-direction:column;gap:3px;">
+                <span>Участник</span>
+                <select id="mtgPerson" style="background:#ffffff;color:#0f172a;border:1px solid #93c5fd;border-radius:6px;padding:6px 7px;">
+                  ${staffChoices}
+                </select>
+              </label>
+            </div>
+            <label style="display:flex;flex-direction:column;gap:3px;">
+              <span>Заметка</span>
+              <input id="mtgNote" type="text" placeholder="Детали или материалы с собой" style="background:#ffffff;color:#0f172a;border:1px solid #93c5fd;border-radius:6px;padding:6px 8px;" />
+            </label>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:2px;">
+              <button type="button" id="mtgCreate" style="background:#ea580c;color:#ffffff;border:none;border-radius:6px;padding:6px 12px;font-weight:700;cursor:pointer;">📅 Назначить встречу</button>
+              ${(targetRoomId && ROOMS && ROOMS[targetRoomId]) ? `<button type="button" id="mtgGoRoom" style="background:#1d4ed8;color:#ffffff;border:none;border-radius:6px;padding:6px 12px;font-weight:600;cursor:pointer;">Перейти в помещение</button>` : ''}
+            </div>
+          </div>
+
+          <div style="display:flex;flex-direction:column;gap:6px;max-height:150px;overflow-y:auto;">
+            <div style="font-weight:700;color:#0f172a;">Запланировано здесь (${spotMeetings.length})</div>
+            ${listHtml}
+          </div>
+        </div>
+        <div class="modal-actions">
+          <button id="mCancel">Закрыть</button>
+        </div>
+      `);
+
+      modalContent.querySelector('#mClose').onclick = closeModal;
+      modalContent.querySelector('#mCancel').onclick = closeModal;
+
+      const goBtn = modalContent.querySelector('#mtgGoRoom');
+      if (goBtn) {
+        goBtn.onclick = () => {
+          closeModal();
+          setRoom(targetRoomId);
+        };
+      }
+
+      modalContent.querySelector('#mtgCreate').onclick = () => {
+        const topic = (modalContent.querySelector('#mtgTopic').value || '').trim() || `Встреча: ${spotTitle}`;
+        const rawWhen = (modalContent.querySelector('#mtgWhen').value || '').trim();
+        const when = rawWhen ? rawWhen.replace('T', ' ') : 'Сегодня';
+        const person = modalContent.querySelector('#mtgPerson').value || 'Сотрудник';
+        const note = (modalContent.querySelector('#mtgNote').value || '').trim();
+
+        meetings.unshift({
+          id: 'mtg_' + Date.now().toString(36),
+          spotKey,
+          spotTitle,
+          topic,
+          when,
+          person,
+          note
+        });
+        saveMeetings(meetings);
+        renderModalBody();
+      };
+
+      modalContent.querySelectorAll('[data-del-mtg]').forEach((btn) => {
+        btn.onclick = () => {
+          const idxInSpot = Number(btn.dataset.delMtg);
+          const filtered = meetings.filter((m) => m.spotKey === spotKey);
+          const targetObj = filtered[idxInSpot];
+          if (targetObj) {
+            meetings = meetings.filter((m) => m !== targetObj);
+            saveMeetings(meetings);
+            renderModalBody();
+          }
+        };
+      });
+    };
+
+    renderModalBody();
+  }
+
+  function findSpotAtCanvasPoint(cx, cy) {
+    const room = ROOMS[currentRoomId];
+    if (!room) return null;
+
+    if (renderer && typeof renderer.isIsoActive === 'function' && renderer.isIsoActive(room) && typeof renderer.hitTestFloor1Full3D === 'function') {
+      const isoHit = renderer.hitTestFloor1Full3D(cx, cy, room);
+      if (isoHit && isoHit.data) {
+        return {
+          ...isoHit.data,
+          id: isoHit.data.id || isoHit.kind
+        };
+      }
+    }
+
+    const sch = window.__floor1SchemeState;
+    if (sch && Array.isArray(sch.rooms)) {
+      for (let i = sch.rooms.length - 1; i >= 0; i--) {
+        const r = sch.rooms[i];
+        if (cx >= r.x && cx <= r.x + r.w && cy >= r.y && cy <= r.y + r.h) {
+          return r;
+        }
+      }
+    }
+    return null;
+  }
+
+  // Клик мышью по месту на карте/схеме (в не-редакторском режиме) открывает окно выбора места со встречей
+  canvas.addEventListener('click', (e) => {
+    if (editMode) return;
+    if (currentRoomId !== 'floor1_corridor' && currentRoomId !== 'floor1_suite') return;
+    const rect = canvas.getBoundingClientRect();
+    const cx = ((e.clientX - rect.left) / Math.max(1, rect.width)) * canvas.width;
+    const cy = ((e.clientY - rect.top) / Math.max(1, rect.height)) * canvas.height;
+    const spot = findSpotAtCanvasPoint(cx, cy);
+    if (!spot) return;
+
+    e.stopImmediatePropagation();
+    openSpotMeetingModal(spot);
+  }, true);
+
+  // Короткий тап по месту на сенсорном экране также открывает окно встречи для выбранного места
+  let tapStart = null;
+  canvas.addEventListener('touchstart', (e) => {
+    if (editMode || !e.touches || e.touches.length !== 1) return;
+    const t = e.touches[0];
+    tapStart = { x: t.clientX, y: t.clientY, time: Date.now() };
+  }, { passive: true });
+
+  canvas.addEventListener('touchend', (e) => {
+    const s = tapStart;
+    tapStart = null;
+    const t = e.changedTouches && e.changedTouches[0];
+    if (editMode || !s || !t) return;
+    if (currentRoomId !== 'floor1_corridor' && currentRoomId !== 'floor1_suite') return;
+
+    const dist = Math.hypot(t.clientX - s.x, t.clientY - s.y);
+    const dt = Date.now() - s.time;
+    if (dist > 14 || dt > 550) return;
+
+    const rect = canvas.getBoundingClientRect();
+    const cx = ((t.clientX - rect.left) / Math.max(1, rect.width)) * canvas.width;
+    const cy = ((t.clientY - rect.top) / Math.max(1, rect.height)) * canvas.height;
+    const spot = findSpotAtCanvasPoint(cx, cy);
+    if (!spot) return;
+
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    openSpotMeetingModal(spot);
+  }, { passive: false });
+})();
+// === MAP SPOT MEETING SCHEDULER END ===
