@@ -1762,7 +1762,7 @@ function openStaffProfileModal(npc) {
   if (window.__cleanWhiteBlueFloor1Mounted) return;
   window.__cleanWhiteBlueFloor1Mounted = true;
 
-  const SCHEME_KEY = 'labtwin_floor1_scheme_full_v8';
+  const SCHEME_KEY = 'labtwin_floor1_scheme_full_v9';
   const PROFILE_KEY = 'labtwin_custom_player_profile_v1';
   const CUSTOM_NPC_ID = 'emp_player_custom';
   const FONT_STACK = '"Inter","Segoe UI",system-ui,-apple-system,sans-serif';

@@ -2020,7 +2020,7 @@ export class LabRenderer {
     const rawRooms = (sch && Array.isArray(sch.rooms) && sch.rooms.length)
       ? sch.rooms
       : [
-          { id: 'fp_101', num: '101', title: 'Кабинет 101', desc: 'Помещение вдоль коридора', targetRoomId: 'floor1_suite', accent: 'blue', x: 196, y: 84, w: 66, h: 120 },
+          { id: 'fp_101', num: '101', title: 'Кабинет 101', desc: 'Помещение вдоль коридора', targetRoomId: 'press_hall', accent: 'blue', x: 196, y: 84, w: 66, h: 120 },
           { id: 'fp_18_m', num: '18 (М)', title: 'Микроскоп (М)', desc: 'Кабинет радиомикроскопа', targetRoomId: 'xray_lab', accent: 'blue', x: 748, y: 76, w: 158, h: 128 },
           { id: 'fp_k_suite', num: '06-07 (К)', title: 'Блок со спуском вниз', desc: 'Отдельное помещение со своей структурой и лестницей вниз', targetRoomId: 'floor1_suite', accent: 'orange', x: 166, y: 378, w: 168, h: 170 }
         ];
@@ -2030,7 +2030,7 @@ export class LabRenderer {
       num: r.num,
       title: r.title,
       desc: r.desc,
-      targetRoomId: r.targetRoomId,
+      targetRoomId: r.targetRoomId || 'press_hall',
       accent: r.accent,
       x: corX + ((r.x - 76) / 838) * corW,
       y: r.y < 220 ? (y0 + 18) : (corY + corH + 22),
@@ -2053,7 +2053,6 @@ export class LabRenderer {
     if (!room || !this.isIsoActive(room)) return null;
     const x0 = 28, y0 = 36;
     const x1 = room.width || 740;
-    const y1 = this.canvas.height - 20;
 
     const polyHit = (pts) => {
       let inside = false;
@@ -2074,7 +2073,7 @@ export class LabRenderer {
     ]);
 
     if (room.id === 'floor1_corridor') {
-      const lay = this._getFloor1Rooms3D(room, x0, y0, x1, y1);
+      const lay = this._getFloor1Rooms3D(room, x0, y0, x1, this.canvas.height - 20);
       const sh = lay.shaft;
       if (polyHit(prismTopPoly(sh.x, sh.y, sh.w, sh.h, 12))) {
         return { kind: 'shaft', data: sh };
@@ -2160,11 +2159,29 @@ export class LabRenderer {
       ctx.restore();
     }
 
+    if (room.id === 'core_opening') {
+      // Объёмный освещённый коридор вскрытия и ряды керновых ящиков
+      this._drawIsoPrism(ctx, room, x0 + 48, y0 + 54, 860, 165, 0, 10, '#fef3c7', '#d97706', '#b45309', '#92400e', 0.95);
+      this._drawIsoPrism(ctx, room, x0 + 210, y0 + 340, 560, 125, 0, 12, '#e2e8f0', '#64748b', '#475569', '#334155', 0.95);
+      const cLbl = this.worldToScreen(x0 + 490, y0 + 402, room, 20);
+      ctx.save();
+      ctx.fillStyle = '#0f172a';
+      ctx.font = `600 10.5px ${font}`;
+      ctx.textAlign = 'center';
+      ctx.fillText('Зона вскрытия, описания и разметки керна', cLbl.x, cLbl.y);
+      ctx.restore();
+    }
+
     if (room.id === 'floor1_suite') {
       this._drawIsoPrism(ctx, room, x0 + 24, y0 + 24, 120, 380, 0, 10, '#f0f9ff', '#93c5fd', '#60a5fa', '#2563eb', 0.92);
       this._drawIsoPrism(ctx, room, x0 + 144, y0 + 24, 140, 190, 0, 10, '#eff6ff', '#93c5fd', '#60a5fa', '#2563eb', 0.92);
       this._drawIsoPrism(ctx, room, x0 + 144, y0 + 214, 280, 190, 0, 10, '#ffffff', '#bfdbfe', '#93c5fd', '#2563eb', 0.92);
       this._drawIsoPrism(ctx, room, x0 + 424, y0 + 24, 220, 380, 0, 10, '#f0f9ff', '#93c5fd', '#60a5fa', '#2563eb', 0.92);
+
+      // Светло-бежевые перегородки и светло-коричневая дверь внутри блока
+      this._drawIsoPrism(ctx, room, x0 + 144, y0 + 24, 6, 380, 10, 28, '#f3eadc', '#cbb799', '#b8a182', 'rgba(30,58,138,0.22)', 0.94);
+      this._drawIsoPrism(ctx, room, x0 + 424, y0 + 24, 6, 380, 10, 28, '#f3eadc', '#cbb799', '#b8a182', 'rgba(30,58,138,0.22)', 0.94);
+      this._drawIsoPrism(ctx, room, x0 + 420, y0 + 250, 12, 34, 10, 24, '#d6ad7e', '#b88958', '#9c7348', '#7c552d', 0.98);
 
       const st = this._getFloor1SuiteStair3D(x0, y0);
       this._drawIsoPrism(ctx, room, st.x, st.y, st.w, st.h, 10, 14, '#fff7ed', '#fdba74', '#ea580c', '#c2410c', 0.96);
