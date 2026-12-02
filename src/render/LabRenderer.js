@@ -345,6 +345,7 @@ export class LabRenderer {
   }
 
   _renderIsometric3D(room, equipmentList, staffList, hoveredItem) {
+    const isFloor1Iso = Boolean(room && room.floorId === 'floor_1');
     const ctx = this.ctx;
     const { width, height } = this.canvas;
     ctx.save();
