@@ -1797,7 +1797,7 @@ function openStaffProfileModal(npc) {
 
       // Лестничный узел в левой части и отдельное помещение со спуском вниз (не проваливает в подвал сразу)
       { id: 'fp_stair_l', num: 'Лестн.', title: 'Лестница', desc: 'Лестничный узел в левой части этажа', x: 96, y: 428, w: 68, h: 120, targetRoomId: 'floor1_corridor', accent: 'blue' },
-      { id: 'fp_k_suite', num: '06-07 (К)', title: 'Блок со спуском вниз', desc: 'Отдельное помещение со своей структурой и лестницей вниз в подвал', x: 166, y: 378, w: 168, h: 170, targetRoomId: 'floor1_suite', accent: 'orange' },
+      { id: 'fp_k_suite', num: '06-07 (К)', title: 'Чайхона', desc: 'Отдельное помещение со своей структурой и лестницей вниз в подвал', x: 166, y: 378, w: 168, h: 170, targetRoomId: 'floor1_suite', accent: 'orange' },
 
       // Нижний ряд помещений вдоль коридора справа от блока со спуском вниз
       { id: 'fp_05', num: '05', title: 'Пом. 05', desc: 'Примыкает к блоку со спуском вниз', x: 336, y: 378, w: 84, h: 160, targetRoomId: 'floor1_corridor', accent: 'blue' },
@@ -3387,7 +3387,7 @@ function openStaffProfileModal(npc) {
     // Левый нижний узел — лестница вниз (в прессовый зал)
     { id: 'f1_stairs_left', num: 'Лестн.', title: 'Лестница вниз', desc: 'Спуск в прессовый зал (-1 этаж)', x: 100, y: 370, w: 72, h: 175, targetRoomId: 'press_hall', accent: 'orange' },
     // Основной блок по заметкам: К (кухонька), Электрик (Саня), Офис (Максим) — открывает само помещение floor1_suite!
-    { id: 'f1_suite_block', num: 'К / Эл / Офис', title: 'Блок со спуском вниз', desc: 'Кухонька (К), лестница в прессовый зал, электрик Саня (3D-принтер, паяльная станция) и офис Максима (2 монитора)', x: 180, y: 370, w: 285, h: 175, targetRoomId: 'floor1_suite', accent: 'orange' },
+    { id: 'f1_suite_block', num: 'К / Эл / Офис', title: 'Чайхона', desc: 'Кухонька (К), лестница в прессовый зал, электрик Саня (3D-принтер, паяльная станция) и офис Максима (2 монитора)', x: 180, y: 370, w: 285, h: 175, targetRoomId: 'floor1_suite', accent: 'orange' },
     // Правый зал блока
     { id: 'f1_right_room', num: '1.07', title: 'Смежный зал блока', desc: 'Правое помещение нижнего блока по плану', x: 475, y: 370, w: 230, h: 175, targetRoomId: 'floor1_suite', accent: 'blue' },
     // Верхний ряд помещений справа от зоны отдыха (Д и *)
@@ -3871,3 +3871,37 @@ function openStaffProfileModal(npc) {
   };
 })();
 // === UNIFIED CLEAN FLOOR1, SUITE, SANYA/MAXIM & MEETING PATCH END ===
+
+// === RENAME SUITE TO CHAYKHONA START ===
+(function renameSuiteToChaykhona() {
+  if (window.__chaykhonaRenamed) return;
+  window.__chaykhonaRenamed = true;
+
+  if (typeof ROOMS !== 'undefined' && ROOMS.floor1_suite) {
+    ROOMS.floor1_suite.name = 'Чайхона';
+    ROOMS.floor1_suite.subtitle = '1 этаж • Спуск в прессовый зал, два кабинета (Саня, Максим) и кофемашина';
+  }
+
+  const sch = window.__floor1SchemeState;
+  if (sch && Array.isArray(sch.rooms)) {
+    for (const r of sch.rooms) {
+      if (r.targetRoomId === 'floor1_suite' || r.id === 'fp_k_suite') {
+        if (r.id === 'fp_k_suite') {
+          r.num = 'Чайхона';
+          r.title = 'Чайхона (спуск, 2 кабинета, кофемашина)';
+          r.desc = 'Чайхона: спуск в прессовый зал, два кабинета (Саня и Максим) и кофемашина';
+        }
+      }
+    }
+  }
+
+  const origOpenModal = openModal;
+  openModal = function patchedChaykhonaModal(html) {
+    const fixedHtml = String(html || '')
+      .replaceAll('Блок 1 этажа (К • Лестница вниз • Электрик Саня • Офис Максим)', 'Чайхона')
+      .replaceAll('Блок со спуском в подвал (06–07)', 'Чайхона')
+      .replaceAll('Блок со спуском вниз', 'Чайхона');
+    return origOpenModal(fixedHtml);
+  };
+})();
+// === RENAME SUITE TO CHAYKHONA END ===
