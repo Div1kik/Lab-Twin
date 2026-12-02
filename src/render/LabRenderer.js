@@ -1847,15 +1847,101 @@ export class LabRenderer {
   }
 
 // === FLOOR 1 FULL 3D LAYOUT START ===
+  _getFloor1Rooms3D(room, x0, y0, x1, y1) {
+    const sch = (typeof window !== 'undefined' && window.__floor1SchemeState) ? window.__floor1SchemeState : null;
+    const corX = x0 + 20;
+    const corY = y0 + 168;
+    const corW = Math.max(260, (x1 - x0) - 40);
+    const corH = 112;
+
+    const rawRooms = (sch && Array.isArray(sch.rooms) && sch.rooms.length)
+      ? sch.rooms
+      : [
+          { id: 'fp_101', num: '101', title: 'Кабинет 101', desc: 'Помещение вдоль коридора', targetRoomId: 'floor1_suite', accent: 'blue', x: 196, y: 84, w: 66, h: 120 },
+          { id: 'fp_18_m', num: '18 (М)', title: 'Микроскоп (М)', desc: 'Кабинет радиомикроскопа', targetRoomId: 'xray_lab', accent: 'blue', x: 748, y: 76, w: 158, h: 128 },
+          { id: 'fp_k_suite', num: '06-07 (К)', title: 'Блок со спуском вниз', desc: 'Отдельное помещение со своей структурой и лестницей вниз', targetRoomId: 'floor1_suite', accent: 'orange', x: 166, y: 378, w: 168, h: 170 }
+        ];
+
+    const mapped = rawRooms.map((r) => ({
+      id: r.id,
+      num: r.num,
+      title: r.title,
+      desc: r.desc,
+      targetRoomId: r.targetRoomId,
+      accent: r.accent,
+      x: corX + ((r.x - 76) / 838) * corW,
+      y: r.y < 220 ? (y0 + 18) : (corY + corH + 22),
+      w: Math.max(34, (r.w / 838) * corW - 6),
+      h: r.y < 220 ? 128 : 138
+    }));
+
+    return {
+      corX, corY, corW, corH,
+      rooms: mapped,
+      shaft: { x: corX + 75, y: corY + corH + 46, w: 68, h: 58, targetRoomId: 'floor1_suite', label: 'Спуск вниз' }
+    };
+  }
+
+  _getFloor1SuiteStair3D(x0, y0) {
+    return { x: x0 + 44, y: y0 + 52, w: 76, h: 245, targetRoomId: 'press_hall', label: 'Лестница вниз' };
+  }
+
+  hitTestFloor1Full3D(sx, sy, room) {
+    if (!room || !this.isIsoActive(room)) return null;
+    const x0 = 28, y0 = 36;
+    const x1 = room.width || 740;
+    const y1 = this.canvas.height - 20;
+
+    const polyHit = (pts) => {
+      let inside = false;
+      for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) {
+        const xi = pts[i].x, yi = pts[i].y;
+        const xj = pts[j].x, yj = pts[j].y;
+        const intersect = ((yi > sy) !== (yj > sy)) && (sx < (xj - xi) * (sy - yi) / ((yj - yi) || 1e-6) + xi);
+        if (intersect) inside = !inside;
+      }
+      return inside;
+    };
+
+    const prismTopPoly = (x, y, w, h, z) => ([
+      this.worldToScreen(x, y, room, z),
+      this.worldToScreen(x + w, y, room, z),
+      this.worldToScreen(x + w, y + h, room, z),
+      this.worldToScreen(x, y + h, room, z)
+    ]);
+
+    if (room.id === 'floor1_corridor') {
+      const lay = this._getFloor1Rooms3D(room, x0, y0, x1, y1);
+      const sh = lay.shaft;
+      if (polyHit(prismTopPoly(sh.x, sh.y, sh.w, sh.h, 12))) {
+        return { kind: 'shaft', data: sh };
+      }
+      for (let i = lay.rooms.length - 1; i >= 0; i--) {
+        const it = lay.rooms[i];
+        const bHeight = it.accent === 'orange' ? 18 : 14;
+        if (polyHit(prismTopPoly(it.x, it.y, it.w, it.h, bHeight))) {
+          return { kind: 'room3d', data: it };
+        }
+      }
+    }
+
+    if (room.id === 'floor1_suite') {
+      const st = this._getFloor1SuiteStair3D(x0, y0);
+      if (polyHit(prismTopPoly(st.x, st.y, st.w, st.h, 24))) {
+        return { kind: 'stair3d', data: st };
+      }
+    }
+
+    return null;
+  }
+
   _renderFloor1Full3D(ctx, room, x0, y0, x1, y1, wallH, hoveredItem) {
     const font = '"Inter","Segoe UI",system-ui,-apple-system,sans-serif';
     const sch = (typeof window !== 'undefined' && window.__floor1SchemeState) ? window.__floor1SchemeState : null;
 
     if (room.id === 'floor1_corridor') {
-      const corX = x0 + 20;
-      const corY = y0 + 168;
-      const corW = Math.max(260, (x1 - x0) - 40);
-      const corH = 112;
+      const lay = this._getFloor1Rooms3D(room, x0, y0, x1, y1);
+      const { corX, corY, corW, corH, rooms: roomsList, shaft } = lay;
 
       // 3D-пол центрального коридора в бело-синих тонах
       this._drawIsoPrism(ctx, room, corX, corY, corW, corH, 0, 4, '#e0f2fe', '#bae6fd', '#93c5fd', 'rgba(30,58,138,0.28)', 0.95);
@@ -1868,25 +1954,6 @@ export class LabRenderer {
       ctx.fillText(`Коридор • 1 этаж • Блок ${(sch && sch.blockLetter) || 'Б'}`, cLbl.x, cLbl.y);
       ctx.restore();
 
-      const roomsList = (sch && Array.isArray(sch.rooms) && sch.rooms.length)
-        ? sch.rooms.map((r) => ({
-            id: r.id,
-            num: r.num,
-            title: r.title,
-            desc: r.desc,
-            targetRoomId: r.targetRoomId,
-            accent: r.accent,
-            x: corX + ((r.x - 76) / 838) * corW,
-            y: r.y < 220 ? (y0 + 18) : (corY + corH + 22),
-            w: Math.max(34, (r.w / 838) * corW - 6),
-            h: r.y < 220 ? 128 : 138
-          }))
-        : [
-            { id: 'r1', num: '101', title: 'Кабинет', desc: 'Помещение 1 этажа', targetRoomId: 'floor1_suite', accent: 'blue', x: corX + 20, y: y0 + 18, w: 120, h: 128 },
-            { id: 'r2', num: '108', title: 'Микроскоп', desc: 'Кабинет радиомикроскопа', targetRoomId: 'xray_lab', accent: 'blue', x: corX + corW - 150, y: y0 + 18, w: 130, h: 128 },
-            { id: 'r3', num: '06', title: 'Спуск вниз', desc: 'Узел со спуском вниз', targetRoomId: 'floor1_suite', accent: 'orange', x: corX + 40, y: corY + corH + 22, w: 155, h: 138 }
-          ];
-
       for (const item of roomsList) {
         const isOrange = item.accent === 'orange';
         const isHov = (sch && sch.hoveredRoomId === item.id) || (hoveredItem && hoveredItem.id === item.id);
@@ -1895,21 +1962,17 @@ export class LabRenderer {
         const rightCol = isOrange ? '#fb923c' : '#60a5fa';
         const bHeight = isOrange ? 18 : 14;
 
-        // 3D-объём помещения
-        this._drawIsoPrism(ctx, room, item.x, item.y, item.w, item.h, 1, bHeight, topCol, leftCol, rightCol, isOrange ? '#ea580c' : '#2563eb', 0.94);
+        this._drawIsoPrism(ctx, room, item.x, item.y, item.w, item.h, 1, bHeight, topCol, leftCol, rightCol, isOrange ? '#ea580c' : '#2563eb', 0.95);
 
-        // Светло-бежевые объёмные стены вокруг помещения
         const wt = 5;
         const wh = isOrange ? 34 : 30;
-        this._drawIsoPrism(ctx, room, item.x, item.y, item.w, wt, bHeight, wh, '#f3eadc', '#cbb799', '#b8a182', 'rgba(30,58,138,0.22)', 0.92);
-        this._drawIsoPrism(ctx, room, item.x, item.y, wt, item.h, bHeight, wh, '#f3eadc', '#b8a182', '#cbb799', 'rgba(30,58,138,0.22)', 0.92);
+        this._drawIsoPrism(ctx, room, item.x, item.y, item.w, wt, bHeight, wh, '#f3eadc', '#cbb799', '#b8a182', 'rgba(30,58,138,0.22)', 0.94);
+        this._drawIsoPrism(ctx, room, item.x, item.y, wt, item.h, bHeight, wh, '#f3eadc', '#b8a182', '#cbb799', 'rgba(30,58,138,0.22)', 0.94);
 
-        // Светло-коричневая объёмная дверь на сторону коридора
         const doorY = item.y < corY ? (item.y + item.h - 4) : (item.y - 2);
         const doorW = Math.min(28, Math.max(14, item.w * 0.35));
         this._drawIsoPrism(ctx, room, item.x + item.w * 0.5 - doorW * 0.5, doorY, doorW, 6, bHeight, 24, '#d6ad7e', '#b88958', '#9c7348', '#7c552d', 0.98);
 
-        // Подпись помещения в 3D
         const lblPt = this.worldToScreen(item.x + item.w * 0.5, item.y + item.h * 0.5, room, bHeight + wh + 6);
         ctx.save();
         ctx.fillStyle = isOrange ? '#9a3412' : '#1e3a8a';
@@ -1920,47 +1983,38 @@ export class LabRenderer {
       }
 
       // Узел спуска вниз с оранжевым акцентом
-      const shaftX = corX + 75;
-      const shaftY = corY + corH + 46;
-      const shaftW = 68;
-      const shaftH = 58;
-      this._drawIsoPrism(ctx, room, shaftX, shaftY, shaftW, shaftH, 2, 12, '#ffedd5', '#fb923c', '#ea580c', '#c2410c', 0.98);
+      this._drawIsoPrism(ctx, room, shaft.x, shaft.y, shaft.w, shaft.h, 2, 12, '#ffedd5', '#fb923c', '#ea580c', '#c2410c', 0.98);
       for (let s = 1; s < 5; s++) {
-        const sy = shaftY + (shaftH / 5) * s;
-        this._drawIsoPrism(ctx, room, shaftX + 6, sy, shaftW - 12, 4, 14, 3, '#fdba74', '#ea580c', '#c2410c', 'rgba(154,52,18,0.4)', 0.95);
+        const sy = shaft.y + (shaft.h / 5) * s;
+        this._drawIsoPrism(ctx, room, shaft.x + 6, sy, shaft.w - 12, 4, 14, 3, '#fdba74', '#ea580c', '#c2410c', 'rgba(154,52,18,0.4)', 0.95);
       }
-      const sLbl = this.worldToScreen(shaftX + shaftW * 0.5, shaftY + shaftH * 0.5, room, 24);
+      const sLbl = this.worldToScreen(shaft.x + shaft.w * 0.5, shaft.y + shaft.h * 0.5, room, 24);
       ctx.save();
       ctx.fillStyle = '#9a3412';
       ctx.font = `600 8.5px ${font}`;
       ctx.textAlign = 'center';
-      ctx.fillText('Спуск вниз', sLbl.x, sLbl.y);
+      ctx.fillText(shaft.label, sLbl.x, sLbl.y);
       ctx.restore();
     }
 
     if (room.id === 'floor1_suite') {
-      // Объёмный 3D-макет блока со спуском вниз
       this._drawIsoPrism(ctx, room, x0 + 24, y0 + 24, 120, 380, 0, 10, '#f0f9ff', '#93c5fd', '#60a5fa', '#2563eb', 0.92);
       this._drawIsoPrism(ctx, room, x0 + 144, y0 + 24, 140, 190, 0, 10, '#eff6ff', '#93c5fd', '#60a5fa', '#2563eb', 0.92);
       this._drawIsoPrism(ctx, room, x0 + 144, y0 + 214, 280, 190, 0, 10, '#ffffff', '#bfdbfe', '#93c5fd', '#2563eb', 0.92);
       this._drawIsoPrism(ctx, room, x0 + 424, y0 + 24, 220, 380, 0, 10, '#f0f9ff', '#93c5fd', '#60a5fa', '#2563eb', 0.92);
 
-      // Лестница в узкой левой части (~2/3 высоты) с оранжевым акцентом
-      const stX = x0 + 44;
-      const stY = y0 + 52;
-      const stW = 76;
-      const stH = 245;
-      this._drawIsoPrism(ctx, room, stX, stY, stW, stH, 10, 14, '#fff7ed', '#fdba74', '#ea580c', '#c2410c', 0.96);
+      const st = this._getFloor1SuiteStair3D(x0, y0);
+      this._drawIsoPrism(ctx, room, st.x, st.y, st.w, st.h, 10, 14, '#fff7ed', '#fdba74', '#ea580c', '#c2410c', 0.96);
       for (let i = 1; i < 10; i++) {
-        const sy = stY + (stH / 10) * i;
-        this._drawIsoPrism(ctx, room, stX + 8, sy, stW - 16, 6, 24, 3, '#fed7aa', '#ea580c', '#c2410c', 'rgba(154,52,18,0.35)', 0.95);
+        const sy = st.y + (st.h / 10) * i;
+        this._drawIsoPrism(ctx, room, st.x + 8, sy, st.w - 16, 6, 24, 3, '#fed7aa', '#ea580c', '#c2410c', 'rgba(154,52,18,0.35)', 0.95);
       }
-      const stP = this.worldToScreen(stX + stW * 0.5, stY + stH * 0.5, room, 34);
+      const stP = this.worldToScreen(st.x + st.w * 0.5, st.y + st.h * 0.5, room, 34);
       ctx.save();
       ctx.fillStyle = '#9a3412';
       ctx.font = `600 9.5px ${font}`;
       ctx.textAlign = 'center';
-      ctx.fillText('Лестница вниз', stP.x, stP.y);
+      ctx.fillText(st.label, stP.x, stP.y);
       ctx.restore();
     }
   }

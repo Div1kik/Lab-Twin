@@ -2720,3 +2720,56 @@ function openStaffProfileModal(npc) {
   };
 })();
 // === FLOOR 1 VOLUMETRIC RENDERING UPGRADE END ===
+
+// === FLOOR1 3D SCREEN HITTEST HOOK START ===
+(function attachFloor1IsoScreenHitTest() {
+  if (window.__floor1IsoScreenHitAttached) return;
+  window.__floor1IsoScreenHitAttached = true;
+
+  function getScreenXY(e) {
+    const rect = canvas.getBoundingClientRect();
+    return {
+      sx: ((e.clientX - rect.left) / rect.width) * canvas.width,
+      sy: ((e.clientY - rect.top) / rect.height) * canvas.height
+    };
+  }
+
+  canvas.addEventListener('mousemove', (e) => {
+    const room = ROOMS[currentRoomId];
+    if (!room || !renderer || typeof renderer.hitTestFloor1Full3D !== 'function') return;
+    if (!renderer.isIsoActive(room)) return;
+    const { sx, sy } = getScreenXY(e);
+    const hit = renderer.hitTestFloor1Full3D(sx, sy, room);
+    const sch = window.__floor1SchemeState;
+    if (sch) {
+      sch.pointer = { x: e.clientX, y: e.clientY };
+      sch.hoveredRoomId = hit && hit.kind === 'room3d' ? hit.data.id : null;
+    }
+    hoveredItem = hit ? hit.data : null;
+    canvas.style.cursor = hit ? 'pointer' : 'default';
+  });
+
+  canvas.addEventListener('click', (e) => {
+    if (editMode) return;
+    const room = ROOMS[currentRoomId];
+    if (!room || !renderer || typeof renderer.hitTestFloor1Full3D !== 'function') return;
+    if (!renderer.isIsoActive(room)) return;
+    const { sx, sy } = getScreenXY(e);
+    const hit = renderer.hitTestFloor1Full3D(sx, sy, room);
+    if (!hit) return;
+
+    e.stopImmediatePropagation();
+    if (hit.kind === 'stair3d') {
+      if (ROOMS.press_hall) setRoom('press_hall');
+      return;
+    }
+    if (hit.kind === 'shaft') {
+      if (ROOMS.floor1_suite) setRoom('floor1_suite');
+      return;
+    }
+    if (hit.kind === 'room3d' && hit.data && hit.data.targetRoomId && ROOMS[hit.data.targetRoomId]) {
+      setRoom(hit.data.targetRoomId);
+    }
+  }, true);
+})();
+// === FLOOR1 3D SCREEN HITTEST HOOK END ===
