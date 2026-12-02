@@ -1725,31 +1725,31 @@ function openStaffProfileModal(npc) {
     pointer: { x: 0, y: 0 },
     rooms: [
       // Левый торец и санблок
-      { id: 'fp_09', num: '09', title: 'Пом. 09', desc: 'Левое крыло: служебное помещение у торца', x: 76, y: 84, w: 62, h: 120, targetRoomId: 'floor1_suite', accent: 'blue' },
+      { id: 'fp_09', num: '09', title: 'Пом. 09', desc: 'Левое крыло: служебное помещение у торца', x: 76, y: 84, w: 62, h: 120, targetRoomId: 'press_hall', accent: 'blue' },
       { id: 'fp_san', num: 'С/У', title: 'Санблок', desc: 'Санитарно-бытовой узел в левой части этажа', x: 140, y: 84, w: 54, h: 120, targetRoomId: 'floor1_corridor', accent: 'blue' },
       // Верхний ряд помещений вдоль коридора
-      { id: 'fp_10', num: '10', title: 'Пом. 10', desc: 'Верхний ряд: кабинет вдоль коридора', x: 196, y: 84, w: 66, h: 120, targetRoomId: 'floor1_suite', accent: 'blue' },
-      { id: 'fp_11', num: '11', title: 'Пом. 11', desc: 'Верхний ряд: кабинет вдоль коридора', x: 264, y: 84, w: 66, h: 120, targetRoomId: 'floor1_suite', accent: 'blue' },
-      { id: 'fp_12', num: '12', title: 'Пом. 12', desc: 'Верхний ряд: кабинет вдоль коридора', x: 332, y: 84, w: 72, h: 120, targetRoomId: 'floor1_suite', accent: 'blue' },
-      { id: 'fp_13', num: '13', title: 'Пом. 13', desc: 'Верхний ряд: рабочий зал вдоль коридора', x: 406, y: 84, w: 86, h: 120, targetRoomId: 'floor1_suite', accent: 'blue' },
-      { id: 'fp_14', num: '14', title: 'Пом. 14', desc: 'Верхний ряд: крупное помещение вдоль коридора', x: 494, y: 84, w: 104, h: 120, targetRoomId: 'floor1_suite', accent: 'blue' },
-      { id: 'fp_15', num: '15', title: 'Пом. 15', desc: 'Верхний ряд: малый отсек у коридора', x: 600, y: 84, w: 42, h: 120, targetRoomId: 'floor1_suite', accent: 'blue' },
-      { id: 'fp_16', num: '16', title: 'Пом. 16', desc: 'Верхний ряд: кабинет вдоль коридора', x: 644, y: 84, w: 58, h: 120, targetRoomId: 'floor1_suite', accent: 'blue' },
-      { id: 'fp_17', num: '17', title: 'Пом. 17', desc: 'Верхний ряд: примыкающий отсек', x: 704, y: 84, w: 42, h: 120, targetRoomId: 'floor1_suite', accent: 'blue' },
+      { id: 'fp_10', num: '10', title: 'Пом. 10', desc: 'Верхний ряд: кабинет вдоль коридора', x: 196, y: 84, w: 66, h: 120, targetRoomId: 'press_hall', accent: 'blue' },
+      { id: 'fp_11', num: '11', title: 'Пом. 11', desc: 'Верхний ряд: кабинет вдоль коридора', x: 264, y: 84, w: 66, h: 120, targetRoomId: 'press_hall', accent: 'blue' },
+      { id: 'fp_12', num: '12', title: 'Пом. 12', desc: 'Верхний ряд: кабинет вдоль коридора', x: 332, y: 84, w: 72, h: 120, targetRoomId: 'press_hall', accent: 'blue' },
+      { id: 'fp_13', num: '13', title: 'Пом. 13', desc: 'Верхний ряд: рабочий зал вдоль коридора', x: 406, y: 84, w: 86, h: 120, targetRoomId: 'press_hall', accent: 'blue' },
+      { id: 'fp_14', num: '14', title: 'Пом. 14', desc: 'Верхний ряд: крупное помещение вдоль коридора', x: 494, y: 84, w: 104, h: 120, targetRoomId: 'press_hall', accent: 'blue' },
+      { id: 'fp_15', num: '15', title: 'Пом. 15', desc: 'Верхний ряд: малый отсек у коридора', x: 600, y: 84, w: 42, h: 120, targetRoomId: 'press_hall', accent: 'blue' },
+      { id: 'fp_16', num: '16', title: 'Пом. 16', desc: 'Верхний ряд: кабинет вдоль коридора', x: 644, y: 84, w: 58, h: 120, targetRoomId: 'press_hall', accent: 'blue' },
+      { id: 'fp_17', num: '17', title: 'Пом. 17', desc: 'Верхний ряд: примыкающий отсек', x: 704, y: 84, w: 42, h: 120, targetRoomId: 'press_hall', accent: 'blue' },
       { id: 'fp_18_m', num: '18 (М)', title: 'Микроскоп (М)', desc: 'Кабинет радиомикроскопа и примыкающие отсеки', x: 748, y: 76, w: 158, h: 128, targetRoomId: 'xray_lab', accent: 'blue' },
 
       // Лестничный узел в левой части и отдельное помещение со спуском вниз (не проваливает в подвал сразу)
-      { id: 'fp_stair_l', num: 'Лестн.', title: 'Лестница', desc: 'Лестничный узел в левой части этажа', x: 96, y: 428, w: 68, h: 120, targetRoomId: 'floor1_suite', accent: 'blue' },
+      { id: 'fp_stair_l', num: 'Лестн.', title: 'Лестница', desc: 'Лестничный узел в левой части этажа', x: 96, y: 428, w: 68, h: 120, targetRoomId: 'press_hall', accent: 'blue' },
       { id: 'fp_k_suite', num: '06-07 (К)', title: 'Блок со спуском вниз', desc: 'Отдельное помещение со своей структурой и лестницей вниз в подвал', x: 166, y: 378, w: 168, h: 170, targetRoomId: 'floor1_suite', accent: 'orange' },
 
       // Нижний ряд помещений вдоль коридора справа от блока со спуском вниз
-      { id: 'fp_05', num: '05', title: 'Пом. 05', desc: 'Нижний ряд: помещение вдоль коридора', x: 336, y: 378, w: 84, h: 160, targetRoomId: 'floor1_suite', accent: 'blue' },
-      { id: 'fp_04', num: '04', title: 'Пом. 04', desc: 'Нижний ряд: помещение вдоль коридора', x: 422, y: 378, w: 76, h: 160, targetRoomId: 'floor1_suite', accent: 'blue' },
-      { id: 'fp_03', num: '03', title: 'Пом. 03', desc: 'Нижний ряд: помещение вдоль коридора', x: 500, y: 378, w: 86, h: 160, targetRoomId: 'floor1_suite', accent: 'blue' },
+      { id: 'fp_05', num: '05', title: 'Пом. 05', desc: 'Примыкает к блоку со спуском вниз', x: 336, y: 378, w: 84, h: 160, targetRoomId: 'floor1_suite', accent: 'blue' },
+      { id: 'fp_04', num: '04', title: 'Пом. 04', desc: 'Нижний ряд: помещение вдоль коридора', x: 422, y: 378, w: 76, h: 160, targetRoomId: 'press_hall', accent: 'blue' },
+      { id: 'fp_03', num: '03', title: 'Пом. 03', desc: 'Нижний ряд: помещение вдоль коридора', x: 500, y: 378, w: 86, h: 160, targetRoomId: 'press_hall', accent: 'blue' },
       { id: 'fp_03a', num: '03а', title: 'Узел / проход', desc: 'Нижний ряд: перегородки и проходы', x: 588, y: 378, w: 76, h: 160, targetRoomId: 'floor1_corridor', accent: 'blue' },
-      { id: 'fp_02', num: '02', title: 'Пом. 02', desc: 'Нижний ряд: просторное помещение вдоль коридора', x: 666, y: 378, w: 124, h: 160, targetRoomId: 'floor1_suite', accent: 'blue' },
-      { id: 'fp_01', num: '01', title: 'Пом. 01', desc: 'Нижний ряд: помещение правого крыла', x: 792, y: 378, w: 58, h: 160, targetRoomId: 'floor1_suite', accent: 'blue' },
-      { id: 'fp_00', num: '00', title: 'Правый отсек', desc: 'Правое крыло нижнего ряда', x: 852, y: 378, w: 62, h: 160, targetRoomId: 'floor1_suite', accent: 'blue' }
+      { id: 'fp_02', num: '02', title: 'Пом. 02', desc: 'Нижний ряд: просторное помещение вдоль коридора', x: 666, y: 378, w: 124, h: 160, targetRoomId: 'press_hall', accent: 'blue' },
+      { id: 'fp_01', num: '01', title: 'Пом. 01', desc: 'Нижний ряд: помещение правого крыла', x: 792, y: 378, w: 58, h: 160, targetRoomId: 'press_hall', accent: 'blue' },
+      { id: 'fp_00', num: '00', title: 'Правый отсек', desc: 'Правое крыло нижнего ряда', x: 852, y: 378, w: 62, h: 160, targetRoomId: 'press_hall', accent: 'blue' }
     ],
     walls: [
       { x1: 76, y1: 216, x2: 914, y2: 216 },
@@ -2030,7 +2030,7 @@ function openStaffProfileModal(npc) {
     if (addBtn) {
       addBtn.onclick = () => {
         const n = sch.rooms.length + 1;
-        const nr = { id: 'rm_' + Date.now().toString().slice(-4), num: String(110 + n), title: 'Пом. ' + (110 + n), desc: 'Помещение этажа', x: 145 + ((n * 110) % 620), y: 84, w: 96, h: 120, targetRoomId: 'floor1_suite', accent: 'blue' };
+        const nr = { id: 'rm_' + Date.now().toString().slice(-4), num: String(110 + n), title: 'Пом. ' + (110 + n), desc: 'Помещение этажа', x: 145 + ((n * 110) % 620), y: 84, w: 96, h: 120, targetRoomId: 'press_hall', accent: 'blue' };
         sch.rooms.push(nr);
         sch.selectedRoomId = nr.id;
         saveSch();
@@ -2164,7 +2164,7 @@ function openStaffProfileModal(npc) {
 
     if (false && currentRoomId === 'floor1_corridor') {
       ctx.save();
-      return; // Отрисовка идёт в полноценном изометрическом 3D-макете LabRenderer
+      return;
 
       // Центральный коридор всего этажа
       ctx.fillStyle = '#e0f2fe';
@@ -2722,24 +2722,41 @@ function openStaffProfileModal(npc) {
 // === FLOOR 1 VOLUMETRIC RENDERING UPGRADE END ===
 
 // === FLOOR1 3D SCREEN HITTEST HOOK START ===
-(function attachFloor1IsoScreenHitTest() {
-  if (window.__floor1IsoScreenHitAttached) return;
-  window.__floor1IsoScreenHitAttached = true;
+(function attachFloor1AccurateHitTest() {
+  if (window.__floor1AccurateHitAttached) return;
+  window.__floor1AccurateHitAttached = true;
 
-  function getScreenXY(e) {
+  function toCanvasCoords(e) {
     const rect = canvas.getBoundingClientRect();
     return {
-      sx: ((e.clientX - rect.left) / rect.width) * canvas.width,
-      sy: ((e.clientY - rect.top) / rect.height) * canvas.height
+      x: ((e.clientX - rect.left) / Math.max(1, rect.width)) * canvas.width,
+      y: ((e.clientY - rect.top) / Math.max(1, rect.height)) * canvas.height
     };
   }
 
-  canvas.addEventListener('mousemove', (e) => {
+  function findHitOnFloor1(e) {
     const room = ROOMS[currentRoomId];
-    if (!room || !renderer || typeof renderer.hitTestFloor1Full3D !== 'function') return;
-    if (!renderer.isIsoActive(room)) return;
-    const { sx, sy } = getScreenXY(e);
-    const hit = renderer.hitTestFloor1Full3D(sx, sy, room);
+    if (!room) return null;
+    const pt = toCanvasCoords(e);
+
+    if (renderer && typeof renderer.isIsoActive === 'function' && renderer.isIsoActive(room) && typeof renderer.hitTestFloor1Full3D === 'function') {
+      return renderer.hitTestFloor1Full3D(pt.x, pt.y, room);
+    }
+
+    const sch = window.__floor1SchemeState;
+    if (!sch || !Array.isArray(sch.rooms)) return null;
+    for (let i = sch.rooms.length - 1; i >= 0; i--) {
+      const r = sch.rooms[i];
+      if (pt.x >= r.x && pt.x <= r.x + r.w && pt.y >= r.y && pt.y <= r.y + r.h) {
+        return { kind: 'room3d', data: r };
+      }
+    }
+    return null;
+  }
+
+  canvas.addEventListener('mousemove', (e) => {
+    if (currentRoomId !== 'floor1_corridor' && currentRoomId !== 'floor1_suite') return;
+    const hit = findHitOnFloor1(e);
     const sch = window.__floor1SchemeState;
     if (sch) {
       sch.pointer = { x: e.clientX, y: e.clientY };
@@ -2751,11 +2768,8 @@ function openStaffProfileModal(npc) {
 
   canvas.addEventListener('click', (e) => {
     if (editMode) return;
-    const room = ROOMS[currentRoomId];
-    if (!room || !renderer || typeof renderer.hitTestFloor1Full3D !== 'function') return;
-    if (!renderer.isIsoActive(room)) return;
-    const { sx, sy } = getScreenXY(e);
-    const hit = renderer.hitTestFloor1Full3D(sx, sy, room);
+    if (currentRoomId !== 'floor1_corridor' && currentRoomId !== 'floor1_suite') return;
+    const hit = findHitOnFloor1(e);
     if (!hit) return;
 
     e.stopImmediatePropagation();
