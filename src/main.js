@@ -2415,7 +2415,7 @@ function openStaffProfileModal(npc) {
     ctx.restore();
   }
 
-  window.renderFloor1SuitePlanView = function renderFloor1SuitePlanView() {
+  window.renderFloor1SuitePlanView = function renderFloor1SuitePlanView() { return;
     const ctx = (typeof renderer !== 'undefined' && renderer && renderer.ctx) ? renderer.ctx : canvas.getContext('2d');
     return; // Используем изометрический 3D-рендер комнаты floor1_suite
 
@@ -2651,7 +2651,7 @@ function openStaffProfileModal(npc) {
     ctx.restore();
   }
 
-  window.renderFloor1VolumetricDepth = function renderFloor1VolumetricDepth() {
+  window.renderFloor1VolumetricDepth = function renderFloor1VolumetricDepth() { return;
     const ctx = (typeof renderer !== 'undefined' && renderer && renderer.ctx) ? renderer.ctx : canvas.getContext('2d');
     if (!ctx || currentRoomId !== 'floor1_corridor') return;
 
@@ -3306,3 +3306,541 @@ function openStaffProfileModal(npc) {
   }, { passive: false });
 })();
 // === MAP SPOT MEETING SCHEDULER END ===
+
+// === UNIFIED CLEAN FLOOR1, SUITE, SANYA/MAXIM & MEETING PATCH START ===
+(function initUnifiedCleanFloor1AndSuite() {
+  if (window.__unifiedCleanFloor1AndSuiteInit) return;
+  window.__unifiedCleanFloor1AndSuiteInit = true;
+
+  const FONT_STACK = '"Inter","Segoe UI",system-ui,-apple-system,sans-serif';
+  const MEETINGS_KEY = 'labtwin_map_meetings_v1';
+
+  // Гарантируем наличие Сани и Максима
+  if (Array.isArray(npcState)) {
+    if (!npcState.some((n) => n.id === 'emp_sanya')) {
+      npcState.push({
+        id: 'emp_sanya',
+        name: 'Саня',
+        role: 'Электронщик (3D-принтер и пайка)',
+        status: 'Работает за столом: 3D-принтер и паяльная станция',
+        color: '#0284c7',
+        avatar: { hair: '#1e293b', shirt: '#0284c7', skin: '#f1c29b', pants: '#0f172a', skinId: 'classic' },
+        roomId: 'floor1_suite',
+        x: 195,
+        y: 415,
+        waypoints: [
+          { roomId: 'floor1_suite', x: 195, y: 415 },
+          { roomId: 'floor1_suite', x: 175, y: 392 },
+          { roomId: 'floor1_suite', x: 215, y: 392 }
+        ],
+        wpIndex: 0,
+        waitTimer: 40
+      });
+    }
+    if (!npcState.some((n) => n.id === 'emp_maxim')) {
+      npcState.push({
+        id: 'emp_maxim',
+        name: 'Максим',
+        role: 'Офис (стол, ПК и 2 монитора)',
+        status: 'Работает за столом с двумя мониторами',
+        color: '#1d4ed8',
+        avatar: { hair: '#334155', shirt: '#1d4ed8', skin: '#f1c29b', pants: '#1e293b', skinId: 'classic' },
+        roomId: 'floor1_suite',
+        x: 375,
+        y: 415,
+        waypoints: [
+          { roomId: 'floor1_suite', x: 375, y: 415 },
+          { roomId: 'floor1_suite', x: 355, y: 395 },
+          { roomId: 'floor1_suite', x: 395, y: 395 }
+        ],
+        wpIndex: 0,
+        waitTimer: 40
+      });
+    }
+  }
+
+  // Точные прямоугольники 2D-плана 1-го этажа (в базовых координатах холста)
+  const CORRIDOR_BOX = { x: 110, y: 245, w: 780, h: 110 };
+  const LOUNGE_ZONE = {
+    sofaCorner: { x: 165, y: 92, w: 84, h: 20 },
+    sofaSide: { x: 165, y: 112, w: 20, h: 52 },
+    plant: { x: 256, y: 146, w: 18, h: 18 },
+    coffee: { x: 292, y: 222, w: 24, h: 20 }
+  };
+
+  const FLOOR1_SPOTS = [
+    // Левый блок: лестница вниз + отсеки рядом
+    { id: 'spot_stairs_left', num: 'Лестн.', title: 'Лестница вниз', desc: 'Спуск в прессовый зал (-1 этаж)', x: 110, y: 372, w: 76, h: 175, targetRoomId: 'press_hall', accent: 'orange', directPress: true },
+    // Центральный блок по чертежу: К (кухонька), Электрик (Саня), Офис (Максим)
+    { id: 'spot_k_suite', num: 'К / Блок', title: 'Кухонька (К), Электрик (Саня), Офис (Максим)', desc: 'Блок по плану: кухонька К, кабинет электрика Сани с 3D-принтером и пайкой, офис Максима с 2 мониторами', x: 196, y: 372, w: 275, h: 175, targetRoomId: 'floor1_suite', accent: 'orange' },
+    // Правый зал блока
+    { id: 'spot_right_hall', num: '1.07', title: 'Правый кабинет блока', desc: 'Смежное помещение справа в блоке', x: 480, y: 372, w: 235, h: 175, targetRoomId: 'floor1_suite', accent: 'blue' },
+    // Верхний ряд справа от зоны отдыха (с диваном Д и цветами *)
+    { id: 'spot_110', num: '1.10', title: 'Кабинет 1.10', desc: 'Верхний ряд помещений вдоль коридора', x: 330, y: 86, w: 145, h: 142, targetRoomId: 'floor1_suite', accent: 'blue' },
+    { id: 'spot_111', num: '1.11', title: 'Кабинет 1.11', desc: 'Верхний ряд помещений вдоль коридора', x: 485, y: 86, w: 145, h: 142, targetRoomId: 'floor1_suite', accent: 'blue' },
+    { id: 'spot_micro', num: 'М', title: 'Микроскоп (Юлия)', desc: 'Кабинет радиомикроскопии', x: 640, y: 86, w: 250, h: 142, targetRoomId: 'xray_lab', accent: 'blue' }
+  ];
+
+  // Внутренние зоны внутри floor1_suite по чертежу
+  const SUITE_ZONES = {
+    kitchen: { x: 130, y: 120, w: 155, h: 135, label: 'Кухонька (К)' },
+    stairsDown: { x: 355, y: 190, w: 115, h: 58, label: 'Лестница вниз → Прессовый зал', targetRoomId: 'press_hall' },
+    electrician: { x: 130, y: 275, w: 165, h: 235, label: 'Электрик (Саня)' },
+    printer3d: { x: 148, y: 345, w: 30, h: 26, label: '3D-принтер' },
+    soldering: { x: 192, y: 346, w: 30, h: 24, label: 'Паяльная станция' },
+    officeMaxim: { x: 305, y: 275, w: 185, h: 235, label: 'Офис (Максим • 2 монитора)' },
+    rightHall: { x: 500, y: 275, w: 330, h: 235, label: 'Смежный зал блока' }
+  };
+
+  let hoveredSpotId = null;
+  let lastPointerCanvas = { x: 0, y: 0 };
+
+  function getExactCanvasCoords(e) {
+    const rect = canvas.getBoundingClientRect();
+    const sx = ((e.clientX - rect.left) / Math.max(1, rect.width)) * canvas.width;
+    const sy = ((e.clientY - rect.top) / Math.max(1, rect.height)) * canvas.height;
+    const cx = canvas.width * 0.5;
+    const cy = canvas.height * 0.5;
+    const z = (renderer && renderer.cam && renderer.cam.zoom) ? renderer.cam.zoom : 1;
+    const ox = (renderer && renderer.cam && renderer.cam.x) ? renderer.cam.x : 0;
+    const oy = (renderer && renderer.cam && renderer.cam.y) ? renderer.cam.y : 0;
+    return {
+      x: (sx - cx - ox) / z + cx,
+      y: (sy - cy - oy) / z + cy
+    };
+  }
+
+  function hitTestCorridorSpot(pt) {
+    for (let i = FLOOR1_SPOTS.length - 1; i >= 0; i--) {
+      const s = FLOOR1_SPOTS[i];
+      if (pt.x >= s.x && pt.x <= s.x + s.w && pt.y >= s.y && pt.y <= s.y + s.h) {
+        return s;
+      }
+    }
+    return null;
+  }
+
+  function loadMeetings() {
+    try {
+      const raw = localStorage.getItem(MEETINGS_KEY);
+      if (raw) {
+        const arr = JSON.parse(raw);
+        if (Array.isArray(arr)) return arr;
+      }
+    } catch (_) {}
+    return [];
+  }
+
+  function saveMeetings(list) {
+    try {
+      localStorage.setItem(MEETINGS_KEY, JSON.stringify(list));
+    } catch (_) {}
+  }
+
+  let meetings = loadMeetings();
+
+  function openSpotModal(spot) {
+    const spotKey = String(spot.id || spot.num || spot.title);
+    const spotTitle = spot.num ? `№ ${spot.num} • ${spot.title}` : (spot.title || 'Место на карте');
+    const targetRoom = spot.targetRoomId || currentRoomId;
+
+    const staffOpts = (Array.isArray(npcState) && npcState.length)
+      ? npcState.map((n) => `<option value="${n.name}">${n.name}${n.role ? ' (' + n.role + ')' : ''}</option>`).join('')
+      : '<option value="Саня">Саня</option><option value="Максим">Максим</option><option value="Юлия">Юлия</option>';
+
+    const redraw = () => {
+      const list = meetings.filter((m) => m.spotKey === spotKey);
+      const listHtml = list.length
+        ? list.map((m, i) => `
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;background:#f8fafc;border:1px solid #cbd5e1;border-radius:7px;padding:6px 9px;">
+              <div>
+                <div style="font-size:12px;font-weight:700;color:#0f172a;">${m.topic}</div>
+                <div style="font-size:11px;color:#334155;">${m.when} • ${m.person}</div>
+                ${m.note ? `<div style="font-size:10.5px;color:#64748b;">${m.note}</div>` : ''}
+              </div>
+              <button type="button" data-delm="${i}" style="background:#fff7ed;color:#c2410c;border:1px solid #fdba74;border-radius:6px;padding:3px 7px;font-weight:700;cursor:pointer;">✕</button>
+            </div>
+          `).join('')
+        : '<div style="font-size:11.5px;color:#64748b;">Встреч в этом месте пока нет.</div>';
+
+      openModal(`
+        <div class="modal-header">
+          <div>
+            <div class="modal-title">${spotTitle}</div>
+            <div class="modal-tag">${spot.desc || ''}</div>
+          </div>
+          <button id="mClose">✕</button>
+        </div>
+        <div class="modal-body" style="display:flex;flex-direction:column;gap:9px;font-size:12px;">
+          <div style="background:#f0f9ff;border:1px solid #93c5fd;border-radius:8px;padding:9px;display:flex;flex-direction:column;gap:7px;">
+            <div style="font-weight:700;color:#1e3a8a;">Назначить встречу в этом месте</div>
+            <label style="display:flex;flex-direction:column;gap:3px;">
+              <span>Тема</span>
+              <input id="mTopic" type="text" placeholder="Тема встречи" style="background:#fff;color:#0f172a;border:1px solid #93c5fd;border-radius:6px;padding:6px 8px;" />
+            </label>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+              <label style="display:flex;flex-direction:column;gap:3px;">
+                <span>Дата и время</span>
+                <input id="mWhen" type="datetime-local" style="background:#fff;color:#0f172a;border:1px solid #93c5fd;border-radius:6px;padding:5px 7px;" />
+              </label>
+              <label style="display:flex;flex-direction:column;gap:3px;">
+                <span>Участник</span>
+                <select id="mPerson" style="background:#fff;color:#0f172a;border:1px solid #93c5fd;border-radius:6px;padding:6px 7px;">${staffOpts}</select>
+              </label>
+            </div>
+            <label style="display:flex;flex-direction:column;gap:3px;">
+              <span>Заметка</span>
+              <input id="mNote" type="text" placeholder="Заметка" style="background:#fff;color:#0f172a;border:1px solid #93c5fd;border-radius:6px;padding:6px 8px;" />
+            </label>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:2px;">
+              <button type="button" id="mSaveMtg" style="background:#ea580c;color:#fff;border:none;border-radius:6px;padding:6px 12px;font-weight:700;cursor:pointer;">📅 Назначить встречу</button>
+              ${(targetRoom && ROOMS[targetRoom]) ? `<button type="button" id="mEnterRoom" style="background:#1d4ed8;color:#fff;border:none;border-radius:6px;padding:6px 12px;font-weight:600;cursor:pointer;">Войти в помещение</button>` : ''}
+            </div>
+          </div>
+          <div style="display:flex;flex-direction:column;gap:6px;max-height:145px;overflow-y:auto;">
+            <div style="font-weight:700;color:#0f172a;">Назначенные встречи (${list.length})</div>
+            ${listHtml}
+          </div>
+        </div>
+        <div class="modal-actions"><button id="mCancel">Закрыть</button></div>
+      `);
+
+      modalContent.querySelector('#mClose').onclick = closeModal;
+      modalContent.querySelector('#mCancel').onclick = closeModal;
+      const enterBtn = modalContent.querySelector('#mEnterRoom');
+      if (enterBtn) {
+        enterBtn.onclick = () => { closeModal(); setRoom(targetRoom); };
+      }
+      modalContent.querySelector('#mSaveMtg').onclick = () => {
+        const topic = (modalContent.querySelector('#mTopic').value || '').trim() || `Встреча: ${spotTitle}`;
+        const whenRaw = (modalContent.querySelector('#mWhen').value || '').trim();
+        const when = whenRaw ? whenRaw.replace('T', ' ') : 'Сегодня';
+        const person = modalContent.querySelector('#mPerson').value || 'Сотрудник';
+        const note = (modalContent.querySelector('#mNote').value || '').trim();
+        meetings.unshift({ id: 'm_' + Date.now().toString(36), spotKey, topic, when, person, note });
+        saveMeetings(meetings);
+        redraw();
+      };
+      modalContent.querySelectorAll('[data-delm]').forEach((btn) => {
+        btn.onclick = () => {
+          const idx = Number(btn.dataset.delm);
+          const curList = meetings.filter((m) => m.spotKey === spotKey);
+          const obj = curList[idx];
+          if (obj) {
+            meetings = meetings.filter((m) => m !== obj);
+            saveMeetings(meetings);
+            redraw();
+          }
+        };
+      });
+    };
+
+    redraw();
+  }
+
+  function openPrinter3DGame() {
+    openModal(`
+      <div class="modal-header">
+        <div>
+          <div class="modal-title">3D-принтер • Кабинет электрика (Саня)</div>
+          <div class="modal-tag">Мини-игра подготовки и печати детали</div>
+        </div>
+        <button id="mClose">✕</button>
+      </div>
+      <div class="modal-body" style="display:flex;flex-direction:column;gap:10px;font-size:12.5px;">
+        <div>Саня печатает крепёж и корпус датчиков. Настрой стол и температуру экструдера:</div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button type="button" id="p3Level" style="background:#1d4ed8;color:#fff;border:none;border-radius:6px;padding:6px 11px;font-weight:600;cursor:pointer;">Калибровка стола (0.05 мм)</button>
+          <button type="button" id="p3Heat" style="background:#ea580c;color:#fff;border:none;border-radius:6px;padding:6px 11px;font-weight:600;cursor:pointer;">Нагрев сопла 215°C</button>
+        </div>
+        <div id="p3Out" style="font-weight:600;color:#1e3a8a;">Готов к запуску печати</div>
+      </div>
+    `);
+    modalContent.querySelector('#mClose').onclick = closeModal;
+    modalContent.querySelector('#p3Level').onclick = () => {
+      modalContent.querySelector('#p3Out').textContent = 'Стол выровнен — адгезия первого слоя отличная.';
+    };
+    modalContent.querySelector('#p3Heat').onclick = () => {
+      modalContent.querySelector('#p3Out').textContent = 'Сопло 215°C — подача прутка стабильна, деталь печатается.';
+    };
+  }
+
+  function openSolderingGame() {
+    openModal(`
+      <div class="modal-header">
+        <div>
+          <div class="modal-title">Паяльная станция • Кабинет электрика (Саня)</div>
+          <div class="modal-tag">Мини-игра пайки и проверки платы</div>
+        </div>
+        <button id="mClose">✕</button>
+      </div>
+      <div class="modal-body" style="display:flex;flex-direction:column;gap:10px;font-size:12.5px;">
+        <div>Отрегулируй жало паяльной станции и проверь цепь:</div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button type="button" id="sTemp" style="background:#ea580c;color:#fff;border:none;border-radius:6px;padding:6px 11px;font-weight:600;cursor:pointer;">340°C • Пайка контакта</button>
+          <button type="button" id="sCheck" style="background:#1d4ed8;color:#fff;border:none;border-radius:6px;padding:6px 11px;font-weight:600;cursor:pointer;">Мультиметр • Прозвонка</button>
+        </div>
+        <div id="sOut" style="font-weight:600;color:#9a3412;">Станция в рабочем режиме</div>
+      </div>
+    `);
+    modalContent.querySelector('#mClose').onclick = closeModal;
+    modalContent.querySelector('#sTemp').onclick = () => {
+      modalContent.querySelector('#sOut').textContent = 'Контакт пропаян аккуратно, без мостиков припоя.';
+    };
+    modalContent.querySelector('#sCheck').onclick = () => {
+      modalContent.querySelector('#sOut').textContent = 'Цепь замкнута штатно, КЗ отсутствует.';
+    };
+  }
+
+  // Точное наведение и выбор помещения без сдвига
+  canvas.addEventListener('mousemove', (e) => {
+    if (currentRoomId !== 'floor1_corridor') {
+      hoveredSpotId = null;
+      return;
+    }
+    const pt = getExactCanvasCoords(e);
+    lastPointerCanvas = pt;
+    const hit = hitTestCorridorSpot(pt);
+    hoveredSpotId = hit ? hit.id : null;
+    if (!editMode) canvas.style.cursor = hit ? 'pointer' : 'default';
+  });
+
+  canvas.addEventListener('click', (e) => {
+    if (editMode) return;
+    const pt = getExactCanvasCoords(e);
+
+    if (currentRoomId === 'floor1_corridor') {
+      const hit = hitTestCorridorSpot(pt);
+      if (!hit) return;
+      e.stopImmediatePropagation();
+      if (hit.directPress && ROOMS.press_hall) {
+        setRoom('press_hall');
+        return;
+      }
+      openSpotModal(hit);
+      return;
+    }
+
+    if (currentRoomId === 'floor1_suite') {
+      const pr = SUITE_ZONES.printer3d;
+      if (pt.x >= pr.x && pt.x <= pr.x + pr.w && pt.y >= pr.y && pt.y <= pr.y + pr.h) {
+        e.stopImmediatePropagation();
+        openPrinter3DGame();
+        return;
+      }
+      const sl = SUITE_ZONES.soldering;
+      if (pt.x >= sl.x && pt.x <= sl.x + sl.w && pt.y >= sl.y && pt.y <= sl.y + sl.h) {
+        e.stopImmediatePropagation();
+        openSolderingGame();
+        return;
+      }
+      const st = SUITE_ZONES.stairsDown;
+      if (pt.x >= st.x && pt.x <= st.x + st.w && pt.y >= st.y && pt.y <= st.y + st.h) {
+        e.stopImmediatePropagation();
+        if (ROOMS.press_hall) setRoom('press_hall');
+      }
+    }
+  }, true);
+
+  // Единая чистая отрисовка 1-го этажа и блока со спуском вниз
+  const prevOverlay = window.renderStableExtensionsOverlay;
+  window.renderStableExtensionsOverlay = function unifiedCleanOverlay() {
+    if (typeof prevOverlay === 'function') prevOverlay();
+    const ctx = (renderer && renderer.ctx) ? renderer.ctx : canvas.getContext('2d');
+    if (!ctx) return;
+
+    if (currentRoomId === 'floor1_corridor') {
+      ctx.save();
+      ctx.fillStyle = '#f8fafc';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      // Коридор в бело-синих тонах
+      ctx.fillStyle = '#e0f2fe';
+      ctx.fillRect(CORRIDOR_BOX.x, CORRIDOR_BOX.y, CORRIDOR_BOX.w, CORRIDOR_BOX.h);
+      ctx.strokeStyle = '#3b82f6';
+      ctx.lineWidth = 1.6;
+      ctx.strokeRect(CORRIDOR_BOX.x, CORRIDOR_BOX.y, CORRIDOR_BOX.w, CORRIDOR_BOX.h);
+      ctx.fillStyle = '#1e3a8a';
+      ctx.font = `600 12px ${FONT_STACK}`;
+      ctx.textAlign = 'center';
+      ctx.fillText('Коридор • 1 этаж', CORRIDOR_BOX.x + CORRIDOR_BOX.w * 0.5, CORRIDOR_BOX.y + CORRIDOR_BOX.h * 0.5 + 4);
+
+      // Зона отдыха сверху у коридора: угловой диван (Д), цветы (*) и кофемашина ("Кофе")
+      ctx.fillStyle = '#f0f9ff';
+      ctx.fillRect(145, 86, 175, 158);
+      ctx.strokeStyle = '#93c5fd';
+      ctx.lineWidth = 1.2;
+      ctx.strokeRect(145, 86, 175, 158);
+
+      // Угловой диван (Д)
+      ctx.fillStyle = '#bfdbfe';
+      ctx.fillRect(LOUNGE_ZONE.sofaCorner.x, LOUNGE_ZONE.sofaCorner.y, LOUNGE_ZONE.sofaCorner.w, LOUNGE_ZONE.sofaCorner.h);
+      ctx.fillRect(LOUNGE_ZONE.sofaSide.x, LOUNGE_ZONE.sofaSide.y, LOUNGE_ZONE.sofaSide.w, LOUNGE_ZONE.sofaSide.h);
+      ctx.strokeStyle = '#1d4ed8';
+      ctx.strokeRect(LOUNGE_ZONE.sofaCorner.x, LOUNGE_ZONE.sofaCorner.y, LOUNGE_ZONE.sofaCorner.w, LOUNGE_ZONE.sofaCorner.h);
+      ctx.strokeRect(LOUNGE_ZONE.sofaSide.x, LOUNGE_ZONE.sofaSide.y, LOUNGE_ZONE.sofaSide.w, LOUNGE_ZONE.sofaSide.h);
+      ctx.fillStyle = '#1e3a8a';
+      ctx.font = `600 10px ${FONT_STACK}`;
+      ctx.fillText('Д (диван)', LOUNGE_ZONE.sofaCorner.x + 42, LOUNGE_ZONE.sofaCorner.y - 5);
+
+      // Цветы (*)
+      ctx.fillStyle = '#22c55e';
+      ctx.beginPath();
+      ctx.arc(LOUNGE_ZONE.plant.x + 9, LOUNGE_ZONE.plant.y + 9, 9, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#15803d';
+      ctx.font = `700 12px ${FONT_STACK}`;
+      ctx.fillText('*', LOUNGE_ZONE.plant.x + 9, LOUNGE_ZONE.plant.y - 4);
+
+      // Кофемашина
+      ctx.fillStyle = '#ffedd5';
+      ctx.fillRect(LOUNGE_ZONE.coffee.x, LOUNGE_ZONE.coffee.y, LOUNGE_ZONE.coffee.w, LOUNGE_ZONE.coffee.h);
+      ctx.strokeStyle = '#ea580c';
+      ctx.strokeRect(LOUNGE_ZONE.coffee.x, LOUNGE_ZONE.coffee.y, LOUNGE_ZONE.coffee.w, LOUNGE_ZONE.coffee.h);
+      ctx.fillStyle = '#9a3412';
+      ctx.font = `600 9.5px ${FONT_STACK}`;
+      ctx.fillText('Кофе', LOUNGE_ZONE.coffee.x + 12, LOUNGE_ZONE.coffee.y - 4);
+
+      // Помещения и узлы
+      for (const s of FLOOR1_SPOTS) {
+        const isHov = hoveredSpotId === s.id;
+        const isOr = s.accent === 'orange';
+        ctx.fillStyle = isHov ? (isOr ? '#ffedd5' : '#dbeafe') : (isOr ? '#fffaf5' : '#ffffff');
+        ctx.fillRect(s.x, s.y, s.w, s.h);
+        ctx.strokeStyle = isHov ? '#ea580c' : (isOr ? '#f97316' : '#3b82f6');
+        ctx.lineWidth = isHov ? 2.2 : 1.5;
+        ctx.strokeRect(s.x, s.y, s.w, s.h);
+
+        ctx.fillStyle = isOr ? '#9a3412' : '#1e3a8a';
+        ctx.font = `600 10.5px ${FONT_STACK}`;
+        ctx.textAlign = 'center';
+        ctx.fillText(`№ ${s.num}`, s.x + s.w * 0.5, s.y + 20, s.w - 8);
+        ctx.font = `500 9.5px ${FONT_STACK}`;
+        ctx.fillText(s.title, s.x + s.w * 0.5, s.y + 38, s.w - 8);
+      }
+
+      // Светло-бежевые стены и светло-коричневые двери вдоль коридора
+      ctx.fillStyle = '#efe5d6';
+      ctx.fillRect(110, 240, 780, 6);
+      ctx.fillRect(110, 354, 780, 6);
+      ctx.fillStyle = '#c49a6c';
+      ctx.fillRect(215, 353, 34, 8);
+      ctx.fillRect(365, 353, 34, 8);
+      ctx.fillRect(580, 353, 34, 8);
+
+      // Подсказка строго под курсором при наведении
+      const hov = FLOOR1_SPOTS.find((item) => item.id === hoveredSpotId);
+      if (hov) {
+        const txt = `№ ${hov.num} • ${hov.title}: ${hov.desc}`;
+        ctx.font = `500 11px ${FONT_STACK}`;
+        const tw = Math.min(540, ctx.measureText(txt).width + 18);
+        const tx = Math.max(12, Math.min(canvas.width - tw - 12, lastPointerCanvas.x + 12));
+        const ty = Math.max(54, Math.min(canvas.height - 38, lastPointerCanvas.y + 14));
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(tx, ty, tw, 24);
+        ctx.strokeStyle = '#2563eb';
+        ctx.lineWidth = 1.2;
+        ctx.strokeRect(tx, ty, tw, 24);
+        ctx.fillStyle = '#0f172a';
+        ctx.textAlign = 'left';
+        ctx.fillText(txt, tx + 9, ty + 15.5, tw - 18);
+      }
+
+      ctx.restore();
+    }
+
+    if (currentRoomId === 'floor1_suite') {
+      ctx.save();
+      ctx.fillStyle = '#f8fafc';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      const drawZone = (z, bgCol, borderCol, titleCol) => {
+        ctx.fillStyle = bgCol;
+        ctx.fillRect(z.x, z.y, z.w, z.h);
+        ctx.strokeStyle = borderCol;
+        ctx.lineWidth = 1.6;
+        ctx.strokeRect(z.x, z.y, z.w, z.h);
+        ctx.fillStyle = titleCol;
+        ctx.font = `600 11px ${FONT_STACK}`;
+        ctx.textAlign = 'center';
+        ctx.fillText(z.label, z.x + z.w * 0.5, z.y + 20, z.w - 10);
+      };
+
+      // Кухонька (К), Кабинет электрика (Саня), Офис (Максим), Правый зал
+      drawZone(SUITE_ZONES.kitchen, '#eff6ff', '#3b82f6', '#1e3a8a');
+      drawZone(SUITE_ZONES.electrician, '#f0f9ff', '#0284c7', '#0369a1');
+      drawZone(SUITE_ZONES.officeMaxim, '#ffffff', '#1d4ed8', '#1e3a8a');
+      drawZone(SUITE_ZONES.rightHall, '#f8fafc', '#60a5fa', '#1e3a8a');
+
+      // Лестница вниз (оранжевый акцент -> переход в прессовый зал)
+      const st = SUITE_ZONES.stairsDown;
+      ctx.fillStyle = '#ffedd5';
+      ctx.fillRect(st.x, st.y, st.w, st.h);
+      ctx.strokeStyle = '#ea580c';
+      ctx.lineWidth = 1.8;
+      ctx.strokeRect(st.x, st.y, st.w, st.h);
+      for (let i = 1; i < 6; i++) {
+        const sx = st.x + (st.w / 6) * i;
+        ctx.beginPath(); ctx.moveTo(sx, st.y + 4); ctx.lineTo(sx, st.y + st.h - 4); ctx.stroke();
+      }
+      ctx.fillStyle = '#9a3412';
+      ctx.font = `600 10px ${FONT_STACK}`;
+      ctx.textAlign = 'center';
+      ctx.fillText(st.label, st.x + st.w * 0.5, st.y - 6);
+
+      // Стол и приборы Сани (3D-принтер + паяльная станция)
+      ctx.fillStyle = '#efe5d6';
+      ctx.fillRect(142, 340, 118, 36);
+      ctx.strokeStyle = '#cbb799';
+      ctx.strokeRect(142, 340, 118, 36);
+
+      const pr = SUITE_ZONES.printer3d;
+      ctx.fillStyle = '#dbeafe';
+      ctx.fillRect(pr.x, pr.y, pr.w, pr.h);
+      ctx.strokeStyle = '#1d4ed8';
+      ctx.strokeRect(pr.x, pr.y, pr.w, pr.h);
+      ctx.fillStyle = '#1e3a8a';
+      ctx.font = `600 8.5px ${FONT_STACK}`;
+      ctx.fillText('3D', pr.x + pr.w * 0.5, pr.y + pr.h * 0.5 + 3);
+
+      const sl = SUITE_ZONES.soldering;
+      ctx.fillStyle = '#ffedd5';
+      ctx.fillRect(sl.x, sl.y, sl.w, sl.h);
+      ctx.strokeStyle = '#ea580c';
+      ctx.strokeRect(sl.x, sl.y, sl.w, sl.h);
+      ctx.fillStyle = '#9a3412';
+      ctx.fillText('Пайка', sl.x + sl.w * 0.5, sl.y + sl.h * 0.5 + 3);
+
+      // Стол Максима + 2 монитора + ПК
+      ctx.fillStyle = '#efe5d6';
+      ctx.fillRect(320, 342, 130, 38);
+      ctx.strokeStyle = '#cbb799';
+      ctx.strokeRect(320, 342, 130, 38);
+
+      ctx.fillStyle = '#1e293b';
+      ctx.fillRect(334, 346, 26, 12);
+      ctx.fillRect(366, 346, 26, 12);
+      ctx.fillStyle = '#94a3b8';
+      ctx.fillRect(402, 346, 16, 24);
+      ctx.fillStyle = '#1e3a8a';
+      ctx.font = `600 8.5px ${FONT_STACK}`;
+      ctx.fillText('2 монитора + ПК', 375, 336);
+
+      // Светло-коричневые двери между отсеками
+      ctx.fillStyle = '#c49a6c';
+      ctx.fillRect(293, 385, 8, 36);
+      ctx.fillRect(488, 385, 8, 36);
+
+      // Сотрудники в этой зоне (Саня, Максим и др.)
+      const people = (Array.isArray(npcState)) ? npcState.filter((n) => n.roomId === 'floor1_suite') : [];
+      for (const npc of people) {
+        if (renderer && typeof renderer.drawAvatar === 'function') {
+          renderer.drawAvatar(ctx, npc, false);
+        }
+      }
+
+      ctx.restore();
+    }
+  };
+})();
+// === UNIFIED CLEAN FLOOR1, SUITE, SANYA/MAXIM & MEETING PATCH END ===
