@@ -1782,31 +1782,31 @@ function openStaffProfileModal(npc) {
     pointer: { x: 0, y: 0 },
     rooms: [
       // Левый торец и санблок
-      { id: 'fp_09', num: '09', title: 'Пом. 09', desc: 'Левое крыло: служебное помещение у торца', x: 76, y: 84, w: 62, h: 120, targetRoomId: 'press_hall', accent: 'blue' },
+      { id: 'fp_09', num: '09', title: 'Пом. 09', desc: 'Левое крыло: служебное помещение у торца', x: 76, y: 84, w: 62, h: 120, targetRoomId: 'floor1_corridor', accent: 'blue' },
       { id: 'fp_san', num: 'С/У', title: 'Санблок', desc: 'Санитарно-бытовой узел в левой части этажа', x: 140, y: 84, w: 54, h: 120, targetRoomId: 'floor1_corridor', accent: 'blue' },
       // Верхний ряд помещений вдоль коридора
       { id: 'fp_10', num: '10', title: 'Зона отдыха (Д, *)', desc: 'Угловой диван (Д), цветы (*) и кофемашина у коридора', x: 196, y: 84, w: 66, h: 120, targetRoomId: 'floor1_corridor', accent: 'blue' },
-      { id: 'fp_11', num: '11', title: 'Пом. 11', desc: 'Верхний ряд: кабинет вдоль коридора', x: 264, y: 84, w: 66, h: 120, targetRoomId: 'press_hall', accent: 'blue' },
-      { id: 'fp_12', num: '12', title: 'Пом. 12', desc: 'Верхний ряд: кабинет вдоль коридора', x: 332, y: 84, w: 72, h: 120, targetRoomId: 'press_hall', accent: 'blue' },
-      { id: 'fp_13', num: '13', title: 'Пом. 13', desc: 'Верхний ряд: рабочий зал вдоль коридора', x: 406, y: 84, w: 86, h: 120, targetRoomId: 'press_hall', accent: 'blue' },
-      { id: 'fp_14', num: '14', title: 'Пом. 14', desc: 'Верхний ряд: крупное помещение вдоль коридора', x: 494, y: 84, w: 104, h: 120, targetRoomId: 'press_hall', accent: 'blue' },
-      { id: 'fp_15', num: '15', title: 'Пом. 15', desc: 'Верхний ряд: малый отсек у коридора', x: 600, y: 84, w: 42, h: 120, targetRoomId: 'press_hall', accent: 'blue' },
-      { id: 'fp_16', num: '16', title: 'Пом. 16', desc: 'Верхний ряд: кабинет вдоль коридора', x: 644, y: 84, w: 58, h: 120, targetRoomId: 'press_hall', accent: 'blue' },
-      { id: 'fp_17', num: '17', title: 'Пом. 17', desc: 'Верхний ряд: примыкающий отсек', x: 704, y: 84, w: 42, h: 120, targetRoomId: 'press_hall', accent: 'blue' },
+      { id: 'fp_11', num: '11', title: 'Пом. 11', desc: 'Верхний ряд: кабинет вдоль коридора', x: 264, y: 84, w: 66, h: 120, targetRoomId: 'floor1_corridor', accent: 'blue' },
+      { id: 'fp_12', num: '12', title: 'Пом. 12', desc: 'Верхний ряд: кабинет вдоль коридора', x: 332, y: 84, w: 72, h: 120, targetRoomId: 'floor1_corridor', accent: 'blue' },
+      { id: 'fp_13', num: '13', title: 'Пом. 13', desc: 'Верхний ряд: рабочий зал вдоль коридора', x: 406, y: 84, w: 86, h: 120, targetRoomId: 'floor1_corridor', accent: 'blue' },
+      { id: 'fp_14', num: '14', title: 'Пом. 14', desc: 'Верхний ряд: крупное помещение вдоль коридора', x: 494, y: 84, w: 104, h: 120, targetRoomId: 'floor1_corridor', accent: 'blue' },
+      { id: 'fp_15', num: '15', title: 'Пом. 15', desc: 'Верхний ряд: малый отсек у коридора', x: 600, y: 84, w: 42, h: 120, targetRoomId: 'floor1_corridor', accent: 'blue' },
+      { id: 'fp_16', num: '16', title: 'Пом. 16', desc: 'Верхний ряд: кабинет вдоль коридора', x: 644, y: 84, w: 58, h: 120, targetRoomId: 'floor1_corridor', accent: 'blue' },
+      { id: 'fp_17', num: '17', title: 'Пом. 17', desc: 'Верхний ряд: примыкающий отсек', x: 704, y: 84, w: 42, h: 120, targetRoomId: 'floor1_corridor', accent: 'blue' },
       { id: 'fp_18_m', num: '18 (М)', title: 'Микроскоп (М)', desc: 'Кабинет радиомикроскопа и примыкающие отсеки', x: 748, y: 76, w: 158, h: 128, targetRoomId: 'xray_lab', accent: 'blue' },
 
       // Лестничный узел в левой части и отдельное помещение со спуском вниз (не проваливает в подвал сразу)
-      { id: 'fp_stair_l', num: 'Лестн.', title: 'Лестница', desc: 'Лестничный узел в левой части этажа', x: 96, y: 428, w: 68, h: 120, targetRoomId: 'press_hall', accent: 'blue' },
+      { id: 'fp_stair_l', num: 'Лестн.', title: 'Лестница', desc: 'Лестничный узел в левой части этажа', x: 96, y: 428, w: 68, h: 120, targetRoomId: 'floor1_corridor', accent: 'blue' },
       { id: 'fp_k_suite', num: '06-07 (К)', title: 'Блок со спуском вниз', desc: 'Отдельное помещение со своей структурой и лестницей вниз в подвал', x: 166, y: 378, w: 168, h: 170, targetRoomId: 'floor1_suite', accent: 'orange' },
 
       // Нижний ряд помещений вдоль коридора справа от блока со спуском вниз
-      { id: 'fp_05', num: '05', title: 'Пом. 05', desc: 'Примыкает к блоку со спуском вниз', x: 336, y: 378, w: 84, h: 160, targetRoomId: 'press_hall', accent: 'blue' },
-      { id: 'fp_04', num: '04', title: 'Пом. 04', desc: 'Нижний ряд: помещение вдоль коридора', x: 422, y: 378, w: 76, h: 160, targetRoomId: 'press_hall', accent: 'blue' },
-      { id: 'fp_03', num: '03', title: 'Пом. 03', desc: 'Нижний ряд: помещение вдоль коридора', x: 500, y: 378, w: 86, h: 160, targetRoomId: 'press_hall', accent: 'blue' },
+      { id: 'fp_05', num: '05', title: 'Пом. 05', desc: 'Примыкает к блоку со спуском вниз', x: 336, y: 378, w: 84, h: 160, targetRoomId: 'floor1_corridor', accent: 'blue' },
+      { id: 'fp_04', num: '04', title: 'Пом. 04', desc: 'Нижний ряд: помещение вдоль коридора', x: 422, y: 378, w: 76, h: 160, targetRoomId: 'floor1_corridor', accent: 'blue' },
+      { id: 'fp_03', num: '03', title: 'Пом. 03', desc: 'Нижний ряд: помещение вдоль коридора', x: 500, y: 378, w: 86, h: 160, targetRoomId: 'floor1_corridor', accent: 'blue' },
       { id: 'fp_03a', num: '03а', title: 'Узел / проход', desc: 'Нижний ряд: перегородки и проходы', x: 588, y: 378, w: 76, h: 160, targetRoomId: 'floor1_corridor', accent: 'blue' },
-      { id: 'fp_02', num: '02', title: 'Пом. 02', desc: 'Нижний ряд: просторное помещение вдоль коридора', x: 666, y: 378, w: 124, h: 160, targetRoomId: 'press_hall', accent: 'blue' },
-      { id: 'fp_01', num: '01', title: 'Пом. 01', desc: 'Нижний ряд: помещение правого крыла', x: 792, y: 378, w: 58, h: 160, targetRoomId: 'press_hall', accent: 'blue' },
-      { id: 'fp_00', num: '00', title: 'Правый отсек', desc: 'Правое крыло нижнего ряда', x: 852, y: 378, w: 62, h: 160, targetRoomId: 'press_hall', accent: 'blue' }
+      { id: 'fp_02', num: '02', title: 'Пом. 02', desc: 'Нижний ряд: просторное помещение вдоль коридора', x: 666, y: 378, w: 124, h: 160, targetRoomId: 'floor1_corridor', accent: 'blue' },
+      { id: 'fp_01', num: '01', title: 'Пом. 01', desc: 'Нижний ряд: помещение правого крыла', x: 792, y: 378, w: 58, h: 160, targetRoomId: 'floor1_corridor', accent: 'blue' },
+      { id: 'fp_00', num: '00', title: 'Правый отсек', desc: 'Правое крыло нижнего ряда', x: 852, y: 378, w: 62, h: 160, targetRoomId: 'floor1_corridor', accent: 'blue' }
     ],
     walls: [
       { x1: 76, y1: 216, x2: 914, y2: 216 },
@@ -2087,7 +2087,7 @@ function openStaffProfileModal(npc) {
     if (addBtn) {
       addBtn.onclick = () => {
         const n = sch.rooms.length + 1;
-        const nr = { id: 'rm_' + Date.now().toString().slice(-4), num: String(110 + n), title: 'Пом. ' + (110 + n), desc: 'Помещение этажа', x: 145 + ((n * 110) % 620), y: 84, w: 96, h: 120, targetRoomId: 'press_hall', accent: 'blue' };
+        const nr = { id: 'rm_' + Date.now().toString().slice(-4), num: String(110 + n), title: 'Пом. ' + (110 + n), desc: 'Помещение этажа', x: 145 + ((n * 110) % 620), y: 84, w: 96, h: 120, targetRoomId: 'floor1_corridor', accent: 'blue' };
         sch.rooms.push(nr);
         sch.selectedRoomId = nr.id;
         saveSch();
@@ -3308,94 +3308,109 @@ function openStaffProfileModal(npc) {
 // === MAP SPOT MEETING SCHEDULER END ===
 
 // === UNIFIED CLEAN FLOOR1, SUITE, SANYA/MAXIM & MEETING PATCH START ===
-(function initUnifiedCleanFloor1AndSuite() {
-  if (window.__unifiedCleanFloor1AndSuiteInit) return;
-  window.__unifiedCleanFloor1AndSuiteInit = true;
+(function initFixedFloor1SuiteAndNotes() {
+  if (window.__fixedFloor1SuiteAndNotesInit) return;
+  window.__fixedFloor1SuiteAndNotesInit = true;
 
   const FONT_STACK = '"Inter","Segoe UI",system-ui,-apple-system,sans-serif';
   const MEETINGS_KEY = 'labtwin_map_meetings_v1';
 
-  // Гарантируем наличие Сани и Максима
+  // Принудительно задаём название и подзаголовок помещения floor1_suite
+  if (typeof ROOMS !== 'undefined' && ROOMS.floor1_suite) {
+    ROOMS.floor1_suite.name = 'Блок 1 этажа (К • Лестница вниз • Электрик Саня • Офис Максим)';
+    ROOMS.floor1_suite.subtitle = '1 этаж • Внутри: кухонька (К), лестница в прессовый зал, кабинет Сани (3D-принтер, паяльная станция) и офис Максима (2 монитора)';
+  }
+
+  // Персонажи Саня и Максим в блоке floor1_suite
   if (Array.isArray(npcState)) {
-    if (!npcState.some((n) => n.id === 'emp_sanya')) {
-      npcState.push({
+    let sanya = npcState.find((n) => n.id === 'emp_sanya');
+    if (!sanya) {
+      sanya = {
         id: 'emp_sanya',
         name: 'Саня',
-        role: 'Электронщик (3D-принтер и пайка)',
-        status: 'Работает за столом: 3D-принтер и паяльная станция',
+        role: 'Электронщик (3D-принтер и паяльная станция)',
+        status: 'Работает на рабочем месте: 3D-принтер и пайка',
         color: '#0284c7',
         avatar: { hair: '#1e293b', shirt: '#0284c7', skin: '#f1c29b', pants: '#0f172a', skinId: 'classic' },
         roomId: 'floor1_suite',
-        x: 195,
-        y: 415,
+        x: 205,
+        y: 425,
         waypoints: [
-          { roomId: 'floor1_suite', x: 195, y: 415 },
-          { roomId: 'floor1_suite', x: 175, y: 392 },
-          { roomId: 'floor1_suite', x: 215, y: 392 }
+          { roomId: 'floor1_suite', x: 205, y: 425 },
+          { roomId: 'floor1_suite', x: 182, y: 398 },
+          { roomId: 'floor1_suite', x: 224, y: 398 }
         ],
         wpIndex: 0,
-        waitTimer: 40
-      });
+        waitTimer: 60
+      };
+      npcState.push(sanya);
+    } else {
+      sanya.roomId = 'floor1_suite';
     }
-    if (!npcState.some((n) => n.id === 'emp_maxim')) {
-      npcState.push({
+
+    let maxim = npcState.find((n) => n.id === 'emp_maxim');
+    if (!maxim) {
+      maxim = {
         id: 'emp_maxim',
         name: 'Максим',
-        role: 'Офис (стол, ПК и 2 монитора)',
+        role: 'Офис (стол, системный блок и 2 монитора)',
         status: 'Работает за столом с двумя мониторами',
         color: '#1d4ed8',
         avatar: { hair: '#334155', shirt: '#1d4ed8', skin: '#f1c29b', pants: '#1e293b', skinId: 'classic' },
         roomId: 'floor1_suite',
-        x: 375,
-        y: 415,
+        x: 410,
+        y: 425,
         waypoints: [
-          { roomId: 'floor1_suite', x: 375, y: 415 },
-          { roomId: 'floor1_suite', x: 355, y: 395 },
-          { roomId: 'floor1_suite', x: 395, y: 395 }
+          { roomId: 'floor1_suite', x: 410, y: 425 },
+          { roomId: 'floor1_suite', x: 390, y: 400 },
+          { roomId: 'floor1_suite', x: 430, y: 400 }
         ],
         wpIndex: 0,
-        waitTimer: 40
-      });
+        waitTimer: 60
+      };
+      npcState.push(maxim);
+    } else {
+      maxim.roomId = 'floor1_suite';
     }
   }
 
-  // Точные прямоугольники 2D-плана 1-го этажа (в базовых координатах холста)
-  const CORRIDOR_BOX = { x: 110, y: 245, w: 780, h: 110 };
-  const LOUNGE_ZONE = {
-    sofaCorner: { x: 165, y: 92, w: 84, h: 20 },
-    sofaSide: { x: 165, y: 112, w: 20, h: 52 },
-    plant: { x: 256, y: 146, w: 18, h: 18 },
-    coffee: { x: 292, y: 222, w: 24, h: 20 }
+  // План 1-го этажа: коридор, верхняя зона отдыха (Д - угловой диван, * - цветы, кофемашина), ряд помещений и блок со спуском вниз
+  const CORRIDOR_RECT = { x: 100, y: 245, w: 800, h: 108 };
+  const LOUNGE = {
+    sofaH: { x: 165, y: 88, w: 86, h: 20 },
+    sofaV: { x: 165, y: 108, w: 20, h: 54 },
+    flowers: { x: 258, y: 144, r: 10 },
+    coffee: { x: 294, y: 220, w: 26, h: 20 }
   };
 
-  const FLOOR1_SPOTS = [
-    // Левый блок: лестница вниз + отсеки рядом
-    { id: 'spot_stairs_left', num: 'Лестн.', title: 'Лестница вниз', desc: 'Спуск в прессовый зал (-1 этаж)', x: 110, y: 372, w: 76, h: 175, targetRoomId: 'press_hall', accent: 'orange', directPress: true },
-    // Центральный блок по чертежу: К (кухонька), Электрик (Саня), Офис (Максим)
-    { id: 'spot_k_suite', num: 'К / Блок', title: 'Кухонька (К), Электрик (Саня), Офис (Максим)', desc: 'Блок по плану: кухонька К, кабинет электрика Сани с 3D-принтером и пайкой, офис Максима с 2 мониторами', x: 196, y: 372, w: 275, h: 175, targetRoomId: 'floor1_suite', accent: 'orange' },
+  const CORRIDOR_ZONES = [
+    // Левый нижний узел — лестница вниз (в прессовый зал)
+    { id: 'f1_stairs_left', num: 'Лестн.', title: 'Лестница вниз', desc: 'Спуск в прессовый зал (-1 этаж)', x: 100, y: 370, w: 72, h: 175, targetRoomId: 'press_hall', accent: 'orange' },
+    // Основной блок по заметкам: К (кухонька), Электрик (Саня), Офис (Максим) — открывает само помещение floor1_suite!
+    { id: 'f1_suite_block', num: 'К / Эл / Офис', title: 'Блок со спуском вниз', desc: 'Кухонька (К), лестница в прессовый зал, электрик Саня (3D-принтер, паяльная станция) и офис Максима (2 монитора)', x: 180, y: 370, w: 285, h: 175, targetRoomId: 'floor1_suite', accent: 'orange' },
     // Правый зал блока
-    { id: 'spot_right_hall', num: '1.07', title: 'Правый кабинет блока', desc: 'Смежное помещение справа в блоке', x: 480, y: 372, w: 235, h: 175, targetRoomId: 'floor1_suite', accent: 'blue' },
-    // Верхний ряд справа от зоны отдыха (с диваном Д и цветами *)
-    { id: 'spot_110', num: '1.10', title: 'Кабинет 1.10', desc: 'Верхний ряд помещений вдоль коридора', x: 330, y: 86, w: 145, h: 142, targetRoomId: 'floor1_suite', accent: 'blue' },
-    { id: 'spot_111', num: '1.11', title: 'Кабинет 1.11', desc: 'Верхний ряд помещений вдоль коридора', x: 485, y: 86, w: 145, h: 142, targetRoomId: 'floor1_suite', accent: 'blue' },
-    { id: 'spot_micro', num: 'М', title: 'Микроскоп (Юлия)', desc: 'Кабинет радиомикроскопии', x: 640, y: 86, w: 250, h: 142, targetRoomId: 'xray_lab', accent: 'blue' }
+    { id: 'f1_right_room', num: '1.07', title: 'Смежный зал блока', desc: 'Правое помещение нижнего блока по плану', x: 475, y: 370, w: 230, h: 175, targetRoomId: 'floor1_suite', accent: 'blue' },
+    // Верхний ряд помещений справа от зоны отдыха (Д и *)
+    { id: 'f1_top_110', num: '1.10', title: 'Кабинет 1.10', desc: 'Верхний ряд вдоль коридора', x: 335, y: 86, w: 145, h: 142, targetRoomId: 'floor1_suite', accent: 'blue' },
+    { id: 'f1_top_111', num: '1.11', title: 'Кабинет 1.11', desc: 'Верхний ряд вдоль коридора', x: 490, y: 86, w: 145, h: 142, targetRoomId: 'floor1_suite', accent: 'blue' },
+    { id: 'f1_top_micro', num: 'М', title: 'Микроскоп', desc: 'Кабинет радиомикроскопии (Юлия)', x: 645, y: 86, w: 255, h: 142, targetRoomId: 'xray_lab', accent: 'blue' }
   ];
 
-  // Внутренние зоны внутри floor1_suite по чертежу
-  const SUITE_ZONES = {
-    kitchen: { x: 130, y: 120, w: 155, h: 135, label: 'Кухонька (К)' },
-    stairsDown: { x: 355, y: 190, w: 115, h: 58, label: 'Лестница вниз → Прессовый зал', targetRoomId: 'press_hall' },
-    electrician: { x: 130, y: 275, w: 165, h: 235, label: 'Электрик (Саня)' },
-    printer3d: { x: 148, y: 345, w: 30, h: 26, label: '3D-принтер' },
-    soldering: { x: 192, y: 346, w: 30, h: 24, label: 'Паяльная станция' },
-    officeMaxim: { x: 305, y: 275, w: 185, h: 235, label: 'Офис (Максим • 2 монитора)' },
-    rightHall: { x: 500, y: 275, w: 330, h: 235, label: 'Смежный зал блока' }
+  // Внутренняя планировка самого помещения floor1_suite строго по заметкам пользователя
+  const SUITE_LAYOUT = {
+    kitchen: { x: 120, y: 115, w: 175, h: 135, label: 'Кухонька (К)' },
+    stairsDown: { x: 345, y: 185, w: 120, h: 58, label: 'Лестница вниз → Прессовый зал', targetRoomId: 'press_hall' },
+    electrician: { x: 120, y: 270, w: 185, h: 245, label: 'Электрик (Саня)' },
+    printer3d: { x: 138, y: 342, w: 32, h: 28, label: '3D-принтер' },
+    soldering: { x: 182, y: 343, w: 32, h: 26, label: 'Паяльная' },
+    office: { x: 315, y: 270, w: 205, h: 245, label: 'Офис (Максим)' },
+    rightWing: { x: 530, y: 270, w: 315, h: 245, label: 'Правый отсек блока' }
   };
 
-  let hoveredSpotId = null;
-  let lastPointerCanvas = { x: 0, y: 0 };
+  let hoveredZoneId = null;
+  let pointerPos = { x: 0, y: 0 };
 
-  function getExactCanvasCoords(e) {
+  function getCanvasCoords(e) {
     const rect = canvas.getBoundingClientRect();
     const sx = ((e.clientX - rect.left) / Math.max(1, rect.width)) * canvas.width;
     const sy = ((e.clientY - rect.top) / Math.max(1, rect.height)) * canvas.height;
@@ -3410,11 +3425,11 @@ function openStaffProfileModal(npc) {
     };
   }
 
-  function hitTestCorridorSpot(pt) {
-    for (let i = FLOOR1_SPOTS.length - 1; i >= 0; i--) {
-      const s = FLOOR1_SPOTS[i];
-      if (pt.x >= s.x && pt.x <= s.x + s.w && pt.y >= s.y && pt.y <= s.y + s.h) {
-        return s;
+  function hitCorridorZone(pt) {
+    for (let i = CORRIDOR_ZONES.length - 1; i >= 0; i--) {
+      const z = CORRIDOR_ZONES[i];
+      if (pt.x >= z.x && pt.x <= z.x + z.w && pt.y >= z.y && pt.y <= z.y + z.h) {
+        return z;
       }
     }
     return null;
@@ -3424,8 +3439,8 @@ function openStaffProfileModal(npc) {
     try {
       const raw = localStorage.getItem(MEETINGS_KEY);
       if (raw) {
-        const arr = JSON.parse(raw);
-        if (Array.isArray(arr)) return arr;
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed)) return parsed;
       }
     } catch (_) {}
     return [];
@@ -3439,66 +3454,66 @@ function openStaffProfileModal(npc) {
 
   let meetings = loadMeetings();
 
-  function openSpotModal(spot) {
-    const spotKey = String(spot.id || spot.num || spot.title);
-    const spotTitle = spot.num ? `№ ${spot.num} • ${spot.title}` : (spot.title || 'Место на карте');
-    const targetRoom = spot.targetRoomId || currentRoomId;
+  function openZoneModal(zone) {
+    const spotKey = String(zone.id || zone.num || zone.title);
+    const titleText = zone.num ? `№ ${zone.num} • ${zone.title}` : zone.title;
+    const targetRoom = zone.targetRoomId;
 
-    const staffOpts = (Array.isArray(npcState) && npcState.length)
-      ? npcState.map((n) => `<option value="${n.name}">${n.name}${n.role ? ' (' + n.role + ')' : ''}</option>`).join('')
-      : '<option value="Саня">Саня</option><option value="Максим">Максим</option><option value="Юлия">Юлия</option>';
+    const staffOptions = (Array.isArray(npcState) && npcState.length)
+      ? npcState.map((n) => `<option value="${n.name}">${n.name}${n.role ? ' — ' + n.role : ''}</option>`).join('')
+      : '<option value="Саня">Саня</option><option value="Максим">Максим</option>';
 
-    const redraw = () => {
+    const renderView = () => {
       const list = meetings.filter((m) => m.spotKey === spotKey);
       const listHtml = list.length
-        ? list.map((m, i) => `
+        ? list.map((m, idx) => `
             <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;background:#f8fafc;border:1px solid #cbd5e1;border-radius:7px;padding:6px 9px;">
               <div>
                 <div style="font-size:12px;font-weight:700;color:#0f172a;">${m.topic}</div>
                 <div style="font-size:11px;color:#334155;">${m.when} • ${m.person}</div>
                 ${m.note ? `<div style="font-size:10.5px;color:#64748b;">${m.note}</div>` : ''}
               </div>
-              <button type="button" data-delm="${i}" style="background:#fff7ed;color:#c2410c;border:1px solid #fdba74;border-radius:6px;padding:3px 7px;font-weight:700;cursor:pointer;">✕</button>
+              <button type="button" data-del="${idx}" style="background:#fff7ed;color:#c2410c;border:1px solid #fdba74;border-radius:6px;padding:3px 7px;font-weight:700;cursor:pointer;">✕</button>
             </div>
           `).join('')
-        : '<div style="font-size:11.5px;color:#64748b;">Встреч в этом месте пока нет.</div>';
+        : '<div style="font-size:11.5px;color:#64748b;">Назначенных встреч в этом месте пока нет.</div>';
 
       openModal(`
         <div class="modal-header">
           <div>
-            <div class="modal-title">${spotTitle}</div>
-            <div class="modal-tag">${spot.desc || ''}</div>
+            <div class="modal-title">${titleText}</div>
+            <div class="modal-tag">${zone.desc || ''}</div>
           </div>
           <button id="mClose">✕</button>
         </div>
         <div class="modal-body" style="display:flex;flex-direction:column;gap:9px;font-size:12px;">
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            ${(targetRoom && ROOMS[targetRoom]) ? `<button type="button" id="mGoZone" style="background:#1d4ed8;color:#fff;border:none;border-radius:6px;padding:6px 12px;font-weight:700;cursor:pointer;">Открыть помещение</button>` : ''}
+          </div>
           <div style="background:#f0f9ff;border:1px solid #93c5fd;border-radius:8px;padding:9px;display:flex;flex-direction:column;gap:7px;">
             <div style="font-weight:700;color:#1e3a8a;">Назначить встречу в этом месте</div>
             <label style="display:flex;flex-direction:column;gap:3px;">
               <span>Тема</span>
-              <input id="mTopic" type="text" placeholder="Тема встречи" style="background:#fff;color:#0f172a;border:1px solid #93c5fd;border-radius:6px;padding:6px 8px;" />
+              <input id="mtgT" type="text" placeholder="Тема встречи" style="background:#fff;color:#0f172a;border:1px solid #93c5fd;border-radius:6px;padding:6px 8px;" />
             </label>
             <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
               <label style="display:flex;flex-direction:column;gap:3px;">
                 <span>Дата и время</span>
-                <input id="mWhen" type="datetime-local" style="background:#fff;color:#0f172a;border:1px solid #93c5fd;border-radius:6px;padding:5px 7px;" />
+                <input id="mtgW" type="datetime-local" style="background:#fff;color:#0f172a;border:1px solid #93c5fd;border-radius:6px;padding:5px 7px;" />
               </label>
               <label style="display:flex;flex-direction:column;gap:3px;">
                 <span>Участник</span>
-                <select id="mPerson" style="background:#fff;color:#0f172a;border:1px solid #93c5fd;border-radius:6px;padding:6px 7px;">${staffOpts}</select>
+                <select id="mtgP" style="background:#fff;color:#0f172a;border:1px solid #93c5fd;border-radius:6px;padding:6px 7px;">${staffOptions}</select>
               </label>
             </div>
             <label style="display:flex;flex-direction:column;gap:3px;">
               <span>Заметка</span>
-              <input id="mNote" type="text" placeholder="Заметка" style="background:#fff;color:#0f172a;border:1px solid #93c5fd;border-radius:6px;padding:6px 8px;" />
+              <input id="mtgN" type="text" placeholder="Детали" style="background:#fff;color:#0f172a;border:1px solid #93c5fd;border-radius:6px;padding:6px 8px;" />
             </label>
-            <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:2px;">
-              <button type="button" id="mSaveMtg" style="background:#ea580c;color:#fff;border:none;border-radius:6px;padding:6px 12px;font-weight:700;cursor:pointer;">📅 Назначить встречу</button>
-              ${(targetRoom && ROOMS[targetRoom]) ? `<button type="button" id="mEnterRoom" style="background:#1d4ed8;color:#fff;border:none;border-radius:6px;padding:6px 12px;font-weight:600;cursor:pointer;">Войти в помещение</button>` : ''}
-            </div>
+            <button type="button" id="mtgAdd" style="align-self:flex-start;background:#ea580c;color:#fff;border:none;border-radius:6px;padding:6px 12px;font-weight:700;cursor:pointer;">📅 Назначить встречу</button>
           </div>
-          <div style="display:flex;flex-direction:column;gap:6px;max-height:145px;overflow-y:auto;">
-            <div style="font-weight:700;color:#0f172a;">Назначенные встречи (${list.length})</div>
+          <div style="display:flex;flex-direction:column;gap:6px;max-height:140px;overflow-y:auto;">
+            <div style="font-weight:700;color:#0f172a;">Встречи в этом месте (${list.length})</div>
             ${listHtml}
           </div>
         </div>
@@ -3507,134 +3522,138 @@ function openStaffProfileModal(npc) {
 
       modalContent.querySelector('#mClose').onclick = closeModal;
       modalContent.querySelector('#mCancel').onclick = closeModal;
-      const enterBtn = modalContent.querySelector('#mEnterRoom');
-      if (enterBtn) {
-        enterBtn.onclick = () => { closeModal(); setRoom(targetRoom); };
+      const goEl = modalContent.querySelector('#mGoZone');
+      if (goEl) {
+        goEl.onclick = () => {
+          closeModal();
+          setRoom(targetRoom);
+        };
       }
-      modalContent.querySelector('#mSaveMtg').onclick = () => {
-        const topic = (modalContent.querySelector('#mTopic').value || '').trim() || `Встреча: ${spotTitle}`;
-        const whenRaw = (modalContent.querySelector('#mWhen').value || '').trim();
-        const when = whenRaw ? whenRaw.replace('T', ' ') : 'Сегодня';
-        const person = modalContent.querySelector('#mPerson').value || 'Сотрудник';
-        const note = (modalContent.querySelector('#mNote').value || '').trim();
-        meetings.unshift({ id: 'm_' + Date.now().toString(36), spotKey, topic, when, person, note });
+      modalContent.querySelector('#mtgAdd').onclick = () => {
+        const topic = (modalContent.querySelector('#mtgT').value || '').trim() || `Встреча: ${titleText}`;
+        const rawWhen = (modalContent.querySelector('#mtgW').value || '').trim();
+        const when = rawWhen ? rawWhen.replace('T', ' ') : 'Сегодня';
+        const person = modalContent.querySelector('#mtgP').value || 'Сотрудник';
+        const note = (modalContent.querySelector('#mtgN').value || '').trim();
+        meetings.unshift({ id: 'mk_' + Date.now().toString(36), spotKey, topic, when, person, note });
         saveMeetings(meetings);
-        redraw();
+        renderView();
       };
-      modalContent.querySelectorAll('[data-delm]').forEach((btn) => {
+      modalContent.querySelectorAll('[data-del]').forEach((btn) => {
         btn.onclick = () => {
-          const idx = Number(btn.dataset.delm);
-          const curList = meetings.filter((m) => m.spotKey === spotKey);
-          const obj = curList[idx];
-          if (obj) {
-            meetings = meetings.filter((m) => m !== obj);
+          const i = Number(btn.dataset.del);
+          const cur = meetings.filter((m) => m.spotKey === spotKey);
+          const item = cur[i];
+          if (item) {
+            meetings = meetings.filter((m) => m !== item);
             saveMeetings(meetings);
-            redraw();
+            renderView();
           }
         };
       });
     };
 
-    redraw();
+    renderView();
   }
 
-  function openPrinter3DGame() {
-    openModal(`
-      <div class="modal-header">
-        <div>
-          <div class="modal-title">3D-принтер • Кабинет электрика (Саня)</div>
-          <div class="modal-tag">Мини-игра подготовки и печати детали</div>
+  function openMiniGame(kind) {
+    if (kind === 'printer') {
+      openModal(`
+        <div class="modal-header">
+          <div>
+            <div class="modal-title">3D-принтер • Кабинет электрика (Саня)</div>
+            <div class="modal-tag">Мини-игра настройки печати</div>
+          </div>
+          <button id="mClose">✕</button>
         </div>
-        <button id="mClose">✕</button>
-      </div>
-      <div class="modal-body" style="display:flex;flex-direction:column;gap:10px;font-size:12.5px;">
-        <div>Саня печатает крепёж и корпус датчиков. Настрой стол и температуру экструдера:</div>
-        <div style="display:flex;gap:8px;flex-wrap:wrap;">
-          <button type="button" id="p3Level" style="background:#1d4ed8;color:#fff;border:none;border-radius:6px;padding:6px 11px;font-weight:600;cursor:pointer;">Калибровка стола (0.05 мм)</button>
-          <button type="button" id="p3Heat" style="background:#ea580c;color:#fff;border:none;border-radius:6px;padding:6px 11px;font-weight:600;cursor:pointer;">Нагрев сопла 215°C</button>
+        <div class="modal-body" style="display:flex;flex-direction:column;gap:10px;font-size:12.5px;">
+          <div>Саня готовит печать оснастки. Выбери шаг калибровки:</div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button type="button" id="g3Level" style="background:#1d4ed8;color:#fff;border:none;border-radius:6px;padding:6px 11px;font-weight:600;cursor:pointer;">Выровнять стол (0.05 мм)</button>
+            <button type="button" id="g3Heat" style="background:#ea580c;color:#fff;border:none;border-radius:6px;padding:6px 11px;font-weight:600;cursor:pointer;">Прогреть сопло 215°C</button>
+          </div>
+          <div id="g3Status" style="font-weight:600;color:#1e3a8a;">Статус: Ожидание запуска</div>
         </div>
-        <div id="p3Out" style="font-weight:600;color:#1e3a8a;">Готов к запуску печати</div>
-      </div>
-    `);
-    modalContent.querySelector('#mClose').onclick = closeModal;
-    modalContent.querySelector('#p3Level').onclick = () => {
-      modalContent.querySelector('#p3Out').textContent = 'Стол выровнен — адгезия первого слоя отличная.';
-    };
-    modalContent.querySelector('#p3Heat').onclick = () => {
-      modalContent.querySelector('#p3Out').textContent = 'Сопло 215°C — подача прутка стабильна, деталь печатается.';
-    };
-  }
+      `);
+      modalContent.querySelector('#mClose').onclick = closeModal;
+      modalContent.querySelector('#g3Level').onclick = () => {
+        modalContent.querySelector('#g3Status').textContent = 'Стол откалиброван — первый слой ляжет ровно.';
+      };
+      modalContent.querySelector('#g3Heat').onclick = () => {
+        modalContent.querySelector('#g3Status').textContent = 'Сопло 215°C — 3D-принтер печатает деталь.';
+      };
+      return;
+    }
 
-  function openSolderingGame() {
     openModal(`
       <div class="modal-header">
         <div>
           <div class="modal-title">Паяльная станция • Кабинет электрика (Саня)</div>
-          <div class="modal-tag">Мини-игра пайки и проверки платы</div>
+          <div class="modal-tag">Мини-игра пайки и проверки цепей</div>
         </div>
         <button id="mClose">✕</button>
       </div>
       <div class="modal-body" style="display:flex;flex-direction:column;gap:10px;font-size:12.5px;">
-        <div>Отрегулируй жало паяльной станции и проверь цепь:</div>
+        <div>Выбери действие на паяльной станции Сани:</div>
         <div style="display:flex;gap:8px;flex-wrap:wrap;">
-          <button type="button" id="sTemp" style="background:#ea580c;color:#fff;border:none;border-radius:6px;padding:6px 11px;font-weight:600;cursor:pointer;">340°C • Пайка контакта</button>
-          <button type="button" id="sCheck" style="background:#1d4ed8;color:#fff;border:none;border-radius:6px;padding:6px 11px;font-weight:600;cursor:pointer;">Мультиметр • Прозвонка</button>
+          <button type="button" id="gSoldTemp" style="background:#ea580c;color:#fff;border:none;border-radius:6px;padding:6px 11px;font-weight:600;cursor:pointer;">Нагреть жало до 340°C и запаять</button>
+          <button type="button" id="gSoldTest" style="background:#1d4ed8;color:#fff;border:none;border-radius:6px;padding:6px 11px;font-weight:600;cursor:pointer;">Прозвонить контакт</button>
         </div>
-        <div id="sOut" style="font-weight:600;color:#9a3412;">Станция в рабочем режиме</div>
+        <div id="gSoldStatus" style="font-weight:600;color:#9a3412;">Статус: Паяльная станция готова</div>
       </div>
     `);
     modalContent.querySelector('#mClose').onclick = closeModal;
-    modalContent.querySelector('#sTemp').onclick = () => {
-      modalContent.querySelector('#sOut').textContent = 'Контакт пропаян аккуратно, без мостиков припоя.';
+    modalContent.querySelector('#gSoldTemp').onclick = () => {
+      modalContent.querySelector('#gSoldStatus').textContent = 'Пайка выполнена чисто, контакт надёжен.';
     };
-    modalContent.querySelector('#sCheck').onclick = () => {
-      modalContent.querySelector('#sOut').textContent = 'Цепь замкнута штатно, КЗ отсутствует.';
+    modalContent.querySelector('#gSoldTest').onclick = () => {
+      modalContent.querySelector('#gSoldStatus').textContent = 'Цепь замкнута штатно, коротких замыканий нет.';
     };
   }
 
-  // Точное наведение и выбор помещения без сдвига
   canvas.addEventListener('mousemove', (e) => {
     if (currentRoomId !== 'floor1_corridor') {
-      hoveredSpotId = null;
+      hoveredZoneId = null;
       return;
     }
-    const pt = getExactCanvasCoords(e);
-    lastPointerCanvas = pt;
-    const hit = hitTestCorridorSpot(pt);
-    hoveredSpotId = hit ? hit.id : null;
+    const pt = getCanvasCoords(e);
+    pointerPos = pt;
+    const hit = hitCorridorZone(pt);
+    hoveredZoneId = hit ? hit.id : null;
     if (!editMode) canvas.style.cursor = hit ? 'pointer' : 'default';
   });
 
   canvas.addEventListener('click', (e) => {
     if (editMode) return;
-    const pt = getExactCanvasCoords(e);
+    const pt = getCanvasCoords(e);
 
     if (currentRoomId === 'floor1_corridor') {
-      const hit = hitTestCorridorSpot(pt);
+      const hit = hitCorridorZone(pt);
       if (!hit) return;
       e.stopImmediatePropagation();
-      if (hit.directPress && ROOMS.press_hall) {
+      // Левая лестница ведёт сразу в прессовый зал; остальные зоны открывают окно выбора места + встречу + вход
+      if (hit.id === 'f1_stairs_left' && ROOMS.press_hall) {
         setRoom('press_hall');
         return;
       }
-      openSpotModal(hit);
+      openZoneModal(hit);
       return;
     }
 
     if (currentRoomId === 'floor1_suite') {
-      const pr = SUITE_ZONES.printer3d;
+      const pr = SUITE_LAYOUT.printer3d;
       if (pt.x >= pr.x && pt.x <= pr.x + pr.w && pt.y >= pr.y && pt.y <= pr.y + pr.h) {
         e.stopImmediatePropagation();
-        openPrinter3DGame();
+        openMiniGame('printer');
         return;
       }
-      const sl = SUITE_ZONES.soldering;
+      const sl = SUITE_LAYOUT.soldering;
       if (pt.x >= sl.x && pt.x <= sl.x + sl.w && pt.y >= sl.y && pt.y <= sl.y + sl.h) {
         e.stopImmediatePropagation();
-        openSolderingGame();
+        openMiniGame('soldering');
         return;
       }
-      const st = SUITE_ZONES.stairsDown;
+      const st = SUITE_LAYOUT.stairsDown;
       if (pt.x >= st.x && pt.x <= st.x + st.w && pt.y >= st.y && pt.y <= st.y + st.h) {
         e.stopImmediatePropagation();
         if (ROOMS.press_hall) setRoom('press_hall');
@@ -3642,9 +3661,9 @@ function openStaffProfileModal(npc) {
     }
   }, true);
 
-  // Единая чистая отрисовка 1-го этажа и блока со спуском вниз
+  // Рендерим поверх холста актуальную планировку 1-го этажа и блока со спуском в подвал
   const prevOverlay = window.renderStableExtensionsOverlay;
-  window.renderStableExtensionsOverlay = function unifiedCleanOverlay() {
+  window.renderStableExtensionsOverlay = function renderFixedFloor1AndSuite() {
     if (typeof prevOverlay === 'function') prevOverlay();
     const ctx = (renderer && renderer.ctx) ? renderer.ctx : canvas.getContext('2d');
     if (!ctx) return;
@@ -3656,86 +3675,83 @@ function openStaffProfileModal(npc) {
 
       // Коридор в бело-синих тонах
       ctx.fillStyle = '#e0f2fe';
-      ctx.fillRect(CORRIDOR_BOX.x, CORRIDOR_BOX.y, CORRIDOR_BOX.w, CORRIDOR_BOX.h);
+      ctx.fillRect(CORRIDOR_RECT.x, CORRIDOR_RECT.y, CORRIDOR_RECT.w, CORRIDOR_RECT.h);
       ctx.strokeStyle = '#3b82f6';
       ctx.lineWidth = 1.6;
-      ctx.strokeRect(CORRIDOR_BOX.x, CORRIDOR_BOX.y, CORRIDOR_BOX.w, CORRIDOR_BOX.h);
+      ctx.strokeRect(CORRIDOR_RECT.x, CORRIDOR_RECT.y, CORRIDOR_RECT.w, CORRIDOR_RECT.h);
       ctx.fillStyle = '#1e3a8a';
       ctx.font = `600 12px ${FONT_STACK}`;
       ctx.textAlign = 'center';
-      ctx.fillText('Коридор • 1 этаж', CORRIDOR_BOX.x + CORRIDOR_BOX.w * 0.5, CORRIDOR_BOX.y + CORRIDOR_BOX.h * 0.5 + 4);
+      ctx.fillText('Коридор • 1 этаж', CORRIDOR_RECT.x + CORRIDOR_RECT.w * 0.5, CORRIDOR_RECT.y + CORRIDOR_RECT.h * 0.5 + 4);
 
-      // Зона отдыха сверху у коридора: угловой диван (Д), цветы (*) и кофемашина ("Кофе")
+      // Зона отдыха сверху у коридора (не закрытое помещение): угловой диван (Д), цветы (*) и кофемашина
       ctx.fillStyle = '#f0f9ff';
       ctx.fillRect(145, 86, 175, 158);
       ctx.strokeStyle = '#93c5fd';
       ctx.lineWidth = 1.2;
       ctx.strokeRect(145, 86, 175, 158);
 
-      // Угловой диван (Д)
       ctx.fillStyle = '#bfdbfe';
-      ctx.fillRect(LOUNGE_ZONE.sofaCorner.x, LOUNGE_ZONE.sofaCorner.y, LOUNGE_ZONE.sofaCorner.w, LOUNGE_ZONE.sofaCorner.h);
-      ctx.fillRect(LOUNGE_ZONE.sofaSide.x, LOUNGE_ZONE.sofaSide.y, LOUNGE_ZONE.sofaSide.w, LOUNGE_ZONE.sofaSide.h);
+      ctx.fillRect(LOUNGE.sofaH.x, LOUNGE.sofaH.y, LOUNGE.sofaH.w, LOUNGE.sofaH.h);
+      ctx.fillRect(LOUNGE.sofaV.x, LOUNGE.sofaV.y, LOUNGE.sofaV.w, LOUNGE.sofaV.h);
       ctx.strokeStyle = '#1d4ed8';
-      ctx.strokeRect(LOUNGE_ZONE.sofaCorner.x, LOUNGE_ZONE.sofaCorner.y, LOUNGE_ZONE.sofaCorner.w, LOUNGE_ZONE.sofaCorner.h);
-      ctx.strokeRect(LOUNGE_ZONE.sofaSide.x, LOUNGE_ZONE.sofaSide.y, LOUNGE_ZONE.sofaSide.w, LOUNGE_ZONE.sofaSide.h);
+      ctx.strokeRect(LOUNGE.sofaH.x, LOUNGE.sofaH.y, LOUNGE.sofaH.w, LOUNGE.sofaH.h);
+      ctx.strokeRect(LOUNGE.sofaV.x, LOUNGE.sofaV.y, LOUNGE.sofaV.w, LOUNGE.sofaV.h);
       ctx.fillStyle = '#1e3a8a';
       ctx.font = `600 10px ${FONT_STACK}`;
-      ctx.fillText('Д (диван)', LOUNGE_ZONE.sofaCorner.x + 42, LOUNGE_ZONE.sofaCorner.y - 5);
+      ctx.fillText('Д (диван)', LOUNGE.sofaH.x + 43, LOUNGE.sofaH.y - 5);
 
-      // Цветы (*)
       ctx.fillStyle = '#22c55e';
       ctx.beginPath();
-      ctx.arc(LOUNGE_ZONE.plant.x + 9, LOUNGE_ZONE.plant.y + 9, 9, 0, Math.PI * 2);
+      ctx.arc(LOUNGE.flowers.x + LOUNGE.flowers.r, LOUNGE.flowers.y + LOUNGE.flowers.r, LOUNGE.flowers.r, 0, Math.PI * 2);
       ctx.fill();
       ctx.fillStyle = '#15803d';
       ctx.font = `700 12px ${FONT_STACK}`;
-      ctx.fillText('*', LOUNGE_ZONE.plant.x + 9, LOUNGE_ZONE.plant.y - 4);
+      ctx.fillText('*', LOUNGE.flowers.x + LOUNGE.flowers.r, LOUNGE.flowers.y - 3);
 
-      // Кофемашина
       ctx.fillStyle = '#ffedd5';
-      ctx.fillRect(LOUNGE_ZONE.coffee.x, LOUNGE_ZONE.coffee.y, LOUNGE_ZONE.coffee.w, LOUNGE_ZONE.coffee.h);
+      ctx.fillRect(LOUNGE.coffee.x, LOUNGE.coffee.y, LOUNGE.coffee.w, LOUNGE.coffee.h);
       ctx.strokeStyle = '#ea580c';
-      ctx.strokeRect(LOUNGE_ZONE.coffee.x, LOUNGE_ZONE.coffee.y, LOUNGE_ZONE.coffee.w, LOUNGE_ZONE.coffee.h);
+      ctx.strokeRect(LOUNGE.coffee.x, LOUNGE.coffee.y, LOUNGE.coffee.w, LOUNGE.coffee.h);
       ctx.fillStyle = '#9a3412';
       ctx.font = `600 9.5px ${FONT_STACK}`;
-      ctx.fillText('Кофе', LOUNGE_ZONE.coffee.x + 12, LOUNGE_ZONE.coffee.y - 4);
+      ctx.fillText('Кофе', LOUNGE.coffee.x + LOUNGE.coffee.w * 0.5, LOUNGE.coffee.y - 4);
 
-      // Помещения и узлы
-      for (const s of FLOOR1_SPOTS) {
-        const isHov = hoveredSpotId === s.id;
-        const isOr = s.accent === 'orange';
+      // Зоны и помещения на плане 1-го этажа
+      for (const z of CORRIDOR_ZONES) {
+        const isHov = hoveredZoneId === z.id;
+        const isOr = z.accent === 'orange';
         ctx.fillStyle = isHov ? (isOr ? '#ffedd5' : '#dbeafe') : (isOr ? '#fffaf5' : '#ffffff');
-        ctx.fillRect(s.x, s.y, s.w, s.h);
+        ctx.fillRect(z.x, z.y, z.w, z.h);
         ctx.strokeStyle = isHov ? '#ea580c' : (isOr ? '#f97316' : '#3b82f6');
         ctx.lineWidth = isHov ? 2.2 : 1.5;
-        ctx.strokeRect(s.x, s.y, s.w, s.h);
+        ctx.strokeRect(z.x, z.y, z.w, z.h);
 
         ctx.fillStyle = isOr ? '#9a3412' : '#1e3a8a';
         ctx.font = `600 10.5px ${FONT_STACK}`;
         ctx.textAlign = 'center';
-        ctx.fillText(`№ ${s.num}`, s.x + s.w * 0.5, s.y + 20, s.w - 8);
+        ctx.fillText(`№ ${z.num}`, z.x + z.w * 0.5, z.y + 20, z.w - 8);
         ctx.font = `500 9.5px ${FONT_STACK}`;
-        ctx.fillText(s.title, s.x + s.w * 0.5, s.y + 38, s.w - 8);
+        ctx.fillText(z.title, z.x + z.w * 0.5, z.y + 38, z.w - 8);
       }
 
-      // Светло-бежевые стены и светло-коричневые двери вдоль коридора
+      // Светло-бежевые стены и светло-коричневые двери
       ctx.fillStyle = '#efe5d6';
-      ctx.fillRect(110, 240, 780, 6);
-      ctx.fillRect(110, 354, 780, 6);
+      ctx.fillRect(100, 240, 800, 6);
+      ctx.fillRect(100, 352, 800, 6);
       ctx.fillStyle = '#c49a6c';
-      ctx.fillRect(215, 353, 34, 8);
-      ctx.fillRect(365, 353, 34, 8);
-      ctx.fillRect(580, 353, 34, 8);
+      ctx.fillRect(215, 351, 34, 8);
+      ctx.fillRect(365, 351, 34, 8);
+      ctx.fillRect(580, 351, 34, 8);
 
-      // Подсказка строго под курсором при наведении
-      const hov = FLOOR1_SPOTS.find((item) => item.id === hoveredSpotId);
+      // Подсказка точно у курсора
+      const hov = CORRIDOR_ZONES.find((item) => item.id === hoveredZoneId);
       if (hov) {
-        const txt = `№ ${hov.num} • ${hov.title}: ${hov.desc}`;
+        const msg = `№ ${hov.num} • ${hov.title}: ${hov.desc}`;
         ctx.font = `500 11px ${FONT_STACK}`;
-        const tw = Math.min(540, ctx.measureText(txt).width + 18);
-        const tx = Math.max(12, Math.min(canvas.width - tw - 12, lastPointerCanvas.x + 12));
-        const ty = Math.max(54, Math.min(canvas.height - 38, lastPointerCanvas.y + 14));
+        const tw = Math.min(560, ctx.measureText(msg).width + 18);
+        const tx = Math.max(12, Math.min(canvas.width - tw - 12, pointerPos.x + 12));
+        const ty = Math.max(54, Math.min(canvas.height - 38, pointerPos.y + 14));
         ctx.fillStyle = '#ffffff';
         ctx.fillRect(tx, ty, tw, 24);
         ctx.strokeStyle = '#2563eb';
@@ -3743,7 +3759,7 @@ function openStaffProfileModal(npc) {
         ctx.strokeRect(tx, ty, tw, 24);
         ctx.fillStyle = '#0f172a';
         ctx.textAlign = 'left';
-        ctx.fillText(txt, tx + 9, ty + 15.5, tw - 18);
+        ctx.fillText(msg, tx + 9, ty + 15.5, tw - 18);
       }
 
       ctx.restore();
@@ -3754,26 +3770,26 @@ function openStaffProfileModal(npc) {
       ctx.fillStyle = '#f8fafc';
       ctx.fillRect(0, 0, canvas.width, canvas.height);
 
-      const drawZone = (z, bgCol, borderCol, titleCol) => {
-        ctx.fillStyle = bgCol;
-        ctx.fillRect(z.x, z.y, z.w, z.h);
-        ctx.strokeStyle = borderCol;
+      const drawBox = (box, fillC, strokeC, textC) => {
+        ctx.fillStyle = fillC;
+        ctx.fillRect(box.x, box.y, box.w, box.h);
+        ctx.strokeStyle = strokeC;
         ctx.lineWidth = 1.6;
-        ctx.strokeRect(z.x, z.y, z.w, z.h);
-        ctx.fillStyle = titleCol;
+        ctx.strokeRect(box.x, box.y, box.w, box.h);
+        ctx.fillStyle = textC;
         ctx.font = `600 11px ${FONT_STACK}`;
         ctx.textAlign = 'center';
-        ctx.fillText(z.label, z.x + z.w * 0.5, z.y + 20, z.w - 10);
+        ctx.fillText(box.label, box.x + box.w * 0.5, box.y + 20, box.w - 10);
       };
 
-      // Кухонька (К), Кабинет электрика (Саня), Офис (Максим), Правый зал
-      drawZone(SUITE_ZONES.kitchen, '#eff6ff', '#3b82f6', '#1e3a8a');
-      drawZone(SUITE_ZONES.electrician, '#f0f9ff', '#0284c7', '#0369a1');
-      drawZone(SUITE_ZONES.officeMaxim, '#ffffff', '#1d4ed8', '#1e3a8a');
-      drawZone(SUITE_ZONES.rightHall, '#f8fafc', '#60a5fa', '#1e3a8a');
+      // Кухонька (К), Кабинет электрика (Саня), Офис (Максим), Правый отсек
+      drawBox(SUITE_LAYOUT.kitchen, '#eff6ff', '#3b82f6', '#1e3a8a');
+      drawBox(SUITE_LAYOUT.electrician, '#f0f9ff', '#0284c7', '#0369a1');
+      drawBox(SUITE_LAYOUT.office, '#ffffff', '#1d4ed8', '#1e3a8a');
+      drawBox(SUITE_LAYOUT.rightWing, '#f8fafc', '#60a5fa', '#1e3a8a');
 
       // Лестница вниз (оранжевый акцент -> переход в прессовый зал)
-      const st = SUITE_ZONES.stairsDown;
+      const st = SUITE_LAYOUT.stairsDown;
       ctx.fillStyle = '#ffedd5';
       ctx.fillRect(st.x, st.y, st.w, st.h);
       ctx.strokeStyle = '#ea580c';
@@ -3788,13 +3804,13 @@ function openStaffProfileModal(npc) {
       ctx.textAlign = 'center';
       ctx.fillText(st.label, st.x + st.w * 0.5, st.y - 6);
 
-      // Стол и приборы Сани (3D-принтер + паяльная станция)
+      // Рабочее место Сани: стол, 3D-принтер и паяльная станция
       ctx.fillStyle = '#efe5d6';
-      ctx.fillRect(142, 340, 118, 36);
+      ctx.fillRect(132, 336, 125, 38);
       ctx.strokeStyle = '#cbb799';
-      ctx.strokeRect(142, 340, 118, 36);
+      ctx.strokeRect(132, 336, 125, 38);
 
-      const pr = SUITE_ZONES.printer3d;
+      const pr = SUITE_LAYOUT.printer3d;
       ctx.fillStyle = '#dbeafe';
       ctx.fillRect(pr.x, pr.y, pr.w, pr.h);
       ctx.strokeStyle = '#1d4ed8';
@@ -3803,7 +3819,7 @@ function openStaffProfileModal(npc) {
       ctx.font = `600 8.5px ${FONT_STACK}`;
       ctx.fillText('3D', pr.x + pr.w * 0.5, pr.y + pr.h * 0.5 + 3);
 
-      const sl = SUITE_ZONES.soldering;
+      const sl = SUITE_LAYOUT.soldering;
       ctx.fillStyle = '#ffedd5';
       ctx.fillRect(sl.x, sl.y, sl.w, sl.h);
       ctx.strokeStyle = '#ea580c';
@@ -3811,29 +3827,29 @@ function openStaffProfileModal(npc) {
       ctx.fillStyle = '#9a3412';
       ctx.fillText('Пайка', sl.x + sl.w * 0.5, sl.y + sl.h * 0.5 + 3);
 
-      // Стол Максима + 2 монитора + ПК
+      // Офис Максима: стол, 2 монитора и системный блок
       ctx.fillStyle = '#efe5d6';
-      ctx.fillRect(320, 342, 130, 38);
+      ctx.fillRect(335, 340, 145, 40);
       ctx.strokeStyle = '#cbb799';
-      ctx.strokeRect(320, 342, 130, 38);
+      ctx.strokeRect(335, 340, 145, 40);
 
       ctx.fillStyle = '#1e293b';
-      ctx.fillRect(334, 346, 26, 12);
-      ctx.fillRect(366, 346, 26, 12);
+      ctx.fillRect(350, 344, 28, 13);
+      ctx.fillRect(384, 344, 28, 13);
       ctx.fillStyle = '#94a3b8';
-      ctx.fillRect(402, 346, 16, 24);
+      ctx.fillRect(422, 344, 18, 26);
       ctx.fillStyle = '#1e3a8a';
       ctx.font = `600 8.5px ${FONT_STACK}`;
-      ctx.fillText('2 монитора + ПК', 375, 336);
+      ctx.fillText('2 монитора + ПК', 395, 334);
 
-      // Светло-коричневые двери между отсеками
+      // Светло-коричневые двери
       ctx.fillStyle = '#c49a6c';
-      ctx.fillRect(293, 385, 8, 36);
-      ctx.fillRect(488, 385, 8, 36);
+      ctx.fillRect(303, 385, 8, 38);
+      ctx.fillRect(518, 385, 8, 38);
 
-      // Сотрудники в этой зоне (Саня, Максим и др.)
-      const people = (Array.isArray(npcState)) ? npcState.filter((n) => n.roomId === 'floor1_suite') : [];
-      for (const npc of people) {
+      // Сотрудники в этом блоке (Саня, Максим)
+      const staffInSuite = Array.isArray(npcState) ? npcState.filter((n) => n.roomId === 'floor1_suite') : [];
+      for (const npc of staffInSuite) {
         if (renderer && typeof renderer.drawAvatar === 'function') {
           renderer.drawAvatar(ctx, npc, false);
         }
