@@ -156,7 +156,7 @@ export class LabRenderer {
   }
 
   isIsoActive(room) {
-    return !this.editMode && this.viewMode === 'iso' && room && (room.id === 'press_hall' || room.id === 'sample_prep' || room.id === 'xray_lab' || room.id === 'sports_hall');
+    return !this.editMode && this.viewMode === 'iso' && room && (room.id === 'press_hall' || room.id === 'sample_prep' || room.id === 'xray_lab' || room.id === 'sports_hall' || room.id === 'floor1_corridor' || room.id === 'floor1_suite');
   }
 
   _getIsoAngle(room) {
@@ -381,14 +381,14 @@ export class LabRenderer {
     }
 
     const wallH = 52;
-    this._drawIsoPrism(ctx, room, x0, y0 - 8, x1 - x0, 8, 0, wallH, '#64748b', '#334155', '#475569');
-    this._drawIsoPrism(ctx, room, x0 - 8, y0 - 8, 8, y1 - y0 + 8, 0, wallH, '#64748b', '#475569', '#334155');
+    if (isFloor1Iso) this._drawIsoPrism(ctx, room, x0, y0 - 8, x1 - x0, 8, 0, wallH, '#f3eadc', '#cbb799', '#b8a182'); else this._drawIsoPrism(ctx, room, x0, y0 - 8, x1 - x0, 8, 0, wallH, '#64748b', '#334155', '#475569');
+    if (isFloor1Iso) this._drawIsoPrism(ctx, room, x0 - 8, y0 - 8, 8, y1 - y0 + 8, 0, wallH, '#f3eadc', '#b8a182', '#cbb799'); else this._drawIsoPrism(ctx, room, x0 - 8, y0 - 8, 8, y1 - y0 + 8, 0, wallH, '#64748b', '#475569', '#334155');
 
     for (const dr of room.doors || []) {
       const openVal = Math.max(0, Math.min(1, dr._open || 0));
       const liftZ = openVal * 34;
       const doorH = Math.max(8, 42 - liftZ * 0.65);
-      this._drawIsoPrism(ctx, room, dr.x, dr.y, dr.w, dr.h, liftZ, doorH, '#cbd5e1', '#94a3b8', '#64748b', '#475569');
+      if (isFloor1Iso) this._drawIsoPrism(ctx, room, dr.x, dr.y, dr.w, dr.h, liftZ, doorH, '#d6ad7e', '#b88958', '#9c7348', '#7c552d'); else this._drawIsoPrism(ctx, room, dr.x, dr.y, dr.w, dr.h, liftZ, doorH, '#cbd5e1', '#94a3b8', '#64748b', '#475569');
       const handle = this.worldToScreen(dr.x + dr.w + 1, dr.y + dr.h * 0.72, room, liftZ + doorH * 0.48);
       ctx.fillStyle = '#1e293b';
       ctx.beginPath(); ctx.arc(handle.x, handle.y, 2.2, 0, Math.PI * 2); ctx.fill();
@@ -519,7 +519,7 @@ export class LabRenderer {
         if (isBehindRacks) {
           this._drawIsoPrism(ctx, room, wx, wy, ww, wh, 0, 26, 'rgba(226, 232, 240, 0.25)', 'rgba(148, 163, 184, 0.2)', 'rgba(100, 116, 139, 0.2)', 'rgba(203, 213, 225, 0.35)', 0.22);
         } else {
-          this._drawIsoPrism(ctx, room, wx, wy, ww, wh, 0, 50, '#cbd5e1', '#64748b', '#475569', '#334155', 1);
+          if (isFloor1Iso) this._drawIsoPrism(ctx, room, wx, wy, ww, wh, 0, 46, '#f3eadc', '#cbb799', '#b8a182', 'rgba(30,58,138,0.25)', 1); else this._drawIsoPrism(ctx, room, wx, wy, ww, wh, 0, 50, '#cbd5e1', '#64748b', '#475569', '#334155', 1);
         }
       } else if (item.kind === 'eq') this._drawIsoEquipment3D(ctx, room, item.data, isHovered);
       else this._drawIsoAvatar3D(ctx, room, item.data, isHovered);
@@ -1572,7 +1572,7 @@ export class LabRenderer {
     const btnSize = 28;
     const gap = 5;
     const isIso = this.isIsoActive(room);
-    const has3D = room && (room.id === 'press_hall' || room.id === 'sample_prep' || room.id === 'xray_lab' || room.id === 'sports_hall');
+    const has3D = room && (room.id === 'press_hall' || room.id === 'sample_prep' || room.id === 'xray_lab' || room.id === 'sports_hall' || room.id === 'floor1_corridor' || room.id === 'floor1_suite');
     const viewBtnW = has3D ? 88 : 0;
     const baseX = width - (btnSize * 3 + gap * 2 + 12 + (viewBtnW ? viewBtnW + gap : 0));
     const baseY = height - btnSize - 10;

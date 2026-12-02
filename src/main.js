@@ -2162,7 +2162,7 @@ function openStaffProfileModal(npc) {
       }
     }
 
-    if (currentRoomId === 'floor1_corridor') {
+    if (false && currentRoomId === 'floor1_corridor') {
       ctx.save();
       ctx.fillStyle = '#f8fafc';
       ctx.fillRect(0, 0, canvas.width, canvas.height);
@@ -2361,7 +2361,7 @@ function openStaffProfileModal(npc) {
 
   window.renderFloor1SuitePlanView = function renderFloor1SuitePlanView() {
     const ctx = (typeof renderer !== 'undefined' && renderer && renderer.ctx) ? renderer.ctx : canvas.getContext('2d');
-    if (!ctx || currentRoomId !== 'floor1_suite') return;
+    return; // Используем изометрический 3D-рендер комнаты floor1_suite
 
     ctx.save();
     ctx.fillStyle = '#ffffff';
