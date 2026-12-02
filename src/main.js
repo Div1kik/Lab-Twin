@@ -1613,6 +1613,7 @@ updateBasketballMatch(ROOMS[currentRoomId], npcState);
   renderer.render(room, visibleEq, visibleStaff, hoveredItem);
 
   if (typeof window.renderStableExtensionsOverlay === 'function') window.renderStableExtensionsOverlay();
+  if (typeof window.renderFloor1VolumetricDepth === 'function') window.renderFloor1VolumetricDepth();
   if (typeof window.renderFloor1SuitePlanView === 'function') window.renderFloor1SuitePlanView();
   requestAnimationFrame(loop);
 }
@@ -1797,6 +1798,7 @@ function openStaffProfileModal(npc) {
   }
 
   const sch = loadScheme();
+  window.__floor1SchemeState = sch;
 
   function saveSch() {
     try {
@@ -2458,3 +2460,270 @@ function openStaffProfileModal(npc) {
   };
 })();
 // === FLOOR1 SUITE WHITE-BLUE PLAN ALIGNMENT END ===
+
+// === FLOOR 1 VOLUMETRIC RENDERING UPGRADE START ===
+(function upgradeFloor1VolumetricDepth() {
+  if (window.__floor1VolumetricUpgraded) return;
+  window.__floor1VolumetricUpgraded = true;
+
+  const FONT_STACK = '"Inter","Segoe UI",system-ui,-apple-system,sans-serif';
+
+  function drawExtrudedWall(ctx, x1, y1, x2, y2, thick) {
+    const dx = x2 - x1;
+    const dy = y2 - y1;
+    const len = Math.hypot(dx, dy);
+    if (len < 0.5) return;
+
+    // Смещение "высоты" стены вверх-влево и объёмная тень на пол вниз-вправо
+    const liftX = -2.5;
+    const liftY = -6.5;
+    const shX = 4.5;
+    const shY = 6.0;
+    const w = thick || 5;
+
+    ctx.save();
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+
+    // 1. Тень от стены на полу
+    ctx.strokeStyle = 'rgba(15, 23, 42, 0.14)';
+    ctx.lineWidth = w + 3;
+    ctx.beginPath();
+    ctx.moveTo(x1 + shX, y1 + shY);
+    ctx.lineTo(x2 + shX, y2 + shY);
+    ctx.stroke();
+
+    // 2. Боковая грань высоты стены (соединяем основание и верхнюю кромку)
+    ctx.strokeStyle = '#c9b293';
+    ctx.lineWidth = w + 2;
+    ctx.beginPath();
+    ctx.moveTo(x1 + liftX * 0.5, y1 + liftY * 0.5);
+    ctx.lineTo(x2 + liftX * 0.5, y2 + liftY * 0.5);
+    ctx.stroke();
+
+    // 3. Светло-бежевая верхняя грань стены
+    ctx.strokeStyle = '#f3eadc';
+    ctx.lineWidth = w;
+    ctx.beginPath();
+    ctx.moveTo(x1 + liftX, y1 + liftY);
+    ctx.lineTo(x2 + liftX, y2 + liftY);
+    ctx.stroke();
+
+    // 4. Чёткий контур верхнего ребра
+    ctx.strokeStyle = 'rgba(30, 58, 138, 0.42)';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(x1 + liftX, y1 + liftY);
+    ctx.lineTo(x2 + liftX, y2 + liftY);
+    ctx.stroke();
+
+    ctx.restore();
+  }
+
+  function drawExtrudedDoor(ctx, d) {
+    const liftX = -2.5;
+    const liftY = -6.5;
+    const dx = d.x + liftX;
+    const dy = d.y + liftY;
+
+    ctx.save();
+    // Тень двери
+    ctx.fillStyle = 'rgba(15, 23, 42, 0.18)';
+    ctx.fillRect(dx + 3, dy + 4, d.w, d.h);
+
+    // Коробка / объёмный край
+    ctx.fillStyle = '#8f6338';
+    ctx.fillRect(dx - 1, dy - 1, d.w + 2, d.h + 2);
+
+    // Светло-коричневое полотно двери с лёгким градиентом
+    const grad = ctx.createLinearGradient(dx, dy, dx + d.w, dy + d.h);
+    grad.addColorStop(0, '#d6ad7e');
+    grad.addColorStop(1, '#b88958');
+    ctx.fillStyle = grad;
+    ctx.fillRect(dx, dy, d.w, d.h);
+
+    ctx.strokeStyle = '#6b4724';
+    ctx.lineWidth = 1;
+    ctx.strokeRect(dx, dy, d.w, d.h);
+    ctx.restore();
+  }
+
+  function drawVolumetricRoomCard(ctx, r, isHov, isSel) {
+    const isOrange = r.accent === 'orange';
+    const liftX = -2;
+    const liftY = -4;
+
+    ctx.save();
+    // Объёмная тень под помещением
+    ctx.fillStyle = 'rgba(15, 23, 42, 0.11)';
+    ctx.fillRect(r.x + 4, r.y + 5, r.w, r.h);
+
+    // Боковой срез / объём плиты помещения
+    ctx.fillStyle = isOrange ? '#fed7aa' : '#bfdbfe';
+    ctx.fillRect(r.x + liftX * 0.5, r.y + liftY * 0.5, r.w, r.h);
+
+    // Основная поверхность помещения
+    ctx.fillStyle = isHov ? (isOrange ? '#ffedd5' : '#dbeafe') : (isOrange ? '#fffaf5' : '#ffffff');
+    ctx.fillRect(r.x + liftX, r.y + liftY, r.w, r.h);
+
+    // Внутренняя светлая фаска
+    ctx.strokeStyle = isOrange ? 'rgba(234, 88, 12, 0.25)' : 'rgba(59, 130, 246, 0.22)';
+    ctx.lineWidth = 1;
+    ctx.strokeRect(r.x + liftX + 2, r.y + liftY + 2, Math.max(0, r.w - 4), Math.max(0, r.h - 4));
+
+    // Внешний контур
+    ctx.strokeStyle = isSel ? '#ea580c' : (isOrange ? '#f97316' : '#3b82f6');
+    ctx.lineWidth = isSel ? 2.2 : 1.5;
+    ctx.strokeRect(r.x + liftX, r.y + liftY, r.w, r.h);
+
+    // Подпись номера и названия над помещением
+    ctx.fillStyle = isOrange ? '#c2410c' : '#1e3a8a';
+    ctx.font = `600 9.5px ${FONT_STACK}`;
+    ctx.textAlign = 'left';
+    ctx.fillText(`№ ${r.num} • ${r.title}`, r.x + liftX + 2, Math.max(17, r.y + liftY - 4), r.w - 4);
+
+    // Объёмная кнопка "Войти"
+    const bw = Math.min(54, r.w - 10);
+    const bh = 18;
+    const bx = r.x + liftX + r.w * 0.5 - bw * 0.5;
+    const by = r.y + liftY + r.h - bh - 5;
+    if (bw >= 28) {
+      ctx.fillStyle = isOrange ? '#9a3412' : '#1e3a8a';
+      ctx.fillRect(bx, by + 2, bw, bh);
+      ctx.fillStyle = isOrange ? '#ea580c' : '#1d4ed8';
+      ctx.fillRect(bx, by, bw, bh);
+      ctx.fillStyle = '#ffffff';
+      ctx.font = `600 9.5px ${FONT_STACK}`;
+      ctx.textAlign = 'center';
+      ctx.fillText('Войти', bx + bw * 0.5, by + 12);
+    }
+
+    ctx.restore();
+  }
+
+  window.renderFloor1VolumetricDepth = function renderFloor1VolumetricDepth() {
+    const ctx = (typeof renderer !== 'undefined' && renderer && renderer.ctx) ? renderer.ctx : canvas.getContext('2d');
+    if (!ctx || currentRoomId !== 'floor1_corridor') return;
+
+    const sch = window.__floor1SchemeState;
+    if (!sch) return;
+
+    ctx.save();
+    // Чистый белый фон с мягкой сеткой пола
+    ctx.fillStyle = '#f8fafc';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+    ctx.strokeStyle = 'rgba(37, 99, 235, 0.05)';
+    ctx.lineWidth = 1;
+    for (let gx = 40; gx < canvas.width; gx += 40) {
+      ctx.beginPath(); ctx.moveTo(gx, 0); ctx.lineTo(gx, canvas.height); ctx.stroke();
+    }
+    for (let gy = 40; gy < canvas.height; gy += 40) {
+      ctx.beginPath(); ctx.moveTo(0, gy); ctx.lineTo(canvas.width, gy); ctx.stroke();
+    }
+
+    // Объёмный коридор с тенью по краям
+    ctx.fillStyle = 'rgba(15, 23, 42, 0.09)';
+    ctx.fillRect(80, 220, 838, 150);
+
+    const corGrad = ctx.createLinearGradient(76, 216, 76, 366);
+    corGrad.addColorStop(0, '#dbeafe');
+    corGrad.addColorStop(0.5, '#eff6ff');
+    corGrad.addColorStop(1, '#dbeafe');
+    ctx.fillStyle = corGrad;
+    ctx.fillRect(76, 216, 838, 150);
+    ctx.strokeStyle = '#93c5fd';
+    ctx.lineWidth = 1.4;
+    ctx.strokeRect(76, 216, 838, 150);
+
+    // Мягкая тень от верхней стены коридора вниз на пол коридора
+    const topShadow = ctx.createLinearGradient(0, 216, 0, 240);
+    topShadow.addColorStop(0, 'rgba(30, 58, 138, 0.16)');
+    topShadow.addColorStop(1, 'rgba(30, 58, 138, 0)');
+    ctx.fillStyle = topShadow;
+    ctx.fillRect(76, 216, 838, 24);
+
+    ctx.fillStyle = '#1e3a8a';
+    ctx.font = `600 12px ${FONT_STACK}`;
+    ctx.textAlign = 'center';
+    ctx.fillText(`Коридор • 1 этаж • Блок ${sch.blockLetter}`, 495, 296);
+
+    // Объёмные помещения
+    for (const r of sch.rooms) {
+      const isHov = sch.hoveredRoomId === r.id;
+      const isSel = sch.selectedRoomId === r.id;
+      drawVolumetricRoomCard(ctx, r, isHov, isSel);
+    }
+
+    // Объёмный узел со спуском вниз (оранжевый акцент + ступени с тенью)
+    if (sch.downShaftMarker) {
+      const s = sch.downShaftMarker;
+      ctx.fillStyle = 'rgba(154, 52, 18, 0.16)';
+      ctx.fillRect(s.x + 2, s.y + 3, s.w, s.h);
+
+      ctx.fillStyle = '#fff7ed';
+      ctx.fillRect(s.x - 1, s.y - 2, s.w, s.h);
+      ctx.strokeStyle = '#ea580c';
+      ctx.lineWidth = 1.6;
+      ctx.strokeRect(s.x - 1, s.y - 2, s.w, s.h);
+
+      for (let i = 1; i < 5; i++) {
+        const sy = s.y - 2 + (s.h / 5) * i;
+        ctx.strokeStyle = 'rgba(234, 88, 12, 0.45)';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(s.x + 2, sy);
+        ctx.lineTo(s.x + s.w - 4, sy);
+        ctx.stroke();
+      }
+
+      ctx.fillStyle = '#9a3412';
+      ctx.font = `600 8.5px ${FONT_STACK}`;
+      ctx.textAlign = 'center';
+      ctx.fillText(s.label || 'Спуск вниз', s.x - 1 + s.w * 0.5, s.y - 2 + s.h * 0.5 + 3);
+    }
+
+    // Объёмные светло-бежевые стены
+    for (const w of sch.walls) {
+      drawExtrudedWall(ctx, w.x1, w.y1, w.x2, w.y2, w.thickness || 5);
+    }
+    if (sch.wallDrawMode && sch.wallStart) {
+      ctx.strokeStyle = '#ea580c';
+      ctx.setLineDash([5, 4]);
+      ctx.beginPath();
+      ctx.moveTo(sch.wallStart.x, sch.wallStart.y);
+      ctx.lineTo(sch.pointer.x, sch.pointer.y);
+      ctx.stroke();
+      ctx.setLineDash([]);
+    }
+
+    // Объёмные светло-коричневые двери
+    for (const d of sch.doors) {
+      drawExtrudedDoor(ctx, d);
+    }
+
+    // Подсказка при наведении
+    const hov = sch.rooms.find((r) => r.id === sch.hoveredRoomId);
+    if (hov && hov.desc) {
+      const msg = `№ ${hov.num} (${hov.title}): ${hov.desc}`;
+      ctx.font = `500 11.5px ${FONT_STACK}`;
+      const tw = Math.min(580, ctx.measureText(msg).width + 20);
+      const tx = Math.max(12, Math.min(canvas.width - tw - 12, sch.pointer.x + 12));
+      const ty = Math.max(54, sch.pointer.y - 34);
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.14)';
+      ctx.fillRect(tx + 2, ty + 3, tw, 26);
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(tx, ty, tw, 26);
+      ctx.strokeStyle = '#2563eb';
+      ctx.lineWidth = 1.2;
+      ctx.strokeRect(tx, ty, tw, 26);
+      ctx.fillStyle = '#0f172a';
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(msg, tx + 10, ty + 13.5, tw - 20);
+    }
+
+    ctx.restore();
+  };
+})();
+// === FLOOR 1 VOLUMETRIC RENDERING UPGRADE END ===
