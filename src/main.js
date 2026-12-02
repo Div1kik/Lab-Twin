@@ -1785,7 +1785,7 @@ function openStaffProfileModal(npc) {
       { id: 'fp_09', num: '09', title: 'Пом. 09', desc: 'Левое крыло: служебное помещение у торца', x: 76, y: 84, w: 62, h: 120, targetRoomId: 'press_hall', accent: 'blue' },
       { id: 'fp_san', num: 'С/У', title: 'Санблок', desc: 'Санитарно-бытовой узел в левой части этажа', x: 140, y: 84, w: 54, h: 120, targetRoomId: 'floor1_corridor', accent: 'blue' },
       // Верхний ряд помещений вдоль коридора
-      { id: 'fp_10', num: '10', title: 'Пом. 10', desc: 'Верхний ряд: кабинет вдоль коридора', x: 196, y: 84, w: 66, h: 120, targetRoomId: 'press_hall', accent: 'blue' },
+      { id: 'fp_10', num: '10', title: 'Зона отдыха (Д, *)', desc: 'Угловой диван (Д), цветы (*) и кофемашина у коридора', x: 196, y: 84, w: 66, h: 120, targetRoomId: 'floor1_corridor', accent: 'blue' },
       { id: 'fp_11', num: '11', title: 'Пом. 11', desc: 'Верхний ряд: кабинет вдоль коридора', x: 264, y: 84, w: 66, h: 120, targetRoomId: 'press_hall', accent: 'blue' },
       { id: 'fp_12', num: '12', title: 'Пом. 12', desc: 'Верхний ряд: кабинет вдоль коридора', x: 332, y: 84, w: 72, h: 120, targetRoomId: 'press_hall', accent: 'blue' },
       { id: 'fp_13', num: '13', title: 'Пом. 13', desc: 'Верхний ряд: рабочий зал вдоль коридора', x: 406, y: 84, w: 86, h: 120, targetRoomId: 'press_hall', accent: 'blue' },
@@ -2964,3 +2964,121 @@ function openStaffProfileModal(npc) {
   }, true);
 })();
 // === FLOOR1 SUITE STAIRS & STAFF ROUTE CONTROL FIX END ===
+
+// === SANYA (ELECTRICIAN + MINIGAMES) & MAXIM (OFFICE 2 MONITORS) START ===
+(function initElectricianAndOfficeCharacters() {
+  if (window.__electricianAndOfficeInit) return;
+  window.__electricianAndOfficeInit = true;
+
+  if (Array.isArray(npcState)) {
+    if (!npcState.some((n) => n.id === 'emp_sanya')) {
+      npcState.push({
+        id: 'emp_sanya',
+        name: 'Саня',
+        role: 'Электронщик (3D-печать и пайка)',
+        status: 'Настраивает 3D-принтер и паяльную станцию',
+        color: '#0284c7',
+        avatar: { hair: '#1e293b', shirt: '#0284c7', skin: '#f1c29b', pants: '#0f172a', skinId: 'classic' },
+        roomId: 'floor1_suite',
+        x: 185,
+        y: 395,
+        waypoints: [
+          { roomId: 'floor1_suite', x: 185, y: 395 },
+          { roomId: 'floor1_suite', x: 162, y: 378 },
+          { roomId: 'floor1_suite', x: 208, y: 378 }
+        ],
+        wpIndex: 0,
+        waitTimer: 30
+      });
+    }
+    if (!npcState.some((n) => n.id === 'emp_maxim')) {
+      npcState.push({
+        id: 'emp_maxim',
+        name: 'Максим',
+        role: 'Специалист офиса (2 монитора и ПК)',
+        status: 'Работает за столом с двумя мониторами',
+        color: '#1d4ed8',
+        avatar: { hair: '#334155', shirt: '#1d4ed8', skin: '#f1c29b', pants: '#1e293b', skinId: 'classic' },
+        roomId: 'floor1_suite',
+        x: 365,
+        y: 395,
+        waypoints: [
+          { roomId: 'floor1_suite', x: 365, y: 395 },
+          { roomId: 'floor1_suite', x: 350, y: 382 },
+          { roomId: 'floor1_suite', x: 385, y: 382 }
+        ],
+        wpIndex: 0,
+        waitTimer: 35
+      });
+    }
+  }
+
+  // Мини-игры у Сани (3D-принтер и паяльная станция) при клике в кабинете электрика
+  canvas.addEventListener('click', (e) => {
+    if (editMode || currentRoomId !== 'floor1_suite') return;
+    const rect = canvas.getBoundingClientRect();
+    const sx = ((e.clientX - rect.left) / Math.max(1, rect.width)) * canvas.width;
+    const sy = ((e.clientY - rect.top) / Math.max(1, rect.height)) * canvas.height;
+    const wp = renderer.screenToWorld(sx, sy, ROOMS.floor1_suite);
+
+    // Клик по зоне 3D-принтера (x: 145..178, y: 345..376)
+    if (wp.x >= 142 && wp.x <= 180 && wp.y >= 342 && wp.y <= 380) {
+      e.stopImmediatePropagation();
+      openModal(`
+        <div class="modal-header">
+          <div>
+            <div class="modal-title">3D-принтер • Кабинет электрика (Саня)</div>
+            <div class="modal-tag">Мини-игра калибровки и печати оснастки</div>
+          </div>
+          <button id="mClose">✕</button>
+        </div>
+        <div class="modal-body" style="display:flex;flex-direction:column;gap:10px;font-size:12.5px;">
+          <div>Саня печатает держатели датчиков и корпуса. Выбери режим калибровки стола перед запуском слоя:</div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button type="button" id="mg3dBed" style="background:#1d4ed8;color:#fff;border:none;border-radius:6px;padding:7px 11px;font-weight:600;cursor:pointer;">Выровнять стол (0.05 мм)</button>
+            <button type="button" id="mg3dTemp" style="background:#ea580c;color:#fff;border:none;border-radius:6px;padding:7px 11px;font-weight:600;cursor:pointer;">Прогреть сопло (215°C)</button>
+          </div>
+          <div id="mg3dRes" style="color:#1e3a8a;font-weight:600;">Статус: Ожидание калибровки</div>
+        </div>
+      `);
+      modalContent.querySelector('#mClose').onclick = closeModal;
+      modalContent.querySelector('#mg3dBed').onclick = () => {
+        modalContent.querySelector('#mg3dRes').textContent = 'Стол выровнен по 5 точкам — первый слой ложится ровно!';
+      };
+      modalContent.querySelector('#mg3dTemp').onclick = () => {
+        modalContent.querySelector('#mg3dRes').textContent = 'Сопло 215°C и стол 60°C — экструзия стабильна!';
+      };
+      return;
+    }
+
+    // Клик по зоне паяльной станции (x: 188..224, y: 345..376)
+    if (wp.x >= 186 && wp.x <= 226 && wp.y >= 342 && wp.y <= 380) {
+      e.stopImmediatePropagation();
+      openModal(`
+        <div class="modal-header">
+          <div>
+            <div class="modal-title">Паяльная станция • Кабинет электрика (Саня)</div>
+            <div class="modal-tag">Мини-игра пайки и проверки контактов</div>
+          </div>
+          <button id="mClose">✕</button>
+        </div>
+        <div class="modal-body" style="display:flex;flex-direction:column;gap:10px;font-size:12.5px;">
+          <div>Проверь температуру жала и прозвонку шлейфа датчиков:</div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button type="button" id="mgSoldHeat" style="background:#ea580c;color:#fff;border:none;border-radius:6px;padding:7px 11px;font-weight:600;cursor:pointer;">Задать 340°C</button>
+            <button type="button" id="mgSoldTest" style="background:#1d4ed8;color:#fff;border:none;border-radius:6px;padding:7px 11px;font-weight:600;cursor:pointer;">Прозвонить контакт</button>
+          </div>
+          <div id="mgSoldRes" style="color:#9a3412;font-weight:600;">Состояние: Жало готово к работе</div>
+        </div>
+      `);
+      modalContent.querySelector('#mClose').onclick = closeModal;
+      modalContent.querySelector('#mgSoldHeat').onclick = () => {
+        modalContent.querySelector('#mgSoldRes').textContent = 'Температура 340°C стабилизирована — припой растекается чисто!';
+      };
+      modalContent.querySelector('#mgSoldTest').onclick = () => {
+        modalContent.querySelector('#mgSoldRes').textContent = 'Сопротивление 0.1 Ом — пайка надёжная, замыканий нет.';
+      };
+    }
+  }, true);
+})();
+// === SANYA (ELECTRICIAN + MINIGAMES) & MAXIM (OFFICE 2 MONITORS) END ===

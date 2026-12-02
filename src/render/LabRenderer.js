@@ -2097,6 +2097,99 @@ export class LabRenderer {
     return null;
   }
 
+// === SUITE & CORRIDOR ANNOTATED ZONES START ===
+  _renderAnnotatedSuiteAndCorridorDetails(ctx, room, x0, y0, x1, y1) {
+    const font = '"Inter","Segoe UI",system-ui,-apple-system,sans-serif';
+    const isIso = this.isIsoActive(room);
+
+    const drawBoxOrPrism = (x, y, w, h, z, h3d, topC, leftC, rightC, strokeC, alpha = 0.96) => {
+      if (isIso && typeof this._drawIsoPrism === 'function') {
+        this._drawIsoPrism(ctx, room, x, y, w, h, z, h3d, topC, leftC, rightC, strokeC, alpha);
+      } else {
+        ctx.save();
+        ctx.globalAlpha = alpha;
+        ctx.fillStyle = topC;
+        ctx.fillRect(x, y, w, h);
+        ctx.strokeStyle = strokeC || '#1e3a8a';
+        ctx.lineWidth = 1.4;
+        ctx.strokeRect(x, y, w, h);
+        ctx.restore();
+      }
+    };
+
+    const putLabel = (wx, wy, wz, text, color = '#1e3a8a', size = 9.5) => {
+      const p = isIso ? this.worldToScreen(wx, wy, room, wz) : { x: wx, y: wy };
+      ctx.save();
+      ctx.fillStyle = color;
+      ctx.font = `600 ${size}px ${font}`;
+      ctx.textAlign = 'center';
+      ctx.fillText(text, p.x, p.y);
+      ctx.restore();
+    };
+
+    if (room.id === 'floor1_corridor') {
+      // Зона отдыха сверху у коридора: угловой диван (Д) и цветы (*) — не отдельное помещение
+      const sofaX = x0 + 150, sofaY = y0 + 82;
+      drawBoxOrPrism(sofaX, sofaY, 74, 18, 2, 14, '#dbeafe', '#93c5fd', '#60a5fa', '#1d4ed8');
+      drawBoxOrPrism(sofaX, sofaY + 18, 18, 46, 2, 14, '#dbeafe', '#93c5fd', '#60a5fa', '#1d4ed8');
+      putLabel(sofaX + 37, sofaY + 12, 20, 'Д (диван)', '#1e3a8a', 8.5);
+
+      // Цветы (*) рядом с зоной отдыха и кофемашина ("кофе")
+      const plX = x0 + 242, plY = y0 + 132;
+      drawBoxOrPrism(plX, plY, 16, 16, 2, 10, '#f3eadc', '#cbb799', '#b8a182', '#7c552d');
+      drawBoxOrPrism(plX + 2, plY + 2, 12, 12, 12, 12, '#4ade80', '#22c55e', '#16a34a', '#15803d');
+      putLabel(plX + 8, plY - 4, 28, '*', '#15803d', 12);
+
+      const cofX = x0 + 275, cofY = y0 + 215;
+      drawBoxOrPrism(cofX, cofY, 22, 18, 4, 18, '#fff7ed', '#fdba74', '#ea580c', '#c2410c');
+      putLabel(cofX + 11, cofY - 4, 26, 'Кофе', '#9a3412', 8.5);
+    }
+
+    if (room.id === 'floor1_suite') {
+      // Перегородки и зоны по плану: Кухонька (К), Лестница вниз, Кабинет электрика (Саня), Офис (Максим), Правый зал
+      // Кухонька (К) вверху слева
+      drawBoxOrPrism(125, 140, 145, 130, 0, 8, '#eff6ff', '#bfdbfe', '#93c5fd', '#2563eb', 0.9);
+      putLabel(197, 164, 14, 'Кухонька (К)', '#1e3a8a', 9.5);
+      drawBoxOrPrism(140, 180, 62, 24, 8, 16, '#fff7ed', '#fdba74', '#ea580c', '#c2410c');
+
+      // Лестница вниз в прессовый зал
+      drawBoxOrPrism(350, 210, 110, 56, 2, 14, '#ffedd5', '#fdba74', '#ea580c', '#c2410c');
+      for (let i = 1; i < 6; i++) {
+        const sx = 350 + (110 / 6) * i;
+        drawBoxOrPrism(sx, 214, 6, 48, 16, 3, '#fed7aa', '#ea580c', '#c2410c', 'rgba(154,52,18,0.4)');
+      }
+      putLabel(405, 202, 22, 'Лестница вниз', '#9a3412', 9);
+
+      // Кабинет электрика (Саня): стол, 3D-принтер, паяльная станция
+      drawBoxOrPrism(125, 290, 155, 220, 0, 8, '#f0f9ff', '#bae6fd', '#7dd3fc', '#0284c7', 0.92);
+      putLabel(202, 312, 14, 'Электрик (Саня)', '#0369a1', 9.5);
+      // Рабочий стол
+      drawBoxOrPrism(142, 345, 92, 34, 8, 14, '#f3eadc', '#cbb799', '#b8a182', '#7c552d');
+      // 3D-принтер
+      drawBoxOrPrism(148, 349, 24, 22, 22, 20, '#dbeafe', '#60a5fa', '#2563eb', '#1e3a8a');
+      putLabel(160, 342, 46, '3D-принтер', '#1e3a8a', 8);
+      // Паяльная станция
+      drawBoxOrPrism(192, 350, 26, 20, 22, 12, '#ffedd5', '#fb923c', '#ea580c', '#9a3412');
+      putLabel(205, 342, 38, 'Паяльная', '#9a3412', 8);
+
+      // Офис (Максим): стол, ПК и 2 монитора
+      drawBoxOrPrism(290, 290, 175, 220, 0, 8, '#ffffff', '#bfdbfe', '#93c5fd', '#1d4ed8', 0.92);
+      putLabel(377, 312, 14, 'Офис (Максим)', '#1e3a8a', 9.5);
+      // Офисный стол
+      drawBoxOrPrism(315, 350, 110, 36, 8, 14, '#f3eadc', '#cbb799', '#b8a182', '#7c552d');
+      // Два монитора и системный блок
+      drawBoxOrPrism(332, 354, 24, 8, 22, 16, '#0f172a', '#38bdf8', '#0284c7', '#1e293b');
+      drawBoxOrPrism(364, 354, 24, 8, 22, 16, '#0f172a', '#38bdf8', '#0284c7', '#1e293b');
+      drawBoxOrPrism(402, 354, 14, 22, 22, 18, '#e2e8f0', '#94a3b8', '#64748b', '#334155');
+      putLabel(360, 344, 42, '2 монитора + ПК', '#1e3a8a', 8);
+
+      // Правый зал блока по плану
+      drawBoxOrPrism(485, 290, 330, 220, 0, 8, '#f8fafc', '#cbd5e1', '#94a3b8', '#3b82f6', 0.9);
+      putLabel(650, 314, 14, 'Смежный кабинет блока', '#1e3a8a', 9.5);
+    }
+  }
+// === SUITE & CORRIDOR ANNOTATED ZONES END ===
+
   _renderFloor1Full3D(ctx, room, x0, y0, x1, y1, wallH, hoveredItem) {
     const font = '"Inter","Segoe UI",system-ui,-apple-system,sans-serif';
     const sch = (typeof window !== 'undefined' && window.__floor1SchemeState) ? window.__floor1SchemeState : null;
