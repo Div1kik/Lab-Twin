@@ -409,33 +409,8 @@ export class LabRenderer {
       this._drawIsoPrism(ctx, room, 188, 246, 5, 26, 18, 22, '#38bdf8', '#0284c7', '#0f172a', '#0f172a');
     }
 
-    if (room.isFloor1Corridor) {
-      // Двери по обеим стенам коридора
-      this._drawIsoPrism(ctx, room, 290, 224, 58, 12, 0, 38, '#38bdf8', '#0284c7', '#0369a1');
-      this._drawIsoPrism(ctx, room, 590, 224, 58, 12, 0, 38, '#38bdf8', '#0284c7', '#0369a1');
-      this._drawIsoPrism(ctx, room, 290, 424, 58, 12, 0, 38, '#f59e0b', '#d97706', '#b45309');
-      this._drawIsoPrism(ctx, room, 590, 424, 58, 12, 0, 38, '#f59e0b', '#d97706', '#b45309');
-
-      // Интерактивные объёмные блоки кабинетов на карте 1 этажа (можно двигать и менять размер в редакторе)
-      const targets = [
-        { key: 'floor1_suite', title: 'Кабинет (лестница вниз, лобби 2×2, 3×3, 2×3 + кухня)', top: '#f59e0b', side: '#b45309' },
-        { key: 'xray_lab', title: 'Лаборатория с микроскопом (Юлия)', top: '#38bdf8', side: '#0284c7' }
-      ];
-      for (const t of targets) {
-        const tr = (typeof window !== 'undefined' && window.ROOMS) ? window.ROOMS[t.key] : null;
-        const bx = (tr && typeof tr._edX === 'number') ? tr._edX : (t.key === 'floor1_suite' ? 150 : 520);
-        const by = (tr && typeof tr._edY === 'number') ? tr._edY : 390;
-        const bw = (tr && typeof tr._edW === 'number') ? tr._edW : 260;
-        const bh = (tr && typeof tr._edH === 'number') ? tr._edH : 170;
-        this._drawIsoPrism(ctx, room, bx, by, bw, bh, 1, 14, t.top, t.side, '#1e293b', '#f8fafc', 0.88);
-        const lp = this.worldToScreen(bx + bw * 0.5, by + bh * 0.5, room, 18);
-        ctx.save();
-        ctx.fillStyle = 'rgba(15, 23, 42, 0.9)';
-        ctx.font = 'bold 10px sans-serif';
-        ctx.textAlign = 'center';
-        ctx.fillText(t.title, lp.x, lp.y);
-        ctx.restore();
-      }
+    if (typeof this._renderFloor1Full3D === 'function' && (room.id === 'floor1_corridor' || room.id === 'floor1_suite' || room.id === 'floor1_nails' || room.id === 'floor1_openspace' || room.id === 'floor1_gym_office' || room.id === 'office_demo_kit' || room.id === 'core_opening')) {
+      this._renderFloor1Full3D(ctx, room, x0, y0, x1, y1, wallH, hoveredItem);
     }
 
     if (room.isMultiSuite && Array.isArray(room.suiteParts)) {
@@ -2307,87 +2282,6 @@ export class LabRenderer {
   }
 
   hitTestFloor1Full3D(sx, sy, room) {
-    if (!room || !this.isIsoActive(room)) return null;
-    const x0 = 28, y0 = 36;
-    const x1 = room.width || 740;
-
-    const polyHit = (pts) => {
-      let inside = false;
-      for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) {
-        const xi = pts[i].x, yi = pts[i].y;
-        const xj = pts[j].x, yj = pts[j].y;
-        const intersect = ((yi > sy) !== (yj > sy)) && (sx < (xj - xi) * (sy - yi) / ((yj - yi) || 1e-6) + xi);
-        if (intersect) inside = !inside;
-      }
-      return inside;
-    };
-
-    const prismTopPoly = (x, y, w, h, z) => ([
-      this.worldToScreen(x, y, room, z),
-      this.worldToScreen(x + w, y, room, z),
-      this.worldToScreen(x + w, y + h, room, z),
-      this.worldToScreen(x, y + h, room, z)
-    ]);
-
-    if (room.id === 'floor1_corridor') {
-      const lay = this._getFloor1Rooms3D(room, x0, y0, x1, this.canvas.height - 20);
-      const sh = lay.shaft;
-      if (polyHit(prismTopPoly(sh.x, sh.y, sh.w, sh.h, 12))) {
-        return { kind: 'shaft', data: sh };
-      }
-      for (let i = lay.rooms.length - 1; i >= 0; i--) {
-        const it = lay.rooms[i];
-        const bHeight = it.accent === 'orange' ? 18 : 14;
-        if (polyHit(prismTopPoly(it.x, it.y, it.w, it.h, bHeight))) {
-          return { kind: 'room3d', data: it };
-        }
-      }
-    }
-
-    if (room.id === 'floor1_suite') {
-      const st = this._getFloor1SuiteStair3D(x0, y0);
-      if (polyHit(prismTopPoly(st.x, st.y, st.w, st.h, 24))) {
-        return { kind: 'stair3d', data: st };
-      }
-    }
-
-    return null;
-  }
-
-// === SUITE & CORRIDOR ANNOTATED ZONES START ===
-  _getFloor1InteractiveSpots3D(room, x0, y0, x1, y1) {
-    if (!room) return [];
-    if (room.id === 'floor1_corridor') {
-      return [
-        { id: 'f1_stairs_press', num: 'Спуск', title: 'Лестница в прессовый зал', desc: 'Переход в прессовый зал (-1 этаж)', x: 80, y: 375, w: 72, h: 175, targetRoomId: 'press_hall', accent: 'orange', direct: true },
-        { id: 'f1_chaykhona', num: 'Чайхона', title: 'Чайхона', desc: 'Кухонька (К), кофемашина, лестница вниз, Саня (3D-принтер, пайка) и Максим (2 монитора)', x: 162, y: 375, w: 235, h: 175, targetRoomId: 'floor1_suite', accent: 'orange' },
-        { id: 'f1_nails_room', num: '1.10', title: 'Кабинет (Гвозди)', desc: 'Кабинет справа от зоны отдыха: пообщаться и сломать стальной гвоздь!', x: 335, y: 74, w: 130, h: 145, targetRoomId: 'floor1_nails', accent: 'orange' },
-        { id: 'f1_openspace', num: '1.11', title: 'Большой офис (4 ПК)', desc: 'Просторное помещение: 4 сотрудника за компьютерами с двумя мониторами', x: 475, y: 74, w: 215, h: 145, targetRoomId: 'floor1_openspace', accent: 'blue' },
-        { id: 'f1_gym_office', num: '1.12', title: 'Кабинет со штангой', desc: 'Кабинет с внутренним отсеком и небольшой штангой', x: 410, y: 375, w: 215, h: 175, targetRoomId: 'floor1_gym_office', accent: 'orange' },
-        { id: 'f1_micro', num: 'М', title: 'Радиомикроскоп (Юлия)', desc: 'Кабинет двухметрового радиомикроскопа', x: 700, y: 74, w: 220, h: 145, targetRoomId: 'xray_lab', accent: 'blue' }
-      ];
-    }
-    if (room.id === 'floor1_suite') {
-      return [
-        { id: 'ch_stairs', num: 'Вниз', title: 'Лестница в прессовый зал', desc: 'Спуститься в прессовый зал', x: 345, y: 175, w: 120, h: 64, targetRoomId: 'press_hall', accent: 'orange', direct: true },
-        { id: 'ch_printer', num: '3D', title: '3D-принтер (Саня)', desc: 'Мини-игра калибровки и 3D-печати', x: 138, y: 336, w: 46, h: 42, minigame: 'printer', accent: 'blue' },
-        { id: 'ch_solder', num: 'Пайка', title: 'Паяльная станция (Саня)', desc: 'Мини-игра пайки и прозвонки', x: 192, y: 336, w: 46, h: 42, minigame: 'solder', accent: 'orange' }
-      ];
-    }
-    if (room.id === 'floor1_nails') {
-      return [
-        { id: 'nails_bench', num: 'Гвозди', title: 'Стенд «Сломай гвоздь»', desc: 'Мини-игра на силу и ритм: согни и сломай стальной гвоздь!', x: 260, y: 260, w: 130, h: 80, minigame: 'nails', accent: 'orange' }
-      ];
-    }
-    if (room.id === 'floor1_gym_office') {
-      return [
-        { id: 'barbell_rack', num: 'Штанга', title: 'Стойка со штангой', desc: 'Мини-игра: подход с небольшой штангой в кабинете', x: 520, y: 230, w: 120, h: 90, minigame: 'barbell', accent: 'orange' }
-      ];
-    }
-    return [];
-  }
-
-  hitTestFloor1Full3D(sx, sy, room) {
     if (!room) return null;
     const x0 = 28, y0 = 36;
     const x1 = room.width || 740;
@@ -2421,18 +2315,18 @@ export class LabRenderer {
 
     for (let i = spots.length - 1; i >= 0; i--) {
       const s = spots[i];
-      const zTop = 18;
-      const pts = [
-        this.worldToScreen(s.x, s.y, room, zTop),
-        this.worldToScreen(s.x + s.w, s.y, room, zTop),
-        this.worldToScreen(s.x + s.w, s.y + s.h, room, zTop),
-        this.worldToScreen(s.x, s.y + s.h, room, zTop)
-      ];
-      if (polyHit(pts)) return { kind: 'spot3d', data: s };
+      for (const zCheck of [46, 16]) {
+        const pts = [
+          this.worldToScreen(s.x, s.y, room, zCheck),
+          this.worldToScreen(s.x + s.w, s.y, room, zCheck),
+          this.worldToScreen(s.x + s.w, s.y + s.h, room, zCheck),
+          this.worldToScreen(s.x, s.y + s.h, room, zCheck)
+        ];
+        if (polyHit(pts)) return { kind: 'spot3d', data: s };
+      }
     }
     return null;
   }
-
   _drawDeskWithDualMonitors3D(ctx, room, x, y, w, h, label) {
     // Стол со светло-бежевой столешницей
     this._drawIsoPrism(ctx, room, x, y, w, h, 0, 18, '#f3eadc', '#cbb799', '#b8a182', '#7c552d', 0.96);

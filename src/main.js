@@ -4353,3 +4353,180 @@ function openStaffProfileModal(npc) {
   };
 })();
 // === ROSTER UPDATE EVGENICH, EDUARDYCH & KONSTANTIN B END ===
+
+// === FULL RESTORE FLOOR1 INTERACTION, MINIGAMES & HEADER LAYOUT START ===
+(function restoreFloor1CompleteInteraction() {
+  if (window.__floor1CompleteInteractionRestored) return;
+  window.__floor1CompleteInteractionRestored = true;
+
+  // Разводим кнопки в шапке так, чтобы они не перекрывались
+  const layoutTopButtons = () => {
+    const newEmpBtn = document.getElementById('btnNewEmployee');
+    const cycleBtn = document.getElementById('btnCycleTracker');
+    const profBtn = document.getElementById('btnMyProfileClean');
+
+    if (newEmpBtn) {
+      newEmpBtn.style.top = '8px';
+      newEmpBtn.style.right = '248px';
+      newEmpBtn.style.zIndex = '1250';
+    }
+    if (cycleBtn) {
+      cycleBtn.style.top = '8px';
+      cycleBtn.style.right = '142px';
+      cycleBtn.style.zIndex = '1250';
+      cycleBtn.style.display = currentRoomId === 'press_hall' ? 'inline-block' : 'none';
+    }
+    if (profBtn) {
+      profBtn.style.top = '8px';
+      profBtn.style.right = '68px';
+      profBtn.style.zIndex = '1250';
+    }
+  };
+
+  const origSetRoom = setRoom;
+  setRoom = function patchedSetRoom(roomId) {
+    origSetRoom(roomId);
+    layoutTopButtons();
+  };
+  layoutTopButtons();
+
+  // Мини-игры: гвозди (Александр / Евгенич), штанга (Эдуардыч), 3D-принтер и пайка (Саня)
+  function runMinigame(type) {
+    if (type === 'nails') {
+      let bend = 0;
+      const drawNails = () => {
+        const done = bend >= 100;
+        openModal(`
+          <div class="modal-header">
+            <div>
+              <div class="modal-title">Александр (Евгенич) • Мини-игра «Сломай гвоздь»</div>
+              <div class="modal-tag">Пообщаться с Евгеничем и сломать стальной гвоздь</div>
+            </div>
+            <button id="mClose">✕</button>
+          </div>
+          <div class="modal-body" style="display:flex;flex-direction:column;gap:10px;font-size:12.5px;">
+            <div>Напряжение металла: <strong>${Math.min(100, bend)}%</strong></div>
+            <div style="width:100%;height:14px;background:#e2e8f0;border-radius:7px;overflow:hidden;">
+              <div style="width:${Math.min(100, bend)}%;height:100%;background:${done ? '#16a34a' : '#ea580c'};transition:width 0.15s;"></div>
+            </div>
+            <div style="font-weight:600;color:${done ? '#15803d' : '#1e3a8a'};">
+              ${done ? '💥 Гвоздь сломан! Евгенич одобрительно кивает.' : 'Жми «Согнуть гвоздь», пока он не поддастся.'}
+            </div>
+            <div style="display:flex;gap:8px;">
+              <button type="button" id="nBend" style="background:#ea580c;color:#fff;border:none;border-radius:6px;padding:7px 12px;font-weight:700;cursor:pointer;">💪 Согнуть гвоздь</button>
+              <button type="button" id="nReset" style="background:#1d4ed8;color:#fff;border:none;border-radius:6px;padding:7px 12px;font-weight:600;cursor:pointer;">Взять новый</button>
+            </div>
+          </div>
+        `);
+        modalContent.querySelector('#mClose').onclick = closeModal;
+        modalContent.querySelector('#nBend').onclick = () => { bend += 25; drawNails(); };
+        modalContent.querySelector('#nReset').onclick = () => { bend = 0; drawNails(); };
+      };
+      drawNails();
+      return;
+    }
+
+    if (type === 'barbell') {
+      let reps = 0;
+      const drawBarbell = () => {
+        openModal(`
+          <div class="modal-header">
+            <div>
+              <div class="modal-title">Эдуардыч • Подход с небольшой штангой</div>
+              <div class="modal-tag">Кабинет со штангой и внутренним отсеком</div>
+            </div>
+            <button id="mClose">✕</button>
+          </div>
+          <div class="modal-body" style="display:flex;flex-direction:column;gap:10px;font-size:12.5px;">
+            <div>Выполнено повторений: <strong>${reps}</strong></div>
+            <div style="display:flex;gap:8px;">
+              <button type="button" id="bLift" style="background:#16a34a;color:#fff;border:none;border-radius:6px;padding:7px 12px;font-weight:700;cursor:pointer;">🏋️ Жим / подход</button>
+              <button type="button" id="bClr" style="background:#334155;color:#fff;border:none;border-radius:6px;padding:7px 12px;font-weight:600;cursor:pointer;">Сброс</button>
+            </div>
+          </div>
+        `);
+        modalContent.querySelector('#mClose').onclick = closeModal;
+        modalContent.querySelector('#bLift').onclick = () => { reps += 1; drawBarbell(); };
+        modalContent.querySelector('#bClr').onclick = () => { reps = 0; drawBarbell(); };
+      };
+      drawBarbell();
+      return;
+    }
+
+    if (type === 'printer') {
+      openModal(`
+        <div class="modal-header">
+          <div><div class="modal-title">Саня • 3D-принтер</div><div class="modal-tag">Мини-игра калибровки и печати</div></div>
+          <button id="mClose">✕</button>
+        </div>
+        <div class="modal-body" style="display:flex;flex-direction:column;gap:10px;font-size:12.5px;">
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button type="button" id="p1" style="background:#1d4ed8;color:#fff;border:none;border-radius:6px;padding:6px 11px;font-weight:600;cursor:pointer;">Выровнять стол</button>
+            <button type="button" id="p2" style="background:#ea580c;color:#fff;border:none;border-radius:6px;padding:6px 11px;font-weight:600;cursor:pointer;">Греть сопло 215°C</button>
+          </div>
+          <div id="pOut" style="font-weight:600;color:#1e3a8a;">Готово</div>
+        </div>
+      `);
+      modalContent.querySelector('#mClose').onclick = closeModal;
+      modalContent.querySelector('#p1').onclick = () => { modalContent.querySelector('#pOut').textContent = 'Стол выровнен.'; };
+      modalContent.querySelector('#p2').onclick = () => { modalContent.querySelector('#pOut').textContent = 'Сопло 215°C — печать идёт.'; };
+      return;
+    }
+
+    openModal(`
+      <div class="modal-header">
+        <div><div class="modal-title">Саня • Паяльная станция</div><div class="modal-tag">Мини-игра пайки и прозвонки</div></div>
+        <button id="mClose">✕</button>
+      </div>
+      <div class="modal-body" style="display:flex;flex-direction:column;gap:10px;font-size:12.5px;">
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button type="button" id="s1" style="background:#ea580c;color:#fff;border:none;border-radius:6px;padding:6px 11px;font-weight:600;cursor:pointer;">Запаять (340°C)</button>
+          <button type="button" id="s2" style="background:#1d4ed8;color:#fff;border:none;border-radius:6px;padding:6px 11px;font-weight:600;cursor:pointer;">Прозвонить цепь</button>
+        </div>
+        <div id="sOut" style="font-weight:600;color:#9a3412;">Станция готова</div>
+      </div>
+    `);
+    modalContent.querySelector('#mClose').onclick = closeModal;
+    modalContent.querySelector('#s1').onclick = () => { modalContent.querySelector('#sOut').textContent = 'Контакт запаян чисто.'; };
+    modalContent.querySelector('#s2').onclick = () => { modalContent.querySelector('#sOut').textContent = 'Цепь замкнута, всё в норме.'; };
+  }
+
+  // Единый точный перехват кликов и наведения по 1-му этажу и кабинетам
+  function getSpotHit(clientX, clientY) {
+    const room = ROOMS[currentRoomId];
+    if (!room || typeof renderer.hitTestFloor1Full3D !== 'function') return null;
+    const rect = canvas.getBoundingClientRect();
+    const sx = ((clientX - rect.left) / Math.max(1, rect.width)) * canvas.width;
+    const sy = ((clientY - rect.top) / Math.max(1, rect.height)) * canvas.height;
+    return renderer.hitTestFloor1Full3D(sx, sy, room);
+  }
+
+  canvas.addEventListener('mousemove', (e) => {
+    if (!currentRoomId.startsWith('floor1_') && currentRoomId !== 'office_demo_kit') return;
+    const hit = getSpotHit(e.clientX, e.clientY);
+    hoveredItem = hit ? hit.data : null;
+    if (!editMode) canvas.style.cursor = hit ? 'pointer' : 'default';
+  });
+
+  canvas.addEventListener('click', (e) => {
+    if (editMode) return;
+    if (!currentRoomId.startsWith('floor1_') && currentRoomId !== 'office_demo_kit') return;
+    const hit = getSpotHit(e.clientX, e.clientY);
+    if (!hit || !hit.data) return;
+
+    e.stopImmediatePropagation();
+    const sp = hit.data;
+    if (sp.minigame) {
+      runMinigame(sp.minigame);
+      return;
+    }
+    if (sp.direct && sp.targetRoomId && ROOMS[sp.targetRoomId]) {
+      setRoom(sp.targetRoomId);
+      return;
+    }
+    if (sp.targetRoomId && ROOMS[sp.targetRoomId]) {
+      setRoom(sp.targetRoomId);
+    }
+  }, true);
+})();
+// === FULL RESTORE FLOOR1 INTERACTION, MINIGAMES & HEADER LAYOUT END ===
