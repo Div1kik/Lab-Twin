@@ -4367,7 +4367,7 @@ function openStaffProfileModal(npc) {
 
     if (newEmpBtn) {
       newEmpBtn.style.top = '8px';
-      newEmpBtn.style.right = '248px';
+      newEmpBtn.style.top = '44px'; newEmpBtn.style.right = '12px';
       newEmpBtn.style.zIndex = '1250';
     }
     if (cycleBtn) {
@@ -4378,7 +4378,7 @@ function openStaffProfileModal(npc) {
     }
     if (profBtn) {
       profBtn.style.top = '8px';
-      profBtn.style.right = '68px';
+      profBtn.style.top = '44px'; profBtn.style.right = '136px';
       profBtn.style.zIndex = '1250';
     }
   };

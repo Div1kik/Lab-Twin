@@ -2352,10 +2352,10 @@ export class LabRenderer {
 
     if (room.id === 'floor1_corridor') {
       // Центральный коридор в фирменных бело-синих тонах
-      this._drawIsoPrism(ctx, room, 80, 232, 840, 125, 0, 5, '#e0f2fe', '#bae6fd', '#93c5fd', 'rgba(30,58,138,0.28)', 0.96);
+      this._drawIsoPrism(ctx, room, 95, 224, 700, 110, 0, 5, '#e0f2fe', '#bae6fd', '#93c5fd', 'rgba(30,58,138,0.28)', 0.96);
 
       // Зона отдыха сверху у коридора (НЕ кабинет!): угловой диван (Д) и растения (*)
-      this._drawIsoPrism(ctx, room, 145, 74, 175, 154, 0, 4, '#f0f9ff', '#bfdbfe', '#93c5fd', '#60a5fa', 0.92);
+      this._drawIsoPrism(ctx, room, 145, 82, 175, 134, 0, 4, '#f0f9ff', '#bfdbfe', '#93c5fd', '#60a5fa', 0.92);
       this._drawIsoPrism(ctx, room, 165, 88, 86, 20, 4, 14, '#dbeafe', '#60a5fa', '#2563eb', '#1d4ed8', 0.98);
       this._drawIsoPrism(ctx, room, 165, 108, 20, 54, 4, 14, '#dbeafe', '#60a5fa', '#2563eb', '#1d4ed8', 0.98);
       // Кадка с растением (*)
