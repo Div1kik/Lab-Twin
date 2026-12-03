@@ -4296,7 +4296,7 @@ function openStaffProfileModal(npc) {
     let evgenich = npcState.find((n) => n.id === 'emp_evgenich');
     const evSpec = {
       id: 'emp_evgenich',
-      name: 'Евгенич',
+      name: 'Александр (Евгенич)',
       role: 'Инженер (любитель ломать гвозди)',
       status: 'Ждёт гостей пообщаться и погнуть стальные гвозди',
       color: '#ea580c',
