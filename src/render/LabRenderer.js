@@ -156,7 +156,7 @@ export class LabRenderer {
   }
 
   isIsoActive(room) {
-    return !this.editMode && this.viewMode === 'iso' && room && (room.id === 'press_hall' || room.id === 'core_opening' || room.id === 'sample_prep' || room.id === 'xray_lab' || room.id === 'sports_hall' || room.id === 'floor1_corridor' || room.id === 'floor1_suite' || room.id === 'floor1_corridor' || room.id === 'floor1_suite');
+    return !this.editMode && this.viewMode === 'iso' && room && (room.id === 'press_hall' || room.id === 'core_opening' || room.id === 'sample_prep' || room.id === 'xray_lab' || room.id === 'sports_hall' || room.id === 'floor1_corridor' || room.id === 'floor1_suite' || room.id === 'floor1_nails' || room.id === 'floor1_openspace' || room.id === 'floor1_gym_office' || room.id === 'floor1_corridor' || room.id === 'floor1_suite' || room.id === 'floor1_nails' || room.id === 'floor1_openspace' || room.id === 'floor1_gym_office');
   }
 
   _getIsoAngle(room) {
@@ -1573,7 +1573,7 @@ export class LabRenderer {
     const btnSize = 28;
     const gap = 5;
     const isIso = this.isIsoActive(room);
-    const has3D = room && (room.id === 'press_hall' || room.id === 'core_opening' || room.id === 'sample_prep' || room.id === 'xray_lab' || room.id === 'sports_hall' || room.id === 'floor1_corridor' || room.id === 'floor1_suite' || room.id === 'floor1_corridor' || room.id === 'floor1_suite');
+    const has3D = room && (room.id === 'press_hall' || room.id === 'core_opening' || room.id === 'sample_prep' || room.id === 'xray_lab' || room.id === 'sports_hall' || room.id === 'floor1_corridor' || room.id === 'floor1_suite' || room.id === 'floor1_nails' || room.id === 'floor1_openspace' || room.id === 'floor1_gym_office' || room.id === 'floor1_corridor' || room.id === 'floor1_suite' || room.id === 'floor1_nails' || room.id === 'floor1_openspace' || room.id === 'floor1_gym_office');
     const viewBtnW = has3D ? 88 : 0;
     const baseX = width - (btnSize * 3 + gap * 2 + 12 + (viewBtnW ? viewBtnW + gap : 0));
     const baseY = height - btnSize - 10;
@@ -1767,44 +1767,95 @@ export class LabRenderer {
     ctx.restore();
   }
 
-  _drawDetailedFigure(ctx, cx, footY, av, isLabCoat, phase, working, tVal, isHovered, nameLabel, scaleMul = 1) {
-    const stride = Math.sin(phase);
-    const stepLiftL = Math.max(0, Math.cos(phase)) * 3.2;
-    const stepLiftR = Math.max(0, -Math.cos(phase)) * 3.2;
-    const workSwing = working ? Math.sin(tVal * 5.2) : 0;
-    const bob = (Math.abs(stride) > 0.05 || working) ? Math.abs(Math.cos(phase)) * 1.8 : 0;
+  _drawDetailedFigure(ctx, cx, footY, av, isLabCoat, phase, working, tVal, isHovered, nameLabel, scaleMul = 1, pose = 'stand') {
+    const isSitting = pose === 'sit_type';
+    const isBarbell = pose === 'lift_barbell';
+    const stride = isSitting || isBarbell ? 0 : Math.sin(phase);
+    const stepLiftL = isSitting || isBarbell ? 0 : Math.max(0, Math.cos(phase)) * 3.4;
+    const stepLiftR = isSitting || isBarbell ? 0 : Math.max(0, -Math.cos(phase)) * 3.4;
+    const workSwing = (working || isSitting) ? Math.sin(tVal * 6.5) : 0;
+    const liftCycle = isBarbell ? (0.5 + 0.5 * Math.sin(tVal * 3.2)) : 0;
+    const bob = isSitting ? 0 : ((Math.abs(stride) > 0.05 || working) ? Math.abs(Math.cos(phase)) * 1.6 : 0);
 
-    const hipY = footY - 14 * scaleMul - bob;
-    const kneeY = footY - 7 * scaleMul - bob * 0.5;
-    const shY = footY - 27 * scaleMul - bob;
-    const neckY = shY - 3 * scaleMul;
+    const sitDrop = isSitting ? 7.5 * scaleMul : 0;
+    const hipY = footY - 14.5 * scaleMul - bob + sitDrop;
+    const shY = hipY - 13.5 * scaleMul;
+    const neckY = shY - 2.8 * scaleMul;
     const headY = shY - 10.5 * scaleMul;
-
-    const hipLX = cx - 4.5 * scaleMul;
-    const hipRX = cx + 4.5 * scaleMul;
-    const footLX = cx - 4.8 * scaleMul - stride * 5.2 * scaleMul;
-    const footLY = footY - stepLiftL * scaleMul;
-    const footRX = cx + 4.8 * scaleMul + stride * 5.2 * scaleMul;
-    const footRY = footY - stepLiftR * scaleMul;
-
-    const kneeLX = (hipLX + footLX) * 0.5 - 1 * scaleMul;
-    const kneeLY = kneeY;
-    const kneeRX = (hipRX + footRX) * 0.5 + 1 * scaleMul;
-    const kneeRY = kneeY;
 
     ctx.save();
     if (isHovered) {
       ctx.shadowColor = '#38bdf8';
-      ctx.shadowBlur = 14;
+      ctx.shadowBlur = 15;
     }
 
     // Контактная тень на полу
-    ctx.fillStyle = 'rgba(15, 23, 42, 0.36)';
+    ctx.fillStyle = 'rgba(15, 23, 42, 0.34)';
     ctx.beginPath();
-    ctx.ellipse(cx + 2 * scaleMul, footY + 1.5 * scaleMul, 15 * scaleMul, 5 * scaleMul, 0, 0, Math.PI * 2);
+    ctx.ellipse(cx + 2 * scaleMul, footY + 1.5 * scaleMul, (isSitting ? 17 : 15) * scaleMul, 5.2 * scaleMul, 0, 0, Math.PI * 2);
     ctx.fill();
 
-    // Ноги (бедро -> колено -> голень -> обувь)
+    // Если персонаж сидит — рисуем офисное кресло на крестовине
+    if (isSitting) {
+      // Крестовина и газлифт
+      ctx.strokeStyle = '#334155';
+      ctx.lineWidth = 2.4 * scaleMul;
+      ctx.beginPath();
+      ctx.moveTo(cx - 9 * scaleMul, footY); ctx.lineTo(cx + 9 * scaleMul, footY);
+      ctx.moveTo(cx, footY); ctx.lineTo(cx, hipY + 3 * scaleMul);
+      ctx.stroke();
+
+      // Спинка кресла позади торса
+      ctx.fillStyle = '#1e293b';
+      this.roundRect(ctx, cx - 12 * scaleMul, shY - 4 * scaleMul, 11 * scaleMul, 18 * scaleMul, 4 * scaleMul, true, false);
+      ctx.strokeStyle = '#38bdf8';
+      ctx.lineWidth = 1 * scaleMul;
+      this.roundRect(ctx, cx - 12 * scaleMul, shY - 4 * scaleMul, 11 * scaleMul, 18 * scaleMul, 4 * scaleMul, false, true);
+
+      // Сиденье кресла
+      ctx.fillStyle = '#0f172a';
+      this.roundRect(ctx, cx - 9 * scaleMul, hipY + 1 * scaleMul, 20 * scaleMul, 4.5 * scaleMul, 2 * scaleMul, true, false);
+    }
+
+    // Суставы ног
+    let hipLX = cx - 4.5 * scaleMul;
+    let hipRX = cx + 4.5 * scaleMul;
+    let kneeLX, kneeLY, footLX, footLY, kneeRX, kneeRY, footRX, footRY;
+
+    if (isSitting) {
+      // Сидячая посадка: бедро вперёд, колено согнуто под 90°, стопы на полу
+      kneeLX = cx + 7.5 * scaleMul;
+      kneeLY = hipY + 1.5 * scaleMul;
+      footLX = cx + 8.5 * scaleMul;
+      footLY = footY;
+
+      kneeRX = cx + 10.5 * scaleMul;
+      kneeRY = hipY + 2.5 * scaleMul;
+      footRX = cx + 11.5 * scaleMul;
+      footRY = footY;
+    } else if (isBarbell) {
+      // Широкая устойчивая стойка со штангой
+      kneeLX = cx - 6.5 * scaleMul;
+      kneeLY = footY - 7 * scaleMul;
+      footLX = cx - 7.5 * scaleMul;
+      footLY = footY;
+
+      kneeRX = cx + 6.5 * scaleMul;
+      kneeRY = footY - 7 * scaleMul;
+      footRX = cx + 7.5 * scaleMul;
+      footRY = footY;
+    } else {
+      footLX = cx - 4.8 * scaleMul - stride * 5.2 * scaleMul;
+      footLY = footY - stepLiftL * scaleMul;
+      footRX = cx + 4.8 * scaleMul + stride * 5.2 * scaleMul;
+      footRY = footY - stepLiftR * scaleMul;
+
+      kneeLX = (hipLX + footLX) * 0.5 - 1 * scaleMul;
+      kneeLY = footY - 7.2 * scaleMul - bob * 0.5;
+      kneeRX = (hipRX + footRX) * 0.5 + 1 * scaleMul;
+      kneeRY = footY - 7.2 * scaleMul - bob * 0.5;
+    }
+
     ctx.lineCap = 'round';
     ctx.lineJoin = 'round';
     ctx.strokeStyle = av.pants || '#0f172a';
@@ -1815,20 +1866,20 @@ export class LabRenderer {
     ctx.stroke();
 
     // Обувь
-    ctx.fillStyle = '#1e293b';
+    ctx.fillStyle = '#0f172a';
     ctx.beginPath();
-    ctx.ellipse(footLX + 1.5 * scaleMul, footLY + 1 * scaleMul, 4.2 * scaleMul, 2.2 * scaleMul, 0, 0, Math.PI * 2);
-    ctx.ellipse(footRX + 1.5 * scaleMul, footRY + 1 * scaleMul, 4.2 * scaleMul, 2.2 * scaleMul, 0, 0, Math.PI * 2);
+    ctx.ellipse(footLX + 1.8 * scaleMul, footLY + 0.8 * scaleMul, 4.4 * scaleMul, 2.2 * scaleMul, 0, 0, Math.PI * 2);
+    ctx.ellipse(footRX + 1.8 * scaleMul, footRY + 0.8 * scaleMul, 4.4 * scaleMul, 2.2 * scaleMul, 0, 0, Math.PI * 2);
     ctx.fill();
 
-    // Торс с объёмным градиентом и деталями формы
-    const torsoW = 21 * scaleMul;
+    // Анатомический торс с градиентом и деталями формы
+    const torsoW = 20.5 * scaleMul;
     const torsoH = 15 * scaleMul;
     const torsoX = cx - torsoW * 0.5;
     const torsoY = shY - 1 * scaleMul;
 
-    const tGrad = ctx.createLinearGradient(torsoX, torsoY, torsoX + torsoW, torsoY + torsoH);
     const baseShirt = isLabCoat ? '#f8fafc' : (av.shirt || '#0284c7');
+    const tGrad = ctx.createLinearGradient(torsoX, torsoY, torsoX + torsoW, torsoY + torsoH);
     tGrad.addColorStop(0, baseShirt);
     tGrad.addColorStop(1, isLabCoat ? '#cbd5e1' : 'rgba(15,23,42,0.28)');
     ctx.fillStyle = baseShirt;
@@ -1836,7 +1887,6 @@ export class LabRenderer {
     ctx.fillStyle = tGrad;
     this.roundRect(ctx, torsoX, torsoY, torsoW, torsoH, 5.5 * scaleMul, true, false);
 
-    // Детали формы / халата / ремень
     if (isLabCoat) {
       ctx.strokeStyle = '#64748b';
       ctx.lineWidth = 1.2 * scaleMul;
@@ -1845,7 +1895,7 @@ export class LabRenderer {
       ctx.lineTo(cx, torsoY + torsoH - 1 * scaleMul);
       ctx.stroke();
     } else {
-      ctx.strokeStyle = 'rgba(250, 204, 21, 0.75)';
+      ctx.strokeStyle = 'rgba(250, 204, 21, 0.78)';
       ctx.lineWidth = 1.6 * scaleMul;
       ctx.beginPath();
       ctx.moveTo(torsoX + 2.5 * scaleMul, torsoY + torsoH - 3 * scaleMul);
@@ -1853,26 +1903,53 @@ export class LabRenderer {
       ctx.stroke();
     }
 
-    ctx.strokeStyle = isHovered ? '#38bdf8' : 'rgba(255,255,255,0.85)';
+    ctx.strokeStyle = isHovered ? '#38bdf8' : 'rgba(255,255,255,0.88)';
     ctx.lineWidth = (isHovered ? 2.1 : 1.3) * scaleMul;
     this.roundRect(ctx, torsoX, torsoY, torsoW, torsoH, 5.5 * scaleMul, false, true);
 
     // Шея
     ctx.fillStyle = av.skin || '#f1c29b';
-    ctx.fillRect(cx - 3 * scaleMul, neckY, 6 * scaleMul, 4 * scaleMul);
+    ctx.fillRect(cx - 2.8 * scaleMul, neckY, 5.6 * scaleMul, 3.8 * scaleMul);
 
-    // Руки (плечо -> локоть -> кисть)
-    const shLX = torsoX + 1.5 * scaleMul;
-    const shRX = torsoX + torsoW - 1.5 * scaleMul;
-    const elbLX = shLX - 2.5 * scaleMul + stride * 2.5 * scaleMul;
-    const elbLY = shY + 6.5 * scaleMul;
-    const elbRX = shRX + 2.5 * scaleMul - stride * 2.5 * scaleMul;
-    const elbRY = shY + 6.5 * scaleMul;
+    // Суставы рук (плечо -> локоть -> кисть)
+    const shLX = torsoX + 1.8 * scaleMul;
+    const shRX = torsoX + torsoW - 1.8 * scaleMul;
+    let elbLX, elbLY, handLX, handLY, elbRX, elbRY, handRX, handRY;
 
-    const handLX = working ? cx - 7 * scaleMul + workSwing * 5 * scaleMul : elbLX - 1 * scaleMul + stride * 3 * scaleMul;
-    const handLY = working ? shY + 4 * scaleMul - Math.abs(workSwing) * 4 * scaleMul : shY + 12 * scaleMul - stride * 2 * scaleMul;
-    const handRX = working ? cx + 7 * scaleMul - workSwing * 5 * scaleMul : elbRX + 1 * scaleMul - stride * 3 * scaleMul;
-    const handRY = working ? shY + 4 * scaleMul - Math.abs(workSwing) * 4 * scaleMul : shY + 12 * scaleMul + stride * 2 * scaleMul;
+    if (isSitting) {
+      // Руки согнуты в локтях и печатают на клавиатуре впереди
+      elbLX = cx - 4 * scaleMul;
+      elbLY = shY + 6.5 * scaleMul;
+      handLX = cx + 8 * scaleMul + workSwing * 2.4 * scaleMul;
+      handLY = shY + 8.5 * scaleMul - Math.abs(workSwing) * 1.4 * scaleMul;
+
+      elbRX = cx + 2 * scaleMul;
+      elbRY = shY + 6.5 * scaleMul;
+      handRX = cx + 12 * scaleMul - workSwing * 2.4 * scaleMul;
+      handRY = shY + 8.5 * scaleMul - Math.abs(Math.cos(tVal * 6.5)) * 1.4 * scaleMul;
+    } else if (isBarbell) {
+      // Жим небольшой штанги вверх-вниз
+      const barY = shY - (1 + liftCycle * 9) * scaleMul;
+      elbLX = cx - 12 * scaleMul;
+      elbLY = (shY + barY) * 0.5 + 3 * scaleMul;
+      handLX = cx - 9 * scaleMul;
+      handLY = barY;
+
+      elbRX = cx + 12 * scaleMul;
+      elbRY = (shY + barY) * 0.5 + 3 * scaleMul;
+      handRX = cx + 9 * scaleMul;
+      handRY = barY;
+    } else {
+      elbLX = shLX - 2.5 * scaleMul + stride * 2.5 * scaleMul;
+      elbLY = shY + 6.5 * scaleMul;
+      elbRX = shRX + 2.5 * scaleMul - stride * 2.5 * scaleMul;
+      elbRY = shY + 6.5 * scaleMul;
+
+      handLX = working ? cx - 6 * scaleMul + workSwing * 4.5 * scaleMul : elbLX - 1 * scaleMul + stride * 3 * scaleMul;
+      handLY = working ? shY + 4 * scaleMul - Math.abs(workSwing) * 3.5 * scaleMul : shY + 12 * scaleMul - stride * 2 * scaleMul;
+      handRX = working ? cx + 6 * scaleMul - workSwing * 4.5 * scaleMul : elbRX + 1 * scaleMul - stride * 3 * scaleMul;
+      handRY = working ? shY + 4 * scaleMul - Math.abs(workSwing) * 3.5 * scaleMul : shY + 12 * scaleMul + stride * 2 * scaleMul;
+    }
 
     ctx.strokeStyle = baseShirt;
     ctx.lineWidth = 4 * scaleMul;
@@ -1884,22 +1961,35 @@ export class LabRenderer {
     // Кисти рук
     ctx.fillStyle = av.skin || '#f1c29b';
     ctx.beginPath();
-    ctx.arc(handLX, handLY, 2.7 * scaleMul, 0, Math.PI * 2);
-    ctx.arc(handRX, handRY, 2.7 * scaleMul, 0, Math.PI * 2);
+    ctx.arc(handLX, handLY, 2.6 * scaleMul, 0, Math.PI * 2);
+    ctx.arc(handRX, handRY, 2.6 * scaleMul, 0, Math.PI * 2);
     ctx.fill();
 
-    // Голова, черты лица и волосы
+    // Если поза со штангой — рисуем гриф и блины в руках
+    if (isBarbell) {
+      ctx.strokeStyle = '#64748b';
+      ctx.lineWidth = 2.4 * scaleMul;
+      ctx.beginPath();
+      ctx.moveTo(handLX - 8 * scaleMul, handLY);
+      ctx.lineTo(handRX + 8 * scaleMul, handRY);
+      ctx.stroke();
+
+      ctx.fillStyle = '#ea580c';
+      ctx.fillRect(handLX - 9 * scaleMul, handLY - 5 * scaleMul, 3.5 * scaleMul, 10 * scaleMul);
+      ctx.fillRect(handRX + 5.5 * scaleMul, handRY - 5 * scaleMul, 3.5 * scaleMul, 10 * scaleMul);
+    }
+
+    // Голова, глаза и волосы
     const headR = 7.2 * scaleMul;
     ctx.fillStyle = av.skin || '#f1c29b';
     ctx.beginPath();
     ctx.arc(cx, headY, headR, 0, Math.PI * 2);
     ctx.fill();
 
-    // Лёгкая тень под волосами и глаза
     ctx.fillStyle = '#0f172a';
     ctx.beginPath();
-    ctx.arc(cx - 2.2 * scaleMul, headY + 0.5 * scaleMul, 1.15 * scaleMul, 0, Math.PI * 2);
-    ctx.arc(cx + 2.2 * scaleMul, headY + 0.5 * scaleMul, 1.15 * scaleMul, 0, Math.PI * 2);
+    ctx.arc(cx - 2.1 * scaleMul, headY + 0.5 * scaleMul, 1.15 * scaleMul, 0, Math.PI * 2);
+    ctx.arc(cx + 2.3 * scaleMul, headY + 0.5 * scaleMul, 1.15 * scaleMul, 0, Math.PI * 2);
     ctx.fill();
 
     ctx.fillStyle = av.hair || '#1e293b';
@@ -1907,10 +1997,10 @@ export class LabRenderer {
     ctx.arc(cx, headY - 1.4 * scaleMul, headR * 1.03, Math.PI * 0.96, Math.PI * 2.04);
     ctx.fill();
 
-    if (working) {
+    if (working || isSitting) {
       ctx.fillStyle = '#38bdf8';
       ctx.beginPath();
-      ctx.arc(cx + 11 * scaleMul, headY - 4 * scaleMul, 2.4 * scaleMul + Math.abs(workSwing) * 1.2 * scaleMul, 0, Math.PI * 2);
+      ctx.arc(cx + 11 * scaleMul, headY - 4 * scaleMul, 2.2 * scaleMul + Math.abs(workSwing) * 1.1 * scaleMul, 0, Math.PI * 2);
       ctx.fill();
     }
 
@@ -1929,7 +2019,6 @@ export class LabRenderer {
 
     ctx.restore();
   }
-
   drawAvatar(ctx, npc, isHovered) {
     const av = npc.avatar || { hair: '#1e293b', shirt: '#0284c7', skin: '#f1c29b', pants: '#0f172a', skinId: 'classic' };
     const zoomVal = this.cam && this.cam.zoom ? this.cam.zoom : 1;
@@ -2098,197 +2187,245 @@ export class LabRenderer {
   }
 
 // === SUITE & CORRIDOR ANNOTATED ZONES START ===
-  _renderAnnotatedSuiteAndCorridorDetails(ctx, room, x0, y0, x1, y1) {
-    const font = '"Inter","Segoe UI",system-ui,-apple-system,sans-serif';
-    const isIso = this.isIsoActive(room);
-
-    const drawBoxOrPrism = (x, y, w, h, z, h3d, topC, leftC, rightC, strokeC, alpha = 0.96) => {
-      if (isIso && typeof this._drawIsoPrism === 'function') {
-        this._drawIsoPrism(ctx, room, x, y, w, h, z, h3d, topC, leftC, rightC, strokeC, alpha);
-      } else {
-        ctx.save();
-        ctx.globalAlpha = alpha;
-        ctx.fillStyle = topC;
-        ctx.fillRect(x, y, w, h);
-        ctx.strokeStyle = strokeC || '#1e3a8a';
-        ctx.lineWidth = 1.4;
-        ctx.strokeRect(x, y, w, h);
-        ctx.restore();
-      }
-    };
-
-    const putLabel = (wx, wy, wz, text, color = '#1e3a8a', size = 9.5) => {
-      const p = isIso ? this.worldToScreen(wx, wy, room, wz) : { x: wx, y: wy };
-      ctx.save();
-      ctx.fillStyle = color;
-      ctx.font = `600 ${size}px ${font}`;
-      ctx.textAlign = 'center';
-      ctx.fillText(text, p.x, p.y);
-      ctx.restore();
-    };
-
+  _getFloor1InteractiveSpots3D(room, x0, y0, x1, y1) {
+    if (!room) return [];
     if (room.id === 'floor1_corridor') {
-      // Зона отдыха сверху у коридора: угловой диван (Д) и цветы (*) — не отдельное помещение
-      const sofaX = x0 + 150, sofaY = y0 + 82;
-      drawBoxOrPrism(sofaX, sofaY, 74, 18, 2, 14, '#dbeafe', '#93c5fd', '#60a5fa', '#1d4ed8');
-      drawBoxOrPrism(sofaX, sofaY + 18, 18, 46, 2, 14, '#dbeafe', '#93c5fd', '#60a5fa', '#1d4ed8');
-      putLabel(sofaX + 37, sofaY + 12, 20, 'Д (диван)', '#1e3a8a', 8.5);
+      return [
+        { id: 'f1_stairs_press', num: 'Спуск', title: 'Лестница в прессовый зал', desc: 'Переход в прессовый зал (-1 этаж)', x: 80, y: 375, w: 72, h: 175, targetRoomId: 'press_hall', accent: 'orange', direct: true },
+        { id: 'f1_chaykhona', num: 'Чайхона', title: 'Чайхона', desc: 'Кухонька (К), кофемашина, лестница вниз, Саня (3D-принтер, пайка) и Максим (2 монитора)', x: 162, y: 375, w: 235, h: 175, targetRoomId: 'floor1_suite', accent: 'orange' },
+        { id: 'f1_nails_room', num: '1.10', title: 'Кабинет (Гвозди)', desc: 'Кабинет справа от зоны отдыха: пообщаться и сломать стальной гвоздь!', x: 335, y: 74, w: 130, h: 145, targetRoomId: 'floor1_nails', accent: 'orange' },
+        { id: 'f1_openspace', num: '1.11', title: 'Большой офис (4 ПК)', desc: 'Просторное помещение: 4 сотрудника за компьютерами с двумя мониторами', x: 475, y: 74, w: 215, h: 145, targetRoomId: 'floor1_openspace', accent: 'blue' },
+        { id: 'f1_gym_office', num: '1.12', title: 'Кабинет со штангой', desc: 'Кабинет с внутренним отсеком и небольшой штангой', x: 410, y: 375, w: 215, h: 175, targetRoomId: 'floor1_gym_office', accent: 'orange' },
+        { id: 'f1_micro', num: 'М', title: 'Радиомикроскоп (Юлия)', desc: 'Кабинет двухметрового радиомикроскопа', x: 700, y: 74, w: 220, h: 145, targetRoomId: 'xray_lab', accent: 'blue' }
+      ];
+    }
+    if (room.id === 'floor1_suite') {
+      return [
+        { id: 'ch_stairs', num: 'Вниз', title: 'Лестница в прессовый зал', desc: 'Спуститься в прессовый зал', x: 345, y: 175, w: 120, h: 64, targetRoomId: 'press_hall', accent: 'orange', direct: true },
+        { id: 'ch_printer', num: '3D', title: '3D-принтер (Саня)', desc: 'Мини-игра калибровки и 3D-печати', x: 138, y: 336, w: 46, h: 42, minigame: 'printer', accent: 'blue' },
+        { id: 'ch_solder', num: 'Пайка', title: 'Паяльная станция (Саня)', desc: 'Мини-игра пайки и прозвонки', x: 192, y: 336, w: 46, h: 42, minigame: 'solder', accent: 'orange' }
+      ];
+    }
+    if (room.id === 'floor1_nails') {
+      return [
+        { id: 'nails_bench', num: 'Гвозди', title: 'Стенд «Сломай гвоздь»', desc: 'Мини-игра на силу и ритм: согни и сломай стальной гвоздь!', x: 260, y: 260, w: 130, h: 80, minigame: 'nails', accent: 'orange' }
+      ];
+    }
+    if (room.id === 'floor1_gym_office') {
+      return [
+        { id: 'barbell_rack', num: 'Штанга', title: 'Стойка со штангой', desc: 'Мини-игра: подход с небольшой штангой в кабинете', x: 520, y: 230, w: 120, h: 90, minigame: 'barbell', accent: 'orange' }
+      ];
+    }
+    return [];
+  }
 
-      // Цветы (*) рядом с зоной отдыха и кофемашина ("кофе")
-      const plX = x0 + 242, plY = y0 + 132;
-      drawBoxOrPrism(plX, plY, 16, 16, 2, 10, '#f3eadc', '#cbb799', '#b8a182', '#7c552d');
-      drawBoxOrPrism(plX + 2, plY + 2, 12, 12, 12, 12, '#4ade80', '#22c55e', '#16a34a', '#15803d');
-      putLabel(plX + 8, plY - 4, 28, '*', '#15803d', 12);
+  hitTestFloor1Full3D(sx, sy, room) {
+    if (!room) return null;
+    const x0 = 28, y0 = 36;
+    const x1 = room.width || 740;
+    const y1 = this.canvas.height - 20;
+    const spots = this._getFloor1InteractiveSpots3D(room, x0, y0, x1, y1);
+    if (!spots.length) return null;
 
-      const cofX = x0 + 275, cofY = y0 + 215;
-      drawBoxOrPrism(cofX, cofY, 22, 18, 4, 18, '#fff7ed', '#fdba74', '#ea580c', '#c2410c');
-      putLabel(cofX + 11, cofY - 4, 26, 'Кофе', '#9a3412', 8.5);
+    const isIso = this.isIsoActive(room);
+    if (!isIso) {
+      const wp = this.screenToWorld(sx, sy, room);
+      for (let i = spots.length - 1; i >= 0; i--) {
+        const s = spots[i];
+        if (wp.x >= s.x && wp.x <= s.x + s.w && wp.y >= s.y && wp.y <= s.y + s.h) {
+          return { kind: 'spot3d', data: s };
+        }
+      }
+      return null;
     }
 
-    if (room.id === 'floor1_suite') {
-      // Перегородки и зоны по плану: Кухонька (К), Лестница вниз, Кабинет электрика (Саня), Офис (Максим), Правый зал
-      // Кухонька (К) вверху слева
-      drawBoxOrPrism(125, 140, 145, 130, 0, 8, '#eff6ff', '#bfdbfe', '#93c5fd', '#2563eb', 0.9);
-      putLabel(197, 164, 14, 'Кухонька (К)', '#1e3a8a', 9.5);
-      drawBoxOrPrism(140, 180, 62, 24, 8, 16, '#fff7ed', '#fdba74', '#ea580c', '#c2410c');
-
-      // Лестница вниз в прессовый зал
-      drawBoxOrPrism(350, 210, 110, 56, 2, 14, '#ffedd5', '#fdba74', '#ea580c', '#c2410c');
-      for (let i = 1; i < 6; i++) {
-        const sx = 350 + (110 / 6) * i;
-        drawBoxOrPrism(sx, 214, 6, 48, 16, 3, '#fed7aa', '#ea580c', '#c2410c', 'rgba(154,52,18,0.4)');
+    const polyHit = (pts) => {
+      let inside = false;
+      for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) {
+        const xi = pts[i].x, yi = pts[i].y;
+        const xj = pts[j].x, yj = pts[j].y;
+        if (((yi > sy) !== (yj > sy)) && (sx < (xj - xi) * (sy - yi) / ((yj - yi) || 1e-6) + xi)) {
+          inside = !inside;
+        }
       }
-      putLabel(405, 202, 22, 'Лестница вниз', '#9a3412', 9);
+      return inside;
+    };
 
-      // Кабинет электрика (Саня): стол, 3D-принтер, паяльная станция
-      drawBoxOrPrism(125, 290, 155, 220, 0, 8, '#f0f9ff', '#bae6fd', '#7dd3fc', '#0284c7', 0.92);
-      putLabel(202, 312, 14, 'Электрик (Саня)', '#0369a1', 9.5);
-      // Рабочий стол
-      drawBoxOrPrism(142, 345, 92, 34, 8, 14, '#f3eadc', '#cbb799', '#b8a182', '#7c552d');
-      // 3D-принтер
-      drawBoxOrPrism(148, 349, 24, 22, 22, 20, '#dbeafe', '#60a5fa', '#2563eb', '#1e3a8a');
-      putLabel(160, 342, 46, '3D-принтер', '#1e3a8a', 8);
-      // Паяльная станция
-      drawBoxOrPrism(192, 350, 26, 20, 22, 12, '#ffedd5', '#fb923c', '#ea580c', '#9a3412');
-      putLabel(205, 342, 38, 'Паяльная', '#9a3412', 8);
+    for (let i = spots.length - 1; i >= 0; i--) {
+      const s = spots[i];
+      const zTop = 18;
+      const pts = [
+        this.worldToScreen(s.x, s.y, room, zTop),
+        this.worldToScreen(s.x + s.w, s.y, room, zTop),
+        this.worldToScreen(s.x + s.w, s.y + s.h, room, zTop),
+        this.worldToScreen(s.x, s.y + s.h, room, zTop)
+      ];
+      if (polyHit(pts)) return { kind: 'spot3d', data: s };
+    }
+    return null;
+  }
 
-      // Офис (Максим): стол, ПК и 2 монитора
-      drawBoxOrPrism(290, 290, 175, 220, 0, 8, '#ffffff', '#bfdbfe', '#93c5fd', '#1d4ed8', 0.92);
-      putLabel(377, 312, 14, 'Офис (Максим)', '#1e3a8a', 9.5);
-      // Офисный стол
-      drawBoxOrPrism(315, 350, 110, 36, 8, 14, '#f3eadc', '#cbb799', '#b8a182', '#7c552d');
-      // Два монитора и системный блок
-      drawBoxOrPrism(332, 354, 24, 8, 22, 16, '#0f172a', '#38bdf8', '#0284c7', '#1e293b');
-      drawBoxOrPrism(364, 354, 24, 8, 22, 16, '#0f172a', '#38bdf8', '#0284c7', '#1e293b');
-      drawBoxOrPrism(402, 354, 14, 22, 22, 18, '#e2e8f0', '#94a3b8', '#64748b', '#334155');
-      putLabel(360, 344, 42, '2 монитора + ПК', '#1e3a8a', 8);
-
-      // Правый зал блока по плану
-      drawBoxOrPrism(485, 290, 330, 220, 0, 8, '#f8fafc', '#cbd5e1', '#94a3b8', '#3b82f6', 0.9);
-      putLabel(650, 314, 14, 'Смежный кабинет блока', '#1e3a8a', 9.5);
+  _drawDeskWithDualMonitors3D(ctx, room, x, y, w, h, label) {
+    // Стол со светло-бежевой столешницей
+    this._drawIsoPrism(ctx, room, x, y, w, h, 0, 18, '#f3eadc', '#cbb799', '#b8a182', '#7c552d', 0.96);
+    // Два монитора с голубым свечением экрана
+    this._drawIsoPrism(ctx, room, x + 12, y + 6, 24, 6, 18, 15, '#1e293b', '#38bdf8', '#0284c7', '#0f172a', 0.98);
+    this._drawIsoPrism(ctx, room, x + 42, y + 6, 24, 6, 18, 15, '#1e293b', '#38bdf8', '#0284c7', '#0f172a', 0.98);
+    // Клавиатура и системный блок
+    this._drawIsoPrism(ctx, room, x + 22, y + 18, 28, 10, 18, 2, '#cbd5e1', '#64748b', '#475569', '#334155', 0.95);
+    this._drawIsoPrism(ctx, room, x + w - 20, y + 8, 14, 24, 18, 18, '#e2e8f0', '#94a3b8', '#64748b', '#334155', 0.96);
+    if (label) {
+      const lp = this.worldToScreen(x + w * 0.5, y + h * 0.5, room, 38);
+      ctx.save();
+      ctx.fillStyle = '#0f172a';
+      ctx.font = '600 9px "Inter","Segoe UI",system-ui,sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(label, lp.x, lp.y);
+      ctx.restore();
     }
   }
-// === SUITE & CORRIDOR ANNOTATED ZONES END ===
 
   _renderFloor1Full3D(ctx, room, x0, y0, x1, y1, wallH, hoveredItem) {
     const font = '"Inter","Segoe UI",system-ui,-apple-system,sans-serif';
-    const sch = (typeof window !== 'undefined' && window.__floor1SchemeState) ? window.__floor1SchemeState : null;
 
     if (room.id === 'floor1_corridor') {
-      const lay = this._getFloor1Rooms3D(room, x0, y0, x1, y1);
-      const { corX, corY, corW, corH, rooms: roomsList, shaft } = lay;
+      // Центральный коридор в фирменных бело-синих тонах
+      this._drawIsoPrism(ctx, room, 80, 232, 840, 125, 0, 5, '#e0f2fe', '#bae6fd', '#93c5fd', 'rgba(30,58,138,0.28)', 0.96);
 
-      // 3D-пол центрального коридора в бело-синих тонах
-      this._drawIsoPrism(ctx, room, corX, corY, corW, corH, 0, 4, '#e0f2fe', '#bae6fd', '#93c5fd', 'rgba(30,58,138,0.28)', 0.95);
+      // Зона отдыха сверху у коридора (НЕ кабинет!): угловой диван (Д) и растения (*)
+      this._drawIsoPrism(ctx, room, 145, 74, 175, 154, 0, 4, '#f0f9ff', '#bfdbfe', '#93c5fd', '#60a5fa', 0.92);
+      this._drawIsoPrism(ctx, room, 165, 88, 86, 20, 4, 14, '#dbeafe', '#60a5fa', '#2563eb', '#1d4ed8', 0.98);
+      this._drawIsoPrism(ctx, room, 165, 108, 20, 54, 4, 14, '#dbeafe', '#60a5fa', '#2563eb', '#1d4ed8', 0.98);
+      // Кадка с растением (*)
+      this._drawIsoPrism(ctx, room, 260, 148, 18, 18, 4, 10, '#f3eadc', '#cbb799', '#b8a182', '#7c552d', 0.98);
+      this._drawIsoPrism(ctx, room, 262, 150, 14, 14, 14, 14, '#4ade80', '#22c55e', '#16a34a', '#15803d', 0.98);
 
-      const cLbl = this.worldToScreen(corX + corW * 0.5, corY + corH * 0.5, room, 8);
+      const loungeLbl = this.worldToScreen(215, 96, room, 24);
       ctx.save();
       ctx.fillStyle = '#1e3a8a';
-      ctx.font = `600 11px ${font}`;
+      ctx.font = `600 9.5px ${font}`;
       ctx.textAlign = 'center';
-      ctx.fillText(`Коридор • 1 этаж • Блок ${(sch && sch.blockLetter) || 'Б'}`, cLbl.x, cLbl.y);
+      ctx.fillText('Зона отдыха • Диван (Д) и цветы (*)', loungeLbl.x, loungeLbl.y);
       ctx.restore();
 
-      for (const item of roomsList) {
-        const isOrange = item.accent === 'orange';
-        const isHov = (sch && sch.hoveredRoomId === item.id) || (hoveredItem && hoveredItem.id === item.id);
-        const topCol = isOrange ? (isHov ? '#fed7aa' : '#fff7ed') : (isHov ? '#dbeafe' : '#ffffff');
-        const leftCol = isOrange ? '#fdba74' : '#93c5fd';
-        const rightCol = isOrange ? '#fb923c' : '#60a5fa';
-        const bHeight = isOrange ? 18 : 14;
+      // Интерактивные 3D-помещения вдоль коридора
+      const spots = this._getFloor1InteractiveSpots3D(room, x0, y0, x1, y1);
+      for (const s of spots) {
+        const isOr = s.accent === 'orange';
+        const isHov = hoveredItem && hoveredItem.id === s.id;
+        const topC = isOr ? (isHov ? '#fed7aa' : '#fff7ed') : (isHov ? '#dbeafe' : '#ffffff');
+        const leftC = isOr ? '#fdba74' : '#93c5fd';
+        const rightC = isOr ? '#fb923c' : '#60a5fa';
+        this._drawIsoPrism(ctx, room, s.x, s.y, s.w, s.h, 1, 14, topC, leftC, rightC, isOr ? '#ea580c' : '#2563eb', 0.95);
 
-        this._drawIsoPrism(ctx, room, item.x, item.y, item.w, item.h, 1, bHeight, topCol, leftCol, rightCol, isOrange ? '#ea580c' : '#2563eb', 0.95);
+        // Светло-бежевые объёмные стены и светло-коричневая дверь
+        this._drawIsoPrism(ctx, room, s.x, s.y, s.w, 5, 15, 28, '#f3eadc', '#cbb799', '#b8a182', 'rgba(30,58,138,0.22)', 0.94);
+        this._drawIsoPrism(ctx, room, s.x, s.y, 5, s.h, 15, 28, '#f3eadc', '#b8a182', '#cbb799', 'rgba(30,58,138,0.22)', 0.94);
 
-        const wt = 5;
-        const wh = isOrange ? 34 : 30;
-        this._drawIsoPrism(ctx, room, item.x, item.y, item.w, wt, bHeight, wh, '#f3eadc', '#cbb799', '#b8a182', 'rgba(30,58,138,0.22)', 0.94);
-        this._drawIsoPrism(ctx, room, item.x, item.y, wt, item.h, bHeight, wh, '#f3eadc', '#b8a182', '#cbb799', 'rgba(30,58,138,0.22)', 0.94);
+        const doorY = s.y < 232 ? (s.y + s.h - 4) : (s.y - 2);
+        const doorW = Math.min(28, Math.max(16, s.w * 0.3));
+        this._drawIsoPrism(ctx, room, s.x + s.w * 0.5 - doorW * 0.5, doorY, doorW, 6, 15, 24, '#d6ad7e', '#b88958', '#9c7348', '#7c552d', 0.98);
 
-        const doorY = item.y < corY ? (item.y + item.h - 4) : (item.y - 2);
-        const doorW = Math.min(28, Math.max(14, item.w * 0.35));
-        this._drawIsoPrism(ctx, room, item.x + item.w * 0.5 - doorW * 0.5, doorY, doorW, 6, bHeight, 24, '#d6ad7e', '#b88958', '#9c7348', '#7c552d', 0.98);
-
-        const lblPt = this.worldToScreen(item.x + item.w * 0.5, item.y + item.h * 0.5, room, bHeight + wh + 6);
+        const lp = this.worldToScreen(s.x + s.w * 0.5, s.y + s.h * 0.5, room, 48);
         ctx.save();
-        ctx.fillStyle = isOrange ? '#9a3412' : '#1e3a8a';
+        ctx.fillStyle = isOr ? '#9a3412' : '#1e3a8a';
         ctx.font = `600 9.5px ${font}`;
         ctx.textAlign = 'center';
-        ctx.fillText(`№ ${item.num} • ${item.title}`, lblPt.x, lblPt.y);
+        ctx.fillText(`${s.num} • ${s.title}`, lp.x, lp.y);
         ctx.restore();
       }
-
-      // Узел спуска вниз с оранжевым акцентом
-      this._drawIsoPrism(ctx, room, shaft.x, shaft.y, shaft.w, shaft.h, 2, 12, '#ffedd5', '#fb923c', '#ea580c', '#c2410c', 0.98);
-      for (let s = 1; s < 5; s++) {
-        const sy = shaft.y + (shaft.h / 5) * s;
-        this._drawIsoPrism(ctx, room, shaft.x + 6, sy, shaft.w - 12, 4, 14, 3, '#fdba74', '#ea580c', '#c2410c', 'rgba(154,52,18,0.4)', 0.95);
-      }
-      const sLbl = this.worldToScreen(shaft.x + shaft.w * 0.5, shaft.y + shaft.h * 0.5, room, 24);
-      ctx.save();
-      ctx.fillStyle = '#9a3412';
-      ctx.font = `600 8.5px ${font}`;
-      ctx.textAlign = 'center';
-      ctx.fillText(shaft.label, sLbl.x, sLbl.y);
-      ctx.restore();
-    }
-
-    if (room.id === 'core_opening') {
-      // Объёмный освещённый коридор вскрытия и ряды керновых ящиков
-      this._drawIsoPrism(ctx, room, x0 + 48, y0 + 54, 860, 165, 0, 10, '#fef3c7', '#d97706', '#b45309', '#92400e', 0.95);
-      this._drawIsoPrism(ctx, room, x0 + 210, y0 + 340, 560, 125, 0, 12, '#e2e8f0', '#64748b', '#475569', '#334155', 0.95);
-      const cLbl = this.worldToScreen(x0 + 490, y0 + 402, room, 20);
-      ctx.save();
-      ctx.fillStyle = '#0f172a';
-      ctx.font = `600 10.5px ${font}`;
-      ctx.textAlign = 'center';
-      ctx.fillText('Зона вскрытия, описания и разметки керна', cLbl.x, cLbl.y);
-      ctx.restore();
     }
 
     if (room.id === 'floor1_suite') {
-      this._drawIsoPrism(ctx, room, x0 + 24, y0 + 24, 120, 380, 0, 10, '#f0f9ff', '#93c5fd', '#60a5fa', '#2563eb', 0.92);
-      this._drawIsoPrism(ctx, room, x0 + 144, y0 + 24, 140, 190, 0, 10, '#eff6ff', '#93c5fd', '#60a5fa', '#2563eb', 0.92);
-      this._drawIsoPrism(ctx, room, x0 + 144, y0 + 214, 280, 190, 0, 10, '#ffffff', '#bfdbfe', '#93c5fd', '#2563eb', 0.92);
-      this._drawIsoPrism(ctx, room, x0 + 424, y0 + 24, 220, 380, 0, 10, '#f0f9ff', '#93c5fd', '#60a5fa', '#2563eb', 0.92);
+      // Чайхона: Кухонька (К), Кофемашина, Лестница вниз в прессовый зал, Электрик (Саня), Офис (Максим)
+      this._drawIsoPrism(ctx, room, 115, 110, 170, 135, 0, 8, '#eff6ff', '#bfdbfe', '#93c5fd', '#2563eb', 0.92);
+      this._drawIsoPrism(ctx, room, 130, 140, 74, 26, 8, 18, '#f3eadc', '#cbb799', '#b8a182', '#7c552d', 0.96);
 
-      // Светло-бежевые перегородки и светло-коричневая дверь внутри блока
-      this._drawIsoPrism(ctx, room, x0 + 144, y0 + 24, 6, 380, 10, 28, '#f3eadc', '#cbb799', '#b8a182', 'rgba(30,58,138,0.22)', 0.94);
-      this._drawIsoPrism(ctx, room, x0 + 424, y0 + 24, 6, 380, 10, 28, '#f3eadc', '#cbb799', '#b8a182', 'rgba(30,58,138,0.22)', 0.94);
-      this._drawIsoPrism(ctx, room, x0 + 420, y0 + 250, 12, 34, 10, 24, '#d6ad7e', '#b88958', '#9c7348', '#7c552d', 0.98);
+      // Кофемашина на своём месте
+      this._drawIsoPrism(ctx, room, 295, 120, 44, 34, 0, 12, '#fff7ed', '#fdba74', '#ea580c', '#c2410c', 0.96);
+      this._drawIsoPrism(ctx, room, 305, 126, 24, 20, 12, 18, '#1e293b', '#ea580c', '#9a3412', '#0f172a', 0.98);
 
-      const st = this._getFloor1SuiteStair3D(x0, y0);
-      this._drawIsoPrism(ctx, room, st.x, st.y, st.w, st.h, 10, 14, '#fff7ed', '#fdba74', '#ea580c', '#c2410c', 0.96);
-      for (let i = 1; i < 10; i++) {
-        const sy = st.y + (st.h / 10) * i;
-        this._drawIsoPrism(ctx, room, st.x + 8, sy, st.w - 16, 6, 24, 3, '#fed7aa', '#ea580c', '#c2410c', 'rgba(154,52,18,0.35)', 0.95);
+      // Лестница вниз -> в прессовый зал
+      this._drawIsoPrism(ctx, room, 345, 175, 120, 64, 2, 14, '#ffedd5', '#fdba74', '#ea580c', '#c2410c', 0.98);
+      for (let i = 1; i < 6; i++) {
+        const sx = 345 + (120 / 6) * i;
+        this._drawIsoPrism(ctx, room, sx, 179, 6, 56, 16, 3, '#fed7aa', '#ea580c', '#c2410c', 'rgba(154,52,18,0.4)', 0.95);
       }
-      const stP = this.worldToScreen(st.x + st.w * 0.5, st.y + st.h * 0.5, room, 34);
-      ctx.save();
-      ctx.fillStyle = '#9a3412';
-      ctx.font = `600 9.5px ${font}`;
-      ctx.textAlign = 'center';
-      ctx.fillText(st.label, stP.x, stP.y);
-      ctx.restore();
+
+      // Кабинет электрика (Саня): стол, 3D-принтер, паяльная станция
+      this._drawIsoPrism(ctx, room, 115, 265, 185, 250, 0, 8, '#f0f9ff', '#bae6fd', '#7dd3fc', '#0284c7', 0.94);
+      this._drawIsoPrism(ctx, room, 132, 332, 126, 40, 8, 16, '#f3eadc', '#cbb799', '#b8a182', '#7c552d', 0.98);
+      this._drawIsoPrism(ctx, room, 140, 338, 30, 26, 24, 22, '#dbeafe', '#60a5fa', '#2563eb', '#1e3a8a', 0.98);
+      this._drawIsoPrism(ctx, room, 194, 340, 30, 22, 24, 14, '#ffedd5', '#fb923c', '#ea580c', '#9a3412', 0.98);
+
+      // Офис Максима: стол, 2 монитора + ПК
+      this._drawIsoPrism(ctx, room, 310, 265, 210, 250, 0, 8, '#ffffff', '#bfdbfe', '#93c5fd', '#1d4ed8', 0.94);
+      this._drawDeskWithDualMonitors3D(ctx, room, 338, 332, 130, 42, 'Офис (Максим)');
+
+      // Светло-бежевые перегородки и светло-коричневые двери
+      this._drawIsoPrism(ctx, room, 300, 265, 6, 250, 8, 32, '#f3eadc', '#cbb799', '#b8a182', 'rgba(30,58,138,0.25)', 0.96);
+      this._drawIsoPrism(ctx, room, 298, 415, 10, 36, 8, 26, '#d6ad7e', '#b88958', '#9c7348', '#7c552d', 0.98);
+
+      const labels = [
+        [200, 125, 28, 'Кухонька (К)', '#1e3a8a'],
+        [317, 116, 34, 'Кофемашина', '#9a3412'],
+        [405, 168, 28, 'Лестница вниз → Прессовый зал', '#9a3412'],
+        [205, 285, 22, 'Электрик (Саня)', '#0369a1'],
+        [155, 332, 50, '3D-принтер', '#1e3a8a'],
+        [209, 332, 42, 'Паяльная', '#9a3412']
+      ];
+      for (const [lx, ly, lz, txt, col] of labels) {
+        const p = this.worldToScreen(lx, ly, room, lz);
+        ctx.save(); ctx.fillStyle = col; ctx.font = `600 9px ${font}`; ctx.textAlign = 'center'; ctx.fillText(txt, p.x, p.y); ctx.restore();
+      }
+    }
+
+    if (room.id === 'floor1_nails') {
+      // Кабинет с фишкой: ломаем гвозди
+      this._drawIsoPrism(ctx, room, 120, 110, 460, 360, 0, 8, '#f0f9ff', '#bfdbfe', '#93c5fd', '#2563eb', 0.94);
+      this._drawDeskWithDualMonitors3D(ctx, room, 175, 165, 130, 42, 'Рабочее место');
+      // Стенд с гвоздями (оранжевый акцент)
+      this._drawIsoPrism(ctx, room, 265, 265, 120, 74, 8, 16, '#fff7ed', '#fdba74', '#ea580c', '#c2410c', 0.98);
+      for (let k = 0; k < 5; k++) {
+        this._drawIsoPrism(ctx, room, 280 + k * 20, 292, 4, 24, 24, 5, '#cbd5e1', '#64748b', '#334155', '#0f172a', 0.98);
+      }
+      const lp = this.worldToScreen(325, 255, room, 30);
+      ctx.save(); ctx.fillStyle = '#9a3412'; ctx.font = `600 10px ${font}`; ctx.textAlign = 'center';
+      ctx.fillText('Стенд: Сломай гвоздь (клик)', lp.x, lp.y); ctx.restore();
+    }
+
+    if (room.id === 'floor1_openspace') {
+      // Большое пространство на 4 человек за компьютерами с 2 мониторами у каждого
+      this._drawIsoPrism(ctx, room, 90, 95, 760, 450, 0, 8, '#f8fafc', '#bfdbfe', '#93c5fd', '#2563eb', 0.94);
+      const desks = [
+        [150, 165, 'Рабочее место 1'],
+        [490, 165, 'Рабочее место 2'],
+        [150, 355, 'Рабочее место 3'],
+        [490, 355, 'Рабочее место 4']
+      ];
+      for (const [dx, dy, lbl] of desks) {
+        this._drawDeskWithDualMonitors3D(ctx, room, dx, dy, 136, 44, lbl);
+      }
+    }
+
+    if (room.id === 'floor1_gym_office') {
+      // Кабинет с внутренним помещением и небольшой штангой
+      this._drawIsoPrism(ctx, room, 100, 100, 360, 420, 0, 8, '#f0f9ff', '#bfdbfe', '#93c5fd', '#2563eb', 0.94);
+      this._drawDeskWithDualMonitors3D(ctx, room, 155, 175, 130, 42, 'Офисный стол');
+      // Внутренний отсек со штангой
+      this._drawIsoPrism(ctx, room, 460, 100, 260, 420, 0, 8, '#fff7ed', '#fed7aa', '#fdba74', '#ea580c', 0.94);
+      this._drawIsoPrism(ctx, room, 460, 100, 6, 420, 8, 32, '#f3eadc', '#cbb799', '#b8a182', 'rgba(30,58,138,0.25)', 0.96);
+      this._drawIsoPrism(ctx, room, 458, 280, 10, 38, 8, 26, '#d6ad7e', '#b88958', '#9c7348', '#7c552d', 0.98);
+      // Помост со штангой
+      this._drawIsoPrism(ctx, room, 515, 225, 130, 95, 8, 6, '#e2e8f0', '#94a3b8', '#64748b', '#334155', 0.98);
+      const gl = this.worldToScreen(580, 212, room, 24);
+      ctx.save(); ctx.fillStyle = '#9a3412'; ctx.font = `600 10px ${font}`; ctx.textAlign = 'center';
+      ctx.fillText('Уголок со штангой (клик)', gl.x, gl.y); ctx.restore();
+    }
+
+    if (room.id === 'core_opening') {
+      this._drawIsoPrism(ctx, room, x0 + 48, y0 + 54, 860, 165, 0, 10, '#fef3c7', '#d97706', '#b45309', '#92400e', 0.95);
+      this._drawIsoPrism(ctx, room, x0 + 210, y0 + 340, 560, 125, 0, 12, '#e2e8f0', '#64748b', '#475569', '#334155', 0.95);
     }
   }
 // === FLOOR 1 FULL 3D LAYOUT END ===
