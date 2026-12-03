@@ -868,6 +868,7 @@ export class LabRenderer {
     }
 
     if (this._drawCatalogItem3D(ctx, room, eq, isHovered)) { ctx.restore(); return; }
+    if (this._drawCatalogItem3D(ctx, room, eq, isHovered)) { ctx.restore(); return; }
     let labelZ = 40;
 
     if (id === 'saw_3') {
