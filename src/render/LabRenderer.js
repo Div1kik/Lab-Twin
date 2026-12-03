@@ -818,6 +818,44 @@ export class LabRenderer {
     ctx.restore();
   }
 
+  _drawCatalogItem3D(ctx, room, eq, isHovered) {
+    const kind = eq.catalogKind || eq.id || '';
+    const { x, y, w, h } = eq;
+    const accent = eq.color || '#1d4ed8';
+
+    if (kind.startsWith('cat_desk_corner') || kind.includes('corner')) {
+      this._drawIsoPrism(ctx, room, x, y, w, Math.max(18, h * 0.45), 0, 18, '#f3eadc', '#cbb799', '#b8a182', '#7c552d', 0.98);
+      this._drawIsoPrism(ctx, room, x, y, Math.max(18, w * 0.45), h, 0, 18, '#f3eadc', '#cbb799', '#b8a182', '#7c552d', 0.98);
+    } else if (kind.startsWith('cat_desk') || kind.includes('desk')) {
+      this._drawIsoPrism(ctx, room, x, y, w, h, 0, 18, '#f3eadc', '#cbb799', '#b8a182', '#7c552d', 0.98);
+    } else if (kind.startsWith('cat_chair_roll') || kind.includes('roll')) {
+      this._drawIsoPrism(ctx, room, x - 4, y - 4, Math.max(16, w + 8), Math.max(16, h + 8), 0, 3, '#475569', '#334155', '#1e293b', '#0f172a', 0.92);
+      this._drawIsoPrism(ctx, room, x, y, w, h, 4, 10, '#1e293b', accent, '#0f172a', '#93c5fd', 0.98);
+      this._drawIsoPrism(ctx, room, x, y + Math.max(4, h - 6), w, 6, 14, 15, accent, '#1e3a8a', '#0f172a', '#f8fafc', 0.98);
+    } else if (kind.startsWith('cat_chair') || kind.includes('chair')) {
+      this._drawIsoPrism(ctx, room, x, y, w, h, 0, 12, '#334155', '#1e293b', '#0f172a', '#93c5fd', 0.98);
+      this._drawIsoPrism(ctx, room, x, y + Math.max(4, h - 6), w, 6, 12, 15, accent, '#1e3a8a', '#0f172a', '#f8fafc', 0.98);
+    } else if (kind.startsWith('cat_tower') || kind.includes('tower') || kind.includes('pc_tower')) {
+      this._drawIsoPrism(ctx, room, x, y, w, h, 0, 24, '#e2e8f0', '#94a3b8', '#64748b', '#1e293b', 0.98);
+      this._drawIsoPrism(ctx, room, x + 3, y + 3, Math.max(4, w - 6), 4, 18, 4, '#38bdf8', '#0284c7', '#0369a1', '#0f172a', 0.98);
+    } else if (kind.startsWith('cat_monitor') || kind.includes('monitor')) {
+      this._drawIsoPrism(ctx, room, x, y, w, h, 0, 18, '#0f172a', accent, '#1e293b', '#0f172a', 0.98);
+      this._drawIsoPrism(ctx, room, x + 3, y + 2, Math.max(6, w - 6), Math.max(3, h - 4), 4, 12, '#38bdf8', '#0284c7', '#0369a1', '#e0f2fe', 0.98);
+    } else if (kind.startsWith('cat_keyboard') || kind.includes('keyboard')) {
+      this._drawIsoPrism(ctx, room, x, y, w, h, 0, 3, '#1e293b', '#0f172a', '#334155', '#94a3b8', 0.98);
+      this._drawIsoPrism(ctx, room, x + 2, y + 2, Math.max(6, w - 4), Math.max(4, h - 4), 3, 2, '#f8fafc', '#cbd5e1', '#94a3b8', '#475569', 0.98);
+    } else if (kind.startsWith('cat_mouse') || kind.includes('mouse')) {
+      this._drawIsoPrism(ctx, room, x, y, w, h, 0, 4, '#f8fafc', '#94a3b8', '#64748b', '#1e293b', 0.98);
+    } else {
+      return false;
+    }
+
+    if (eq.name) {
+      this._drawHoverLabel(ctx, room, x, y, w, h, 34, eq, isHovered);
+    }
+    return true;
+  }
+
   _drawIsoEquipment3D(ctx, room, eq, isHovered) {
     const { x, y, w, h, id } = eq;
     const rot = ((eq.rot || 0) % 360 + 360) % 360;
@@ -829,6 +867,7 @@ export class LabRenderer {
       ctx.shadowBlur = 18;
     }
 
+    if (this._drawCatalogItem3D(ctx, room, eq, isHovered)) { ctx.restore(); return; }
     let labelZ = 40;
 
     if (id === 'saw_3') {

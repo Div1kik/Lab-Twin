@@ -3618,3 +3618,428 @@ function openStaffProfileModal(npc) {
   window.renderFloor1SuitePlanView = function () {};
 })();
 // === FULL 3D FLOOR 1 OFFICES, SITTING AVATARS, MINIGAMES & LAB WORKFLOW END ===
+
+// === NEW EMPLOYEE ONBOARDING, FURNITURE/TECH CATALOG & SPINNING BADGES START ===
+(function initEmployeeOnboardingCatalogAndBadges() {
+  if (window.__employeeOnboardingCatalogBadgesInit) return;
+  window.__employeeOnboardingCatalogBadgesInit = true;
+
+  const ACH_KEY = 'labtwin_employee_achievements_v1';
+  const ASSIGN_KEY = 'labtwin_employee_room_assignments_v1';
+
+  const CATALOG_ITEMS = [
+    { id: 'cat_desk_straight', catalogKind: 'cat_desk_straight', name: 'Прямой офисный стол', category: 'Мебель', w: 96, h: 42, color: '#1d4ed8', interactive: false },
+    { id: 'cat_desk_corner', catalogKind: 'cat_desk_corner', name: 'Угловой стол', category: 'Мебель', w: 88, h: 88, color: '#0284c7', interactive: false },
+    { id: 'cat_chair_roll', catalogKind: 'cat_chair_roll', name: 'Стул на колёсиках', category: 'Мебель', w: 28, h: 28, color: '#1d4ed8', interactive: false },
+    { id: 'cat_chair_office', catalogKind: 'cat_chair_office', name: 'Обычный офисный стул', category: 'Мебель', w: 26, h: 26, color: '#0369a1', interactive: false },
+    { id: 'cat_tower', catalogKind: 'cat_tower', name: 'Системный блок (ПК)', category: 'Техника', w: 18, h: 32, color: '#0284c7', interactive: false },
+    { id: 'cat_monitor_1', catalogKind: 'cat_monitor_1', name: 'Монитор', category: 'Техника', w: 38, h: 12, color: '#1d4ed8', interactive: false },
+    { id: 'cat_monitor_2', catalogKind: 'cat_monitor_2', name: 'Второй монитор', category: 'Техника', w: 38, h: 12, color: '#0284c7', interactive: false },
+    { id: 'cat_keyboard', catalogKind: 'cat_keyboard', name: 'Клавиатура', category: 'Мелочёвка', w: 34, h: 14, color: '#1e293b', interactive: false },
+    { id: 'cat_mouse', catalogKind: 'cat_mouse', name: 'Мышка', category: 'Мелочёвка', w: 12, h: 16, color: '#0284c7', interactive: false }
+  ];
+
+  function loadJson(key, fallback) {
+    try {
+      const raw = localStorage.getItem(key);
+      if (raw) return JSON.parse(raw);
+    } catch (_) {}
+    return fallback;
+  }
+
+  function saveJson(key, val) {
+    try { localStorage.setItem(key, JSON.stringify(val)); } catch (_) {}
+  }
+
+  let achState = loadJson(ACH_KEY, { welcome: false, designer: false, count: 0 });
+  let roomAssign = loadJson(ASSIGN_KEY, {});
+
+  // Объёмный вращающийся бело-синий бейдж достижения
+  let activeBadge = null;
+  let badgeAnimFrame = null;
+
+  function showSpinningBlueWhiteBadge(title, subtitle) {
+    activeBadge = { title, subtitle, angle: 0, startTime: Date.now() };
+    let overlay = document.getElementById('spinningBadgeOverlay');
+    if (!overlay) {
+      overlay = document.createElement('div');
+      overlay.id = 'spinningBadgeOverlay';
+      overlay.style.cssText = 'position:fixed;inset:0;z-index:2000;background:rgba(15,23,42,0.55);display:flex;align-items:center;justify-content:center;padding:16px;font-family:"Inter","Segoe UI",system-ui,sans-serif;';
+      document.body.appendChild(overlay);
+    }
+
+    overlay.innerHTML = `
+      <div style="background:linear-gradient(160deg,#ffffff 0%,#eff6ff 60%,#dbeafe 100%);border:2px solid #2563eb;border-radius:16px;padding:18px 22px;max-width:340px;width:100%;text-align:center;box-shadow:0 18px 42px rgba(29,78,216,0.35);color:#0f172a;">
+        <canvas id="badge3DCanvas" width="150" height="150" style="width:150px;height:150px;margin:0 auto 8px;display:block;"></canvas>
+        <div style="font-size:11px;font-weight:700;letter-spacing:0.06em;text-transform:uppercase;color:#1d4ed8;">Достижение получено</div>
+        <div id="badgeTitleText" style="font-size:17px;font-weight:800;color:#0f172a;margin-top:3px;">${title}</div>
+        <div id="badgeSubText" style="font-size:12px;color:#334155;margin-top:5px;line-height:1.4;">${subtitle}</div>
+        <button type="button" id="badgeOkBtn" style="margin-top:14px;background:#1d4ed8;color:#ffffff;border:none;border-radius:8px;padding:8px 18px;font-size:12.5px;font-weight:700;cursor:pointer;box-shadow:0 4px 12px rgba(29,78,216,0.3);">Отлично!</button>
+      </div>
+    `;
+    overlay.style.display = 'flex';
+
+    const bCanvas = overlay.querySelector('#badge3DCanvas');
+    const bCtx = bCanvas.getContext('2d');
+    const okBtn = overlay.querySelector('#badgeOkBtn');
+
+    const stopAnim = () => {
+      if (badgeAnimFrame) {
+        cancelAnimationFrame(badgeAnimFrame);
+        badgeAnimFrame = null;
+      }
+      overlay.style.display = 'none';
+    };
+
+    okBtn.onclick = stopAnim;
+    overlay.onclick = (ev) => {
+      if (ev.target === overlay) stopAnim();
+    };
+
+    const drawSpin = () => {
+      if (!activeBadge || overlay.style.display === 'none') return;
+      const elapsed = (Date.now() - activeBadge.startTime) * 0.0032;
+      const spinX = Math.cos(elapsed);
+      const absSpin = Math.max(0.18, Math.abs(spinX));
+      const depthShift = -spinX * 10;
+
+      bCtx.clearRect(0, 0, bCanvas.width, bCanvas.height);
+      const cx = bCanvas.width * 0.5;
+      const cy = bCanvas.height * 0.5;
+
+      bCtx.save();
+      // Объёмный синий край (толщина медали/бейджа)
+      bCtx.fillStyle = '#1e40af';
+      bCtx.beginPath();
+      bCtx.ellipse(cx + depthShift, cy + 2, 46 * absSpin, 46, 0, 0, Math.PI * 2);
+      bCtx.fill();
+
+      // Бело-синий лицевой диск бейджа
+      const grad = bCtx.createLinearGradient(cx - 40, cy - 40, cx + 40, cy + 40);
+      grad.addColorStop(0, '#ffffff');
+      grad.addColorStop(0.55, '#dbeafe');
+      grad.addColorStop(1, '#3b82f6');
+      bCtx.fillStyle = grad;
+      bCtx.beginPath();
+      bCtx.ellipse(cx, cy, 46 * absSpin, 46, 0, 0, Math.PI * 2);
+      bCtx.fill();
+
+      bCtx.strokeStyle = '#1d4ed8';
+      bCtx.lineWidth = 3;
+      bCtx.stroke();
+
+      // Внутреннее синее кольцо и звезда/иконка
+      bCtx.strokeStyle = '#60a5fa';
+      bCtx.lineWidth = 1.5;
+      bCtx.beginPath();
+      bCtx.ellipse(cx, cy, 37 * absSpin, 37, 0, 0, Math.PI * 2);
+      bCtx.stroke();
+
+      if (absSpin > 0.35) {
+        bCtx.fillStyle = '#1d4ed8';
+        bCtx.font = '800 22px "Inter","Segoe UI",system-ui,sans-serif';
+        bCtx.textAlign = 'center';
+        bCtx.textBaseline = 'middle';
+        bCtx.fillText('★', cx, cy + 1);
+      }
+      bCtx.restore();
+
+      badgeAnimFrame = requestAnimationFrame(drawSpin);
+    };
+
+    drawSpin();
+  }
+
+  function grantWelcomeBadge() {
+    if (!achState.welcome) {
+      achState.welcome = true;
+      achState.count += 1;
+      saveJson(ACH_KEY, achState);
+    }
+    showSpinningBlueWhiteBadge(
+      'Добро пожаловать в компанию',
+      'Ты создал аватара и заселился в свой кабинет. Теперь можно обустроить рабочее место под себя!'
+    );
+  }
+
+  function grantDesignerBadge() {
+    if (!achState.designer) {
+      achState.designer = true;
+      achState.count += 1;
+      saveJson(ACH_KEY, achState);
+    }
+    showSpinningBlueWhiteBadge(
+      'Великий дизайнер',
+      'Ты обновил пространство кабинета и подобрал мебель/технику по своему вкусу.'
+    );
+  }
+
+  // Режим постановки выбранного из каталога объекта «под курсор / палец»
+  let pendingCatalogItem = null;
+  let ghostPt = { x: 320, y: 320 };
+
+  function placeCatalogItemAt(pt) {
+    if (!pendingCatalogItem) return;
+    const item = pendingCatalogItem;
+    const placed = {
+      id: `${item.id}_${Date.now().toString().slice(-4)}`,
+      catalogKind: item.catalogKind,
+      name: item.name,
+      roomId: currentRoomId,
+      x: Math.round(pt.x - item.w * 0.5),
+      y: Math.round(pt.y - item.h * 0.5),
+      w: item.w,
+      h: item.h,
+      rot: 0,
+      color: item.color,
+      interactive: false
+    };
+    EQUIPMENT.push(placed);
+    selectedEq = placed;
+    syncRendererEditorState();
+    updateEdInfo();
+    saveEditorState();
+
+    // Если сотрудник кастомизирует свой закреплённый кабинет — выдаём достижение «Великий дизайнер»
+    if (roomAssign.roomId === currentRoomId) {
+      grantDesignerBadge();
+    }
+  }
+
+  function openCatalogPickerModal() {
+    const drawCat = (filterText = '') => {
+      const q = filterText.trim().toLowerCase();
+      const filtered = CATALOG_ITEMS.filter((c) => !q || c.name.toLowerCase().includes(q) || c.category.toLowerCase().includes(q));
+      openModal(`
+        <div class="modal-header">
+          <div>
+            <div class="modal-title">Каталог мебели, ПК и мелочёвки</div>
+            <div class="modal-tag">Выберите объект — он появится под курсором или пальцем для установки</div>
+          </div>
+          <button id="mClose">✕</button>
+        </div>
+        <div class="modal-body" style="display:flex;flex-direction:column;gap:9px;font-size:12px;">
+          <input id="catSearch" type="text" value="${filterText}" placeholder="Поиск: стол, угловой, стул, колёсиках, монитор, клавиатура, мышка, системный..." style="background:#ffffff;color:#0f172a;border:1px solid #3b82f6;border-radius:7px;padding:7px 10px;" />
+          <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(175px,1fr));gap:8px;max-height:260px;overflow-y:auto;">
+            ${filtered.map((item) => `
+              <button type="button" data-cat-id="${item.id}" style="text-align:left;background:#f8fafc;border:1px solid #93c5fd;border-radius:8px;padding:8px 10px;cursor:pointer;color:#0f172a;">
+                <div style="font-size:10px;font-weight:700;color:#1d4ed8;text-transform:uppercase;">${item.category}</div>
+                <div style="font-size:12.5px;font-weight:700;margin-top:2px;">${item.name}</div>
+                <div style="font-size:10.5px;color:#475569;margin-top:3px;">Взять под курсор / палец</div>
+              </button>
+            `).join('')}
+          </div>
+        </div>
+      `);
+
+      modalContent.querySelector('#mClose').onclick = closeModal;
+      const inp = modalContent.querySelector('#catSearch');
+      inp.addEventListener('input', () => drawCat(inp.value));
+      modalContent.querySelectorAll('[data-cat-id]').forEach((btn) => {
+        btn.onclick = () => {
+          const picked = CATALOG_ITEMS.find((x) => x.id === btn.dataset.catId);
+          if (!picked) return;
+          pendingCatalogItem = picked;
+          if (!editMode) toggleEditMode(true);
+          closeModal();
+        };
+      });
+    };
+
+    drawCat('');
+  }
+
+  // Кнопка «Я новый сотрудник» вверху экрана
+  if (!document.getElementById('btnNewEmployee')) {
+    const newEmpBtn = document.createElement('button');
+    newEmpBtn.id = 'btnNewEmployee';
+    newEmpBtn.type = 'button';
+    newEmpBtn.textContent = 'Я новый сотрудник';
+    newEmpBtn.style.cssText = 'position:fixed;top:10px;right:192px;z-index:1250;background:#ffffff;color:#1d4ed8;border:1.5px solid #1d4ed8;border-radius:6px;padding:3px 10px;font-family:"Inter","Segoe UI",system-ui,sans-serif;font-size:11px;font-weight:700;cursor:pointer;box-shadow:0 2px 8px rgba(29,78,216,0.18);';
+    newEmpBtn.onclick = openNewEmployeeModal;
+    document.body.appendChild(newEmpBtn);
+  }
+
+  // Кнопка «Каталог» в панели редактора
+  if (editorBar && !editorBar.querySelector('#edOpenCatalogBtn')) {
+    const catBtn = document.createElement('button');
+    catBtn.id = 'edOpenCatalogBtn';
+    catBtn.type = 'button';
+    catBtn.textContent = '📦 Каталог';
+    catBtn.style.cssText = 'background:#1d4ed8;color:#ffffff;border:1px solid #93c5fd;border-radius:5px;padding:3px 8px;font-size:10.5px;font-weight:700;cursor:pointer;';
+    catBtn.onclick = openCatalogPickerModal;
+    editorBar.appendChild(catBtn);
+  }
+
+  function openNewEmployeeModal() {
+    const selectableRooms = [
+      ['floor1_suite', 'Чайхона (2 кабинета, кофемашина, спуск)'],
+      ['floor1_nails', 'Кабинет «Гвозди» (справа от зоны отдыха)'],
+      ['floor1_openspace', 'Большой офис (4 рабочих места, 2 монитора)'],
+      ['floor1_gym_office', 'Кабинет со штангой'],
+      ['xray_lab', 'Радиомикроскопия']
+    ];
+
+    let chosenRoom = roomAssign.roomId || 'floor1_openspace';
+    let chosenName = roomAssign.name || 'Новый сотрудник';
+    let chosenRole = roomAssign.role || 'Специалист команды';
+    let chosenShirt = roomAssign.shirt || '#1d4ed8';
+    let chosenPants = roomAssign.pants || '#0f172a';
+    let chosenHair = roomAssign.hair || '#1e293b';
+    let chosenPose = roomAssign.pose || 'sit_type';
+
+    const renderOnboarding = () => {
+      openModal(`
+        <div class="modal-header">
+          <div>
+            <div class="modal-title">Я новый сотрудник — создание аватара и выбор кабинета</div>
+            <div class="modal-tag">Выберите кабинет, настройте аватара и заселитесь в пространство</div>
+          </div>
+          <button id="mClose">✕</button>
+        </div>
+        <div class="modal-body" style="display:flex;flex-direction:column;gap:9px;font-size:12px;">
+          <label style="display:flex;flex-direction:column;gap:3px;">
+            <span>Имя</span>
+            <input id="neName" type="text" value="${chosenName}" style="background:#ffffff;color:#0f172a;border:1px solid #93c5fd;border-radius:6px;padding:6px 8px;" />
+          </label>
+          <label style="display:flex;flex-direction:column;gap:3px;">
+            <span>Роль в команде</span>
+            <input id="neRole" type="text" value="${chosenRole}" style="background:#ffffff;color:#0f172a;border:1px solid #93c5fd;border-radius:6px;padding:6px 8px;" />
+          </label>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+            <label style="display:flex;flex-direction:column;gap:3px;">
+              <span>Кабинет для заселения</span>
+              <select id="neRoom" style="background:#ffffff;color:#0f172a;border:1px solid #93c5fd;border-radius:6px;padding:6px 7px;">
+                ${selectableRooms.map(([id, lbl]) => `<option value="${id}" ${chosenRoom === id ? 'selected' : ''}>${lbl}</option>`).join('')}
+              </select>
+            </label>
+            <label style="display:flex;flex-direction:column;gap:3px;">
+              <span>Поза аватара</span>
+              <select id="nePose" style="background:#ffffff;color:#0f172a;border:1px solid #93c5fd;border-radius:6px;padding:6px 7px;">
+                <option value="sit_type" ${chosenPose === 'sit_type' ? 'selected' : ''}>Сидит за ПК / печатает</option>
+                <option value="stand" ${chosenPose === 'stand' ? 'selected' : ''}>Стоит / работает у стола</option>
+                <option value="lift_barbell" ${chosenPose === 'lift_barbell' ? 'selected' : ''}>Подход со штангой</option>
+              </select>
+            </label>
+          </div>
+          <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;font-size:11px;">
+            <label>Форма<input id="neShirt" type="color" value="${chosenShirt}" style="width:100%;height:28px;border:none;background:none;cursor:pointer;" /></label>
+            <label>Брюки<input id="nePants" type="color" value="${chosenPants}" style="width:100%;height:28px;border:none;background:none;cursor:pointer;" /></label>
+            <label>Волосы<input id="neHair" type="color" value="${chosenHair}" style="width:100%;height:28px;border:none;background:none;cursor:pointer;" /></label>
+          </div>
+        </div>
+        <div class="modal-actions">
+          <button type="button" id="neOpenCatalog">📦 Открыть каталог мебели</button>
+          <button class="primary" type="button" id="neSettle">Заселиться в кабинет</button>
+        </div>
+      `);
+
+      modalContent.querySelector('#mClose').onclick = closeModal;
+      modalContent.querySelector('#neOpenCatalog').onclick = () => {
+        closeModal();
+        openCatalogPickerModal();
+      };
+      modalContent.querySelector('#neSettle').onclick = () => {
+        chosenName = (modalContent.querySelector('#neName').value || 'Новый сотрудник').trim();
+        chosenRole = (modalContent.querySelector('#neRole').value || 'Специалист команды').trim();
+        chosenRoom = modalContent.querySelector('#neRoom').value;
+        chosenPose = modalContent.querySelector('#nePose').value;
+        chosenShirt = modalContent.querySelector('#neShirt').value;
+        chosenPants = modalContent.querySelector('#nePants').value;
+        chosenHair = modalContent.querySelector('#neHair').value;
+
+        roomAssign = {
+          roomId: chosenRoom,
+          name: chosenName,
+          role: chosenRole,
+          shirt: chosenShirt,
+          pants: chosenPants,
+          hair: chosenHair,
+          pose: chosenPose
+        };
+        saveJson(ASSIGN_KEY, roomAssign);
+
+        if (Array.isArray(npcState)) {
+          const myId = 'emp_onboarded_user';
+          let me = npcState.find((n) => n.id === myId);
+          const posMap = {
+            floor1_suite: [275, 395],
+            floor1_nails: [260, 235],
+            floor1_openspace: [365, 305],
+            floor1_gym_office: [240, 240],
+            xray_lab: [540, 340]
+          };
+          const [sx, sy] = posMap[chosenRoom] || [320, 320];
+          const spec = {
+            id: myId,
+            name: chosenName,
+            role: chosenRole,
+            status: 'Заселился в кабинет и обустраивает рабочее место',
+            color: chosenShirt,
+            pose: chosenPose,
+            avatar: { hair: chosenHair, shirt: chosenShirt, skin: '#f1c29b', pants: chosenPants },
+            roomId: chosenRoom,
+            x: sx,
+            y: sy,
+            waypoints: [{ roomId: chosenRoom, x: sx, y: sy }],
+            wpIndex: 0,
+            waitTimer: 999999
+          };
+          if (!me) npcState.push(spec);
+          else Object.assign(me, spec);
+          saveEditorState();
+        }
+
+        closeModal();
+        if (ROOMS[chosenRoom]) setRoom(chosenRoom);
+        grantWelcomeBadge();
+      };
+    };
+
+    renderOnboarding();
+  }
+
+  // Призрачный объект под курсором / пальцем при установке из каталога
+  canvas.addEventListener('mousemove', (e) => {
+    if (!pendingCatalogItem) return;
+    const rect = canvas.getBoundingClientRect();
+    const sx = ((e.clientX - rect.left) / Math.max(1, rect.width)) * canvas.width;
+    const sy = ((e.clientY - rect.top) / Math.max(1, rect.height)) * canvas.height;
+    ghostPt = renderer.screenToWorld(sx, sy, ROOMS[currentRoomId]);
+  });
+
+  canvas.addEventListener('click', (e) => {
+    if (!pendingCatalogItem) return;
+    const rect = canvas.getBoundingClientRect();
+    const sx = ((e.clientX - rect.left) / Math.max(1, rect.width)) * canvas.width;
+    const sy = ((e.clientY - rect.top) / Math.max(1, rect.height)) * canvas.height;
+    const wp = renderer.screenToWorld(sx, sy, ROOMS[currentRoomId]);
+    e.stopImmediatePropagation();
+    placeCatalogItemAt(wp);
+    pendingCatalogItem = null;
+  }, true);
+
+  // Отрисовка объекта «под курсором» поверх холста
+  const prevOverlay = window.renderStableExtensionsOverlay;
+  window.renderStableExtensionsOverlay = function renderGhostCatalogOverlay() {
+    if (typeof prevOverlay === 'function') prevOverlay();
+    if (!pendingCatalogItem) return;
+    const ctx = (renderer && renderer.ctx) ? renderer.ctx : canvas.getContext('2d');
+    if (!ctx) return;
+    const sp = renderer.worldToScreen(ghostPt.x, ghostPt.y, ROOMS[currentRoomId], 10);
+    ctx.save();
+    ctx.globalAlpha = 0.72;
+    ctx.fillStyle = '#dbeafe';
+    ctx.strokeStyle = '#1d4ed8';
+    ctx.lineWidth = 2;
+    ctx.fillRect(sp.x - pendingCatalogItem.w * 0.4, sp.y - pendingCatalogItem.h * 0.4, pendingCatalogItem.w * 0.8, pendingCatalogItem.h * 0.8);
+    ctx.strokeRect(sp.x - pendingCatalogItem.w * 0.4, sp.y - pendingCatalogItem.h * 0.4, pendingCatalogItem.w * 0.8, pendingCatalogItem.h * 0.8);
+    ctx.globalAlpha = 1;
+    ctx.fillStyle = '#0f172a';
+    ctx.font = '700 10.5px "Inter","Segoe UI",system-ui,sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText(`Поставить: ${pendingCatalogItem.name}`, sp.x, sp.y - pendingCatalogItem.h * 0.4 - 8);
+    ctx.restore();
+  };
+})();
+// === NEW EMPLOYEE ONBOARDING, FURNITURE/TECH CATALOG & SPINNING BADGES END ===
