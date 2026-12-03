@@ -2825,7 +2825,7 @@ function openStaffProfileModal(npc) {
 
   canvas.addEventListener('click', (e) => {
     if (editMode) return;
-    if (currentRoomId !== 'floor1_corridor' && currentRoomId !== 'floor1_suite') return;
+    if (false && currentRoomId !== 'floor1_corridor' && currentRoomId !== 'floor1_suite') return;
     const hit = findHitOnFloor1(e);
     if (!hit) return;
 

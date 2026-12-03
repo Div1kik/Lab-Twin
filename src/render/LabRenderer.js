@@ -2367,7 +2367,7 @@ export class LabRenderer {
       ctx.fillStyle = '#1e3a8a';
       ctx.font = `600 9.5px ${font}`;
       ctx.textAlign = 'center';
-      ctx.fillText('Зона отдыха • Диван (Д) и цветы (*)', loungeLbl.x, loungeLbl.y);
+      ctx.fillText('Д (диван) • * (цветы) • Кофемашина', loungeLbl.x, loungeLbl.y);
       ctx.restore();
 
       // Интерактивные 3D-помещения вдоль коридора
