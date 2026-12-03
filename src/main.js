@@ -4043,3 +4043,229 @@ function openStaffProfileModal(npc) {
   };
 })();
 // === NEW EMPLOYEE ONBOARDING, FURNITURE/TECH CATALOG & SPINNING BADGES END ===
+
+// === PLANTS, CUSTOM SIZE/COLOR & MESSENGER BRIDGE START ===
+(function initPlantsSizeColorAndMessengerBridge() {
+  if (window.__plantsSizeColorMessengerInit) return;
+  window.__plantsSizeColorMessengerInit = true;
+
+  const MSG_KEY = 'labtwin_corp_messenger_bridge_v1';
+
+  const EXTRA_ITEMS = [
+    // Растения для уюта кабинета
+    { id: 'plant_palm', catalogKind: 'plant_palm', name: 'Пальма в горшке', category: 'Растения', desc: 'Раскидистая пальма для живого и уютного кабинета', w: 34, h: 34, color: '#16a34a', potColor: '#f3eadc', interactive: false },
+    { id: 'plant_violet', catalogKind: 'plant_violet', name: 'Фиалка', category: 'Растения', desc: 'Компактная цветущая фиалка на стол или подоконник', w: 26, h: 26, color: '#3b82f6', potColor: '#eff6ff', interactive: false },
+    { id: 'plant_dendrobium', catalogKind: 'plant_dendrobium', name: 'Дендробиум', category: 'Растения', desc: 'Изящный дендробиум с цветущими побегами', w: 28, h: 28, color: '#a855f7', potColor: '#f3eadc', interactive: false },
+    { id: 'plant_monstera', catalogKind: 'plant_monstera', name: 'Монстера', category: 'Растения', desc: 'Крупные декоративные листья для зоны отдыха или кабинета', w: 34, h: 34, color: '#15803d', potColor: '#e7d5b7', interactive: false },
+    { id: 'plant_sansevieria', catalogKind: 'plant_sansevieria', name: 'Сансевиерия', category: 'Растения', desc: 'Лаконичное растение с вертикальными листьями', w: 28, h: 28, color: '#22c55e', potColor: '#dbeafe', interactive: false }
+  ];
+
+  // Панель настройки цвета отделки и размера прямо при выборе/установке объекта
+  let placementBar = document.getElementById('catalogPlacementTuneBar');
+  if (!placementBar) {
+    placementBar = document.createElement('div');
+    placementBar.id = 'catalogPlacementTuneBar';
+    placementBar.style.cssText = 'position:fixed;bottom:46px;left:50%;transform:translateX(-50%);z-index:1300;display:none;gap:10px;align-items:center;flex-wrap:wrap;background:rgba(15,23,42,0.95);border:1px solid #38bdf8;border-radius:10px;padding:7px 12px;font-family:"Inter","Segoe UI",system-ui,sans-serif;font-size:11px;color:#f8fafc;box-shadow:0 8px 24px rgba(0,0,0,0.4);';
+    placementBar.innerHTML = `
+      <span id="tuneItemTitle" style="font-weight:700;color:#38bdf8;">Объект</span>
+      <label style="display:flex;align-items:center;gap:4px;">
+        <span>Цвет:</span>
+        <input id="tuneColorInp" type="color" value="#1d4ed8" style="width:32px;height:22px;border:none;background:none;cursor:pointer;" />
+      </label>
+      <label style="display:flex;align-items:center;gap:5px;">
+        <span>Размер:</span>
+        <input id="tuneScaleInp" type="range" min="0.7" max="1.6" step="0.1" value="1" style="width:82px;cursor:pointer;" />
+        <span id="tuneScaleVal">1.0x</span>
+      </label>
+      <button type="button" id="tuneCancelBtn" style="background:#334155;color:#fff;border:none;border-radius:6px;padding:4px 8px;font-size:10.5px;cursor:pointer;">Отмена</button>
+    `;
+    document.body.appendChild(placementBar);
+  }
+
+  let draftTune = { color: '#1d4ed8', scale: 1.0, active: false, label: '' };
+
+  function syncTuneBar() {
+    if (!placementBar) return;
+    placementBar.style.display = draftTune.active ? 'flex' : 'none';
+    const tEl = placementBar.querySelector('#tuneItemTitle');
+    const cEl = placementBar.querySelector('#tuneColorInp');
+    const sEl = placementBar.querySelector('#tuneScaleInp');
+    const vEl = placementBar.querySelector('#tuneScaleVal');
+    if (tEl) tEl.textContent = draftTune.label || 'Объект';
+    if (cEl) cEl.value = draftTune.color || '#1d4ed8';
+    if (sEl) sEl.value = String(draftTune.scale || 1.0);
+    if (vEl) vEl.textContent = `${Number(draftTune.scale || 1.0).toFixed(1)}x`;
+  }
+
+  const tuneColorInp = placementBar.querySelector('#tuneColorInp');
+  const tuneScaleInp = placementBar.querySelector('#tuneScaleInp');
+  const tuneCancelBtn = placementBar.querySelector('#tuneCancelBtn');
+
+  tuneColorInp.addEventListener('input', () => {
+    draftTune.color = tuneColorInp.value;
+    if (selectedEq) {
+      selectedEq.color = draftTune.color;
+      selectedEq.potColor = draftTune.color;
+      saveEditorState();
+    }
+  });
+
+  tuneScaleInp.addEventListener('input', () => {
+    const prevS = draftTune.scale || 1.0;
+    const nextS = Number(tuneScaleInp.value) || 1.0;
+    draftTune.scale = nextS;
+    placementBar.querySelector('#tuneScaleVal').textContent = `${nextS.toFixed(1)}x`;
+    if (selectedEq && prevS > 0) {
+      const ratio = nextS / prevS;
+      selectedEq.w = Math.max(14, Math.round(selectedEq.w * ratio));
+      selectedEq.h = Math.max(14, Math.round(selectedEq.h * ratio));
+      saveEditorState();
+    }
+  });
+
+  tuneCancelBtn.onclick = () => {
+    draftTune.active = false;
+    syncTuneBar();
+  };
+
+  // Расширяем модальное окно каталога, добавляя растения + выбор цвета и размера при взятии объекта
+  const origOpenModal = openModal;
+  openModal = function patchedCatalogAndMessengerModal(html) {
+    origOpenModal(html);
+
+    const searchInp = modalContent.querySelector('#catSearch');
+    const gridEl = searchInp ? searchInp.parentElement.querySelector('div[style*="grid"]') : null;
+    if (searchInp && gridEl && !gridEl.dataset.plantsInjected) {
+      gridEl.dataset.plantsInjected = '1';
+
+      const tuneBox = document.createElement('div');
+      tuneBox.style.cssText = 'display:flex;gap:12px;align-items:center;flex-wrap:wrap;background:#eff6ff;border:1px solid #93c5fd;border-radius:8px;padding:7px 10px;color:#0f172a;';
+      tuneBox.innerHTML = `
+        <label style="display:flex;align-items:center;gap:5px;font-size:11.5px;font-weight:600;">
+          <span>Цвет отделки:</span>
+          <input id="catPickColor" type="color" value="${draftTune.color || '#1d4ed8'}" style="width:36px;height:24px;border:none;background:none;cursor:pointer;" />
+        </label>
+        <label style="display:flex;align-items:center;gap:6px;font-size:11.5px;font-weight:600;">
+          <span>Размер:</span>
+          <input id="catPickScale" type="range" min="0.7" max="1.6" step="0.1" value="${draftTune.scale || 1.0}" style="width:90px;cursor:pointer;" />
+          <span id="catPickScaleLabel">${Number(draftTune.scale || 1.0).toFixed(1)}x</span>
+        </label>
+      `;
+      searchInp.parentElement.insertBefore(tuneBox, gridEl);
+
+      const pColor = tuneBox.querySelector('#catPickColor');
+      const pScale = tuneBox.querySelector('#catPickScale');
+      const pScaleLbl = tuneBox.querySelector('#catPickScaleLabel');
+      pColor.addEventListener('input', () => { draftTune.color = pColor.value; });
+      pScale.addEventListener('input', () => {
+        draftTune.scale = Number(pScale.value) || 1.0;
+        pScaleLbl.textContent = `${draftTune.scale.toFixed(1)}x`;
+      });
+
+      for (const pl of EXTRA_ITEMS) {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.style.cssText = 'text-align:left;background:#f0fdf4;border:1px solid #86efac;border-radius:8px;padding:8px 10px;cursor:pointer;color:#0f172a;';
+        b.innerHTML = `
+          <div style="font-size:10px;font-weight:700;color:#15803d;text-transform:uppercase;">${pl.category}</div>
+          <div style="font-size:12.5px;font-weight:700;margin-top:2px;">${pl.name}</div>
+          <div style="font-size:10.5px;color:#475569;margin-top:3px;">${pl.desc}</div>
+        `;
+        b.onclick = () => {
+          const sc = draftTune.scale || 1.0;
+          const col = draftTune.color || pl.color;
+          const placed = {
+            id: `${pl.id}_${Date.now().toString().slice(-4)}`,
+            catalogKind: pl.catalogKind,
+            name: pl.name,
+            roomId: currentRoomId,
+            x: 260 + ((EQUIPMENT.length * 22) % 240),
+            y: 260 + ((EQUIPMENT.length * 18) % 150),
+            w: Math.max(16, Math.round(pl.w * sc)),
+            h: Math.max(16, Math.round(pl.h * sc)),
+            rot: 0,
+            color: col,
+            potColor: col,
+            interactive: false
+          };
+          EQUIPMENT.push(placed);
+          selectedEq = placed;
+          draftTune.active = true;
+          draftTune.label = pl.name;
+          syncTuneBar();
+          if (typeof syncRendererEditorState === 'function') syncRendererEditorState();
+          if (typeof updateEdInfo === 'function') updateEdInfo();
+          saveEditorState();
+          closeModal();
+        };
+        gridEl.appendChild(b);
+      }
+    }
+
+    // Интеграция с внутренним корпоративным мессенджером и уведомлениями о встречах
+    const bodyEl = modalContent.querySelector('.modal-body');
+    if (bodyEl && !bodyEl.querySelector('#corpMessengerBox')) {
+      const mBox = document.createElement('div');
+      mBox.id = 'corpMessengerBox';
+      mBox.style.cssText = 'margin-top:8px;background:#f8fafc;border:1px solid #93c5fd;border-radius:8px;padding:8px 10px;display:flex;flex-direction:column;gap:6px;font-size:11.5px;color:#0f172a;';
+
+      let msgState = { endpoint: '', history: [] };
+      try {
+        const saved = JSON.parse(localStorage.getItem(MSG_KEY) || 'null');
+        if (saved && Array.isArray(saved.history)) msgState = saved;
+      } catch (_) {}
+
+      const modalTitle = (modalContent.querySelector('.modal-title')?.textContent || 'Сотрудник').trim();
+
+      const drawMsgLog = () => {
+        const logEl = mBox.querySelector('#corpMsgLog');
+        if (!logEl) return;
+        logEl.innerHTML = msgState.history.slice(0, 4).map((it) =>
+          `<div style="background:#ffffff;border:1px solid #cbd5e1;border-radius:6px;padding:4px 7px;font-size:10.5px;"><strong>${it.type}:</strong> ${it.text} <span style="color:#64748b;">(${it.time})</span></div>`
+        ).join('') || '<div style="color:#64748b;font-size:10.5px;">Уведомления и сообщения пока не отправлялись.</div>';
+      };
+
+      mBox.innerHTML = `
+        <div style="font-weight:700;color:#1d4ed8;">💬 Внутренний мессенджер и приглашения на встречу</div>
+        <div style="display:flex;gap:6px;">
+          <input id="corpMsgInput" type="text" placeholder="Написать сообщение или пригласить на встречу..." style="flex:1;background:#ffffff;color:#0f172a;border:1px solid #93c5fd;border-radius:6px;padding:5px 8px;font-size:11.5px;" />
+          <button type="button" id="corpSendMsg" style="background:#1d4ed8;color:#fff;border:none;border-radius:6px;padding:5px 9px;font-weight:600;cursor:pointer;">Написать</button>
+          <button type="button" id="corpInviteMtg" style="background:#ea580c;color:#fff;border:none;border-radius:6px;padding:5px 9px;font-weight:600;cursor:pointer;">Пригласить</button>
+        </div>
+        <input id="corpWebhookUrl" type="text" value="${msgState.endpoint || ''}" placeholder="URL шлюза корпоративного мессенджера (опционально для будущей интеграции)" style="background:#ffffff;color:#0f172a;border:1px solid #cbd5e1;border-radius:6px;padding:4px 8px;font-size:10.5px;" />
+        <div id="corpMsgLog" style="display:flex;flex-direction:column;gap:4px;max-height:110px;overflow-y:auto;"></div>
+      `;
+      bodyEl.appendChild(mBox);
+      drawMsgLog();
+
+      const pushEvent = (type, text) => {
+        const ep = (mBox.querySelector('#corpWebhookUrl')?.value || '').trim();
+        msgState.endpoint = ep;
+        const nowStr = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+        msgState.history.unshift({ type, text, time: nowStr });
+        try { localStorage.setItem(MSG_KEY, JSON.stringify(msgState)); } catch (_) {}
+        drawMsgLog();
+        if (ep && typeof fetch === 'function') {
+          fetch(ep, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ target: modalTitle, type, text, time: nowStr })
+          }).catch(() => {});
+        }
+      };
+
+      mBox.querySelector('#corpSendMsg').onclick = () => {
+        const val = (mBox.querySelector('#corpMsgInput')?.value || '').trim() || `Сообщение для ${modalTitle}`;
+        pushEvent('Сообщение', `${modalTitle}: ${val}`);
+        mBox.querySelector('#corpMsgInput').value = '';
+      };
+
+      mBox.querySelector('#corpInviteMtg').onclick = () => {
+        const val = (mBox.querySelector('#corpMsgInput')?.value || '').trim() || `Встреча с ${modalTitle}`;
+        pushEvent('Приглашение на встречу', `${modalTitle} — ${val}`);
+        mBox.querySelector('#corpMsgInput').value = '';
+      };
+    }
+  };
+})();
+// === PLANTS, CUSTOM SIZE/COLOR & MESSENGER BRIDGE END ===

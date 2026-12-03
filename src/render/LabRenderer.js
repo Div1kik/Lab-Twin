@@ -818,6 +818,134 @@ export class LabRenderer {
     ctx.restore();
   }
 
+  _drawPlantItem3D(ctx, room, eq, isHovered) {
+    const kind = eq.catalogKind || eq.id || '';
+    if (!kind.startsWith('plant_')) return false;
+
+    const { x, y, w, h } = eq;
+    const potTop = eq.potColor || '#f3eadc';
+    const potSide = '#b88958';
+    const cx = x + w * 0.5;
+    const cy = y + h * 0.5;
+
+    // Горшок в объёме
+    const pw = Math.max(16, w * 0.62);
+    const ph = Math.max(16, h * 0.62);
+    const px = cx - pw * 0.5;
+    const py = cy - ph * 0.5;
+    this._drawIsoPrism(ctx, room, px, py, pw, ph, 0, 13, potTop, potSide, '#9c7348', '#7c552d', 0.98);
+
+    const basePt = this.worldToScreen(cx, cy, room, 13);
+    ctx.save();
+    if (isHovered) {
+      ctx.shadowColor = '#38bdf8';
+      ctx.shadowBlur = 14;
+    }
+
+    if (kind.includes('palm')) {
+      // Пальма: ствол и раскидистые дугообразные листья
+      const topPt = this.worldToScreen(cx, cy, room, 34);
+      ctx.strokeStyle = '#78350f';
+      ctx.lineWidth = 3.5;
+      ctx.beginPath();
+      ctx.moveTo(basePt.x, basePt.y);
+      ctx.lineTo(topPt.x, topPt.y);
+      ctx.stroke();
+
+      const fronds = [
+        [-22, -10], [-16, -20], [0, -24], [16, -20], [22, -10], [-12, 4], [12, 4]
+      ];
+      for (const [fx, fy] of fronds) {
+        ctx.strokeStyle = '#15803d';
+        ctx.lineWidth = 3.2;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(topPt.x, topPt.y);
+        ctx.quadraticCurveTo(topPt.x + fx * 0.55, topPt.y + fy * 0.85, topPt.x + fx, topPt.y + fy);
+        ctx.stroke();
+
+        ctx.fillStyle = '#22c55e';
+        ctx.beginPath();
+        ctx.ellipse(topPt.x + fx * 0.72, topPt.y + fy * 0.72, 6, 3, Math.atan2(fy, fx), 0, Math.PI * 2);
+        ctx.fill();
+      }
+    } else if (kind.includes('violet')) {
+      // Фиалка: розетка округлых листьев и сиренево-голубые цветки
+      const leafAngles = [-2.5, -1.8, -1.1, -0.4, 0.3, 1.0, 1.7];
+      for (const a of leafAngles) {
+        const lx = basePt.x + Math.cos(a) * 10;
+        const ly = basePt.y - 4 + Math.sin(a) * 5;
+        ctx.fillStyle = '#16a34a';
+        ctx.beginPath();
+        ctx.ellipse(lx, ly, 5.5, 3.8, a, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      for (const [ox, oy] of [[-4, -9], [4, -10], [0, -13]]) {
+        ctx.fillStyle = '#60a5fa';
+        ctx.beginPath();
+        ctx.arc(basePt.x + ox, basePt.y + oy, 3.4, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#facc15';
+        ctx.beginPath();
+        ctx.arc(basePt.x + ox, basePt.y + oy, 1.2, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    } else if (kind.includes('dendrobium')) {
+      // Дендробиум: стройные побеги и нежные цветки вдоль стебля
+      const stems = [-5, 0, 5];
+      for (const sx of stems) {
+        const topS = this.worldToScreen(cx + sx * 0.5, cy, room, 30 + Math.abs(sx));
+        ctx.strokeStyle = '#15803d';
+        ctx.lineWidth = 2.4;
+        ctx.beginPath();
+        ctx.moveTo(basePt.x + sx * 0.6, basePt.y);
+        ctx.lineTo(topS.x, topS.y);
+        ctx.stroke();
+
+        ctx.fillStyle = '#e879f9';
+        ctx.beginPath();
+        ctx.arc(topS.x, topS.y - 3, 3.2, 0, Math.PI * 2);
+        ctx.arc(topS.x + 2, topS.y + 3, 2.6, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    } else if (kind.includes('monstera')) {
+      // Монстера: крупные сочные листья
+      const topM = this.worldToScreen(cx, cy, room, 27);
+      ctx.strokeStyle = '#15803d';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.moveTo(basePt.x, basePt.y);
+      ctx.lineTo(topM.x, topM.y);
+      ctx.stroke();
+
+      ctx.fillStyle = '#16a34a';
+      ctx.beginPath();
+      ctx.ellipse(topM.x - 8, topM.y - 4, 8, 5, -0.4, 0, Math.PI * 2);
+      ctx.ellipse(topM.x + 8, topM.y - 2, 8, 5, 0.4, 0, Math.PI * 2);
+      ctx.fill();
+    } else {
+      // Сансевиерия: вертикальные листья
+      const blades = [-9, -4, 1, 6, 10];
+      blades.forEach((bx, idx) => {
+        const hBlade = 14 + (idx % 3) * 5;
+        ctx.fillStyle = idx % 2 === 0 ? '#15803d' : '#22c55e';
+        ctx.beginPath();
+        ctx.moveTo(basePt.x + bx * 0.5 - 2.5, basePt.y);
+        ctx.lineTo(basePt.x + bx, basePt.y - hBlade);
+        ctx.lineTo(basePt.x + bx * 0.5 + 2.5, basePt.y);
+        ctx.closePath();
+        ctx.fill();
+      });
+    }
+
+    ctx.restore();
+
+    if (eq.name) {
+      this._drawHoverLabel(ctx, room, x, y, w, h, 38, eq, isHovered);
+    }
+    return true;
+  }
+
   _drawCatalogItem3D(ctx, room, eq, isHovered) {
     const kind = eq.catalogKind || eq.id || '';
     const { x, y, w, h } = eq;
@@ -867,8 +995,8 @@ export class LabRenderer {
       ctx.shadowBlur = 18;
     }
 
-    if (this._drawCatalogItem3D(ctx, room, eq, isHovered)) { ctx.restore(); return; }
-    if (this._drawCatalogItem3D(ctx, room, eq, isHovered)) { ctx.restore(); return; }
+    if (this._drawPlantItem3D(ctx, room, eq, isHovered) || this._drawCatalogItem3D(ctx, room, eq, isHovered)) { ctx.restore(); return; }
+    if (this._drawPlantItem3D(ctx, room, eq, isHovered) || this._drawCatalogItem3D(ctx, room, eq, isHovered)) { ctx.restore(); return; }
     let labelZ = 40;
 
     if (id === 'saw_3') {
