@@ -6,12 +6,12 @@ export const STAFF = [
     status: 'Готовит серию образцов к сдвигу и Vp/Vs',
     color: '#16a34a',
     avatar: { hair: '#451a03', shirt: '#16a34a', skin: '#f1c29b', pants: '#0f172a', skinId: 'classic' },
-    roomId: 'press_hall',
+    roomId: 'floor1_gym_office',
     x: 315, y: 320,
     waypoints: [
-      { roomId: 'press_hall', x: 315, y: 320 },
-      { roomId: 'press_hall', x: 335, y: 510 },
-      { roomId: 'press_hall', x: 550, y: 465 }
+      { roomId: 'floor1_gym_office', x: 315, y: 320 },
+      { roomId: 'floor1_gym_office', x: 335, y: 510 },
+      { roomId: 'floor1_gym_office', x: 550, y: 465 }
     ]
   },
   {
@@ -21,13 +21,13 @@ export const STAFF = [
     status: 'Проводит испытания на одноосное сжатие и ТХТ',
     color: '#0284c7',
     avatar: { hair: '#334155', shirt: '#0284c7', skin: '#f1c29b', pants: '#1e293b', skinId: 'classic' },
-    roomId: 'press_hall',
+    roomId: 'floor1_gym_office',
     x: 525, y: 195,
     waypoints: [
-      { roomId: 'press_hall', x: 525, y: 195 },
-      { roomId: 'press_hall', x: 525, y: 140 },
-      { roomId: 'press_hall', x: 545, y: 315 },
-      { roomId: 'press_hall', x: 330, y: 205 }
+      { roomId: 'floor1_gym_office', x: 525, y: 195 },
+      { roomId: 'floor1_gym_office', x: 525, y: 140 },
+      { roomId: 'floor1_gym_office', x: 545, y: 315 },
+      { roomId: 'floor1_gym_office', x: 330, y: 205 }
     ]
   },
   {

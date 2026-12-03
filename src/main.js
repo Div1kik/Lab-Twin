@@ -4269,3 +4269,112 @@ function openStaffProfileModal(npc) {
   };
 })();
 // === PLANTS, CUSTOM SIZE/COLOR & MESSENGER BRIDGE END ===
+
+// === ROSTER UPDATE EVGENICH, EDUARDYCH & KONSTANTIN B START ===
+(function applyCustomRosterUpdates() {
+  if (window.__rosterEvgenichEduardychKonstantinApplied) return;
+  window.__rosterEvgenichEduardychKonstantinApplied = true;
+
+  function syncRoster() {
+    if (!Array.isArray(npcState)) return;
+
+    // Убираем старых Артёма и Дениса
+    for (let i = npcState.length - 1; i >= 0; i--) {
+      const n = npcState[i];
+      if (n.id === 'emp_nails_master' || n.id === 'emp_gym_guy') {
+        npcState.splice(i, 1);
+      }
+    }
+
+    // Евгенич в кабинете с гвоздями
+    let evgenich = npcState.find((n) => n.id === 'emp_evgenich');
+    const evSpec = {
+      id: 'emp_evgenich',
+      name: 'Евгенич',
+      role: 'Инженер (любитель ломать гвозди)',
+      status: 'Ждёт гостей пообщаться и погнуть стальные гвозди',
+      color: '#ea580c',
+      pose: 'sit_type',
+      avatar: { hair: '#475569', shirt: '#ea580c', skin: '#f1c29b', pants: '#1e293b' },
+      roomId: 'floor1_nails',
+      x: 215,
+      y: 205,
+      waypoints: [{ roomId: 'floor1_nails', x: 215, y: 205 }],
+      wpIndex: 0,
+      waitTimer: 999999
+    };
+    if (!evgenich) npcState.push(evSpec);
+    else Object.assign(evgenich, evSpec);
+
+    // Эдуардыч в кабинете со штангой
+    let eduardych = npcState.find((n) => n.id === 'emp_eduardych');
+    const edSpec = {
+      id: 'emp_eduardych',
+      name: 'Эдуардыч',
+      role: 'Сотрудник кабинета со штангой',
+      status: 'Делает подход с небольшой штангой в кабинете',
+      color: '#16a34a',
+      pose: 'lift_barbell',
+      avatar: { hair: '#334155', shirt: '#16a34a', skin: '#f1c29b', pants: '#0f172a' },
+      roomId: 'floor1_gym_office',
+      x: 580,
+      y: 275,
+      waypoints: [{ roomId: 'floor1_gym_office', x: 580, y: 275 }],
+      wpIndex: 0,
+      waitTimer: 999999
+    };
+    if (!eduardych) npcState.push(edSpec);
+    else Object.assign(eduardych, edSpec);
+
+    // Переносим Константина Б. из лаборатории в кабинет со штангой
+    const konstantin = npcState.find((n) => {
+      const nm = String(n.name || '').toLowerCase();
+      return n.id === 'emp_konstantin_b' || nm.includes('константин б') || nm.includes('константин');
+    });
+    if (konstantin) {
+      konstantin.roomId = 'floor1_gym_office';
+      konstantin.x = 240;
+      konstantin.y = 250;
+      konstantin.waypoints = [
+        { roomId: 'floor1_gym_office', x: 240, y: 250 },
+        { roomId: 'floor1_gym_office', x: 280, y: 270 }
+      ];
+      konstantin.wpIndex = 0;
+      konstantin.waitTimer = 120;
+    } else {
+      npcState.push({
+        id: 'emp_konstantin_b',
+        name: 'Константин Б.',
+        role: 'Специалист (кабинет со штангой)',
+        status: 'Находится в кабинете со штангой рядом с Эдуардычем',
+        color: '#0284c7',
+        pose: 'stand',
+        avatar: { hair: '#1e293b', shirt: '#0284c7', skin: '#f1c29b', pants: '#0f172a' },
+        roomId: 'floor1_gym_office',
+        x: 240,
+        y: 250,
+        waypoints: [
+          { roomId: 'floor1_gym_office', x: 240, y: 250 },
+          { roomId: 'floor1_gym_office', x: 280, y: 270 }
+        ],
+        wpIndex: 0,
+        waitTimer: 120
+      });
+    }
+  }
+
+  syncRoster();
+  const prevLoopOverlay = window.renderStableExtensionsOverlay;
+  window.renderStableExtensionsOverlay = function keepRosterAligned() {
+    if (Array.isArray(npcState)) {
+      const ev = npcState.find((n) => n.id === 'emp_evgenich');
+      if (ev) { ev.roomId = 'floor1_nails'; ev.pose = 'sit_type'; }
+      const ed = npcState.find((n) => n.id === 'emp_eduardych');
+      if (ed) { ed.roomId = 'floor1_gym_office'; ed.pose = 'lift_barbell'; }
+      const kb = npcState.find((n) => n.id === 'emp_konstantin_b' || String(n.name || '').toLowerCase().includes('константин'));
+      if (kb) { kb.roomId = 'floor1_gym_office'; }
+    }
+    if (typeof prevLoopOverlay === 'function') prevLoopOverlay();
+  };
+})();
+// === ROSTER UPDATE EVGENICH, EDUARDYCH & KONSTANTIN B END ===
