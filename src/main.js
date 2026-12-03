@@ -3616,3 +3616,485 @@ function openStaffProfileModal(npc) {
   };
 })();
 // === CLEAN FLOOR1 & CHAYKHONA MODULE END ===
+
+// === CLEAN FLOOR1 & CHAYKHONA V10 START ===
+(function setupFloor1AndChaykhonaV10() {
+  if (window.__floor1AndChaykhonaV10) return;
+  window.__floor1AndChaykhonaV10 = true;
+
+  const FONT = '"Inter","Segoe UI",system-ui,-apple-system,sans-serif';
+  const M_KEY = 'labtwin_map_meetings_v1';
+
+  if (ROOMS && ROOMS.floor1_suite) {
+    ROOMS.floor1_suite.name = 'Чайхона';
+    ROOMS.floor1_suite.subtitle = '1 этаж • Кухонька (К), кофемашина, лестница в прессовый зал, Саня (3D-принтер, пайка) и Максим (офис, 2 монитора)';
+  }
+
+  // Персонажи Саня и Максим в Чайхоне
+  if (Array.isArray(npcState)) {
+    const ensurePerson = (id, name, role, status, shirt, pants, x, y) => {
+      let p = npcState.find((n) => n.id === id);
+      if (!p) {
+        p = {
+          id, name, role, status,
+          color: shirt,
+          avatar: { hair: '#1e293b', shirt, skin: '#f1c29b', pants, skinId: 'classic' },
+          roomId: 'floor1_suite',
+          x, y,
+          waypoints: [
+            { roomId: 'floor1_suite', x, y },
+            { roomId: 'floor1_suite', x: x - 18, y: y - 16 },
+            { roomId: 'floor1_suite', x: x + 18, y: y - 16 }
+          ],
+          wpIndex: 0,
+          waitTimer: 80
+        };
+        npcState.push(p);
+      } else {
+        p.roomId = 'floor1_suite';
+        p.name = name;
+        p.role = role;
+        p.status = status;
+      }
+    };
+
+    ensurePerson(
+      'emp_sanya',
+      'Саня',
+      'Электрик (3D-принтер и паяльная станция)',
+      'Работает в кабинете электрика: 3D-принтер и пайка',
+      '#0284c7',
+      '#0f172a',
+      200,
+      425
+    );
+    ensurePerson(
+      'emp_maxim',
+      'Максим',
+      'Офис (стол, системный блок и 2 монитора)',
+      'Работает в офисе за столом с двумя мониторами',
+      '#1d4ed8',
+      '#1e293b',
+      405,
+      425
+    );
+  }
+
+  // Геометрия 1-го этажа (единый источник координат для отрисовки, наведения и клика)
+  const F1 = {
+    corridor: { x: 110, y: 245, w: 780, h: 105 },
+    lounge: {
+      sofaTop: { x: 165, y: 92, w: 84, h: 20 },
+      sofaLeft: { x: 165, y: 112, w: 20, h: 52 },
+      plant: { x: 258, y: 146, r: 10 }
+    },
+    spots: [
+      { id: 'f1_stairs_press', num: 'Спуск', title: 'Лестница в прессовый зал', desc: 'Переход в прессовый зал (-1 этаж)', x: 110, y: 372, w: 78, h: 170, targetRoomId: 'press_hall', accent: 'orange', goDirect: true },
+      { id: 'f1_chaykhona', num: 'Чайхона', title: 'Чайхона', desc: 'Кухонька (К), кофемашина, лестница вниз, Саня (3D-принтер, пайка) и Максим (офис, 2 монитора)', x: 196, y: 372, w: 280, h: 170, targetRoomId: 'floor1_suite', accent: 'orange' },
+      { id: 'f1_room_107', num: '1.07', title: 'Смежный зал', desc: 'Правый отсек нижнего блока по плану', x: 484, y: 372, w: 230, h: 170, targetRoomId: 'floor1_suite', accent: 'blue' },
+      { id: 'f1_room_110', num: '1.10', title: 'Кабинет 1.10', desc: 'Помещение верхнего ряда вдоль коридора', x: 335, y: 90, w: 145, h: 138, targetRoomId: 'floor1_suite', accent: 'blue' },
+      { id: 'f1_room_111', num: '1.11', title: 'Кабинет 1.11', desc: 'Помещение верхнего ряда вдоль коридора', x: 488, y: 90, w: 145, h: 138, targetRoomId: 'floor1_suite', accent: 'blue' },
+      { id: 'f1_micro', num: 'М', title: 'Микроскоп (Юлия)', desc: 'Кабинет радиомикроскопии', x: 641, y: 90, w: 249, h: 138, targetRoomId: 'xray_lab', accent: 'blue' }
+    ]
+  };
+
+  // Геометрия внутри Чайхоны (floor1_suite)
+  const CH = {
+    kitchen: { x: 120, y: 115, w: 165, h: 130, label: 'Кухонька (К)' },
+    coffee: { x: 295, y: 125, w: 46, h: 32, label: 'Кофемашина' },
+    stairs: { x: 350, y: 185, w: 120, h: 56, label: 'Лестница вниз → Прессовый зал', targetRoomId: 'press_hall' },
+    electrician: { x: 120, y: 265, w: 185, h: 245, label: 'Кабинет электрика (Саня)' },
+    printer: { x: 138, y: 342, w: 34, h: 28, label: '3D-принтер' },
+    solder: { x: 182, y: 343, w: 34, h: 26, label: 'Паяльная' },
+    office: { x: 315, y: 265, w: 205, h: 245, label: 'Офис (Максим)' },
+    rightRoom: { x: 530, y: 265, w: 310, h: 245, label: 'Смежный зал блока' }
+  };
+
+  let hovId = null;
+  let curPt = { x: 0, y: 0 };
+
+  function toLogicalPt(e) {
+    const rect = canvas.getBoundingClientRect();
+    const sx = ((e.clientX - rect.left) / Math.max(1, rect.width)) * canvas.width;
+    const sy = ((e.clientY - rect.top) / Math.max(1, rect.height)) * canvas.height;
+    const cx = canvas.width * 0.5;
+    const cy = canvas.height * 0.5;
+    const z = (renderer && renderer.cam && renderer.cam.zoom) ? renderer.cam.zoom : 1;
+    const ox = (renderer && renderer.cam && renderer.cam.x) ? renderer.cam.x : 0;
+    const oy = (renderer && renderer.cam && renderer.cam.y) ? renderer.cam.y : 0;
+    return {
+      x: (sx - cx - ox) / z + cx,
+      y: (sy - cy - oy) / z + cy
+    };
+  }
+
+  function inBox(pt, b) {
+    return pt.x >= b.x && pt.x <= b.x + b.w && pt.y >= b.y && pt.y <= b.y + b.h;
+  }
+
+  function loadMeetings() {
+    try {
+      const raw = localStorage.getItem(M_KEY);
+      if (raw) {
+        const d = JSON.parse(raw);
+        if (Array.isArray(d)) return d;
+      }
+    } catch (_) {}
+    return [];
+  }
+
+  function saveMeetings(arr) {
+    try { localStorage.setItem(M_KEY, JSON.stringify(arr)); } catch (_) {}
+  }
+
+  let meetings = loadMeetings();
+
+  function openSpotDialog(spot) {
+    const key = String(spot.id);
+    const title = `${spot.num} • ${spot.title}`;
+    const peopleOpts = (Array.isArray(npcState) && npcState.length)
+      ? npcState.map((n) => `<option value="${n.name}">${n.name}${n.role ? ' — ' + n.role : ''}</option>`).join('')
+      : '<option value="Саня">Саня</option><option value="Максим">Максим</option>';
+
+    const paint = () => {
+      const items = meetings.filter((m) => m.key === key);
+      const htmlList = items.length
+        ? items.map((m, idx) => `
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;background:#f8fafc;border:1px solid #cbd5e1;border-radius:7px;padding:6px 9px;">
+              <div>
+                <div style="font-size:12px;font-weight:700;color:#0f172a;">${m.topic}</div>
+                <div style="font-size:11px;color:#334155;">${m.when} • ${m.person}</div>
+                ${m.note ? `<div style="font-size:10.5px;color:#64748b;">${m.note}</div>` : ''}
+              </div>
+              <button type="button" data-rm="${idx}" style="background:#fff7ed;color:#c2410c;border:1px solid #fdba74;border-radius:6px;padding:3px 7px;font-weight:700;cursor:pointer;">✕</button>
+            </div>
+          `).join('')
+        : '<div style="font-size:11.5px;color:#64748b;">Встреч в этом месте пока нет.</div>';
+
+      openModal(`
+        <div class="modal-header">
+          <div>
+            <div class="modal-title">${title}</div>
+            <div class="modal-tag">${spot.desc || ''}</div>
+          </div>
+          <button id="mClose">✕</button>
+        </div>
+        <div class="modal-body" style="display:flex;flex-direction:column;gap:9px;font-size:12px;">
+          ${(spot.targetRoomId && ROOMS[spot.targetRoomId]) ? `<button type="button" id="mEnter" style="align-self:flex-start;background:#1d4ed8;color:#fff;border:none;border-radius:6px;padding:6px 12px;font-weight:700;cursor:pointer;">Войти в помещение</button>` : ''}
+          <div style="background:#f0f9ff;border:1px solid #93c5fd;border-radius:8px;padding:9px;display:flex;flex-direction:column;gap:7px;">
+            <div style="font-weight:700;color:#1e3a8a;">Назначить встречу в этом месте</div>
+            <label style="display:flex;flex-direction:column;gap:3px;">
+              <span>Тема</span>
+              <input id="mtT" type="text" placeholder="Тема встречи" style="background:#fff;color:#0f172a;border:1px solid #93c5fd;border-radius:6px;padding:6px 8px;" />
+            </label>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+              <label style="display:flex;flex-direction:column;gap:3px;">
+                <span>Дата и время</span>
+                <input id="mtW" type="datetime-local" style="background:#fff;color:#0f172a;border:1px solid #93c5fd;border-radius:6px;padding:5px 7px;" />
+              </label>
+              <label style="display:flex;flex-direction:column;gap:3px;">
+                <span>Участник</span>
+                <select id="mtP" style="background:#fff;color:#0f172a;border:1px solid #93c5fd;border-radius:6px;padding:6px 7px;">${peopleOpts}</select>
+              </label>
+            </div>
+            <label style="display:flex;flex-direction:column;gap:3px;">
+              <span>Заметка</span>
+              <input id="mtN" type="text" placeholder="Заметка" style="background:#fff;color:#0f172a;border:1px solid #93c5fd;border-radius:6px;padding:6px 8px;" />
+            </label>
+            <button type="button" id="mtSave" style="align-self:flex-start;background:#ea580c;color:#fff;border:none;border-radius:6px;padding:6px 12px;font-weight:700;cursor:pointer;">📅 Назначить встречу</button>
+          </div>
+          <div style="display:flex;flex-direction:column;gap:6px;max-height:140px;overflow-y:auto;">
+            <div style="font-weight:700;color:#0f172a;">Назначено (${items.length})</div>
+            ${htmlList}
+          </div>
+        </div>
+        <div class="modal-actions"><button id="mCancel">Закрыть</button></div>
+      `);
+
+      modalContent.querySelector('#mClose').onclick = closeModal;
+      modalContent.querySelector('#mCancel').onclick = closeModal;
+      const goBtn = modalContent.querySelector('#mEnter');
+      if (goBtn) goBtn.onclick = () => { closeModal(); setRoom(spot.targetRoomId); };
+
+      modalContent.querySelector('#mtSave').onclick = () => {
+        const topic = (modalContent.querySelector('#mtT').value || '').trim() || `Встреча: ${title}`;
+        const rawW = (modalContent.querySelector('#mtW').value || '').trim();
+        const when = rawW ? rawW.replace('T', ' ') : 'Сегодня';
+        const person = modalContent.querySelector('#mtP').value || 'Сотрудник';
+        const note = (modalContent.querySelector('#mtN').value || '').trim();
+        meetings.unshift({ id: 'm_' + Date.now().toString(36), key, topic, when, person, note });
+        saveMeetings(meetings);
+        paint();
+      };
+
+      modalContent.querySelectorAll('[data-rm]').forEach((btn) => {
+        btn.onclick = () => {
+          const i = Number(btn.dataset.rm);
+          const cur = meetings.filter((m) => m.key === key);
+          const target = cur[i];
+          if (target) {
+            meetings = meetings.filter((m) => m !== target);
+            saveMeetings(meetings);
+            paint();
+          }
+        };
+      });
+    };
+
+    paint();
+  }
+
+  function openSanyaMiniGame(mode) {
+    if (mode === 'printer') {
+      openModal(`
+        <div class="modal-header">
+          <div>
+            <div class="modal-title">3D-принтер • Кабинет электрика (Саня)</div>
+            <div class="modal-tag">Мини-игра настройки печати</div>
+          </div>
+          <button id="mClose">✕</button>
+        </div>
+        <div class="modal-body" style="display:flex;flex-direction:column;gap:10px;font-size:12.5px;">
+          <div>Саня готовит печать детали. Выбери настройку 3D-принтера:</div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button type="button" id="g3A" style="background:#1d4ed8;color:#fff;border:none;border-radius:6px;padding:6px 11px;font-weight:600;cursor:pointer;">Калибровать стол (0.05 мм)</button>
+            <button type="button" id="g3B" style="background:#ea580c;color:#fff;border:none;border-radius:6px;padding:6px 11px;font-weight:600;cursor:pointer;">Прогреть сопло 215°C</button>
+          </div>
+          <div id="g3Msg" style="font-weight:600;color:#1e3a8a;">Готово к запуску</div>
+        </div>
+      `);
+      modalContent.querySelector('#mClose').onclick = closeModal;
+      modalContent.querySelector('#g3A').onclick = () => { modalContent.querySelector('#g3Msg').textContent = 'Стол выровнен — первый слой ляжет ровно.'; };
+      modalContent.querySelector('#g3B').onclick = () => { modalContent.querySelector('#g3Msg').textContent = 'Сопло 215°C — 3D-принтер печатает оснастку.'; };
+      return;
+    }
+
+    openModal(`
+      <div class="modal-header">
+        <div>
+          <div class="modal-title">Паяльная станция • Кабинет электрика (Саня)</div>
+          <div class="modal-tag">Мини-игра пайки и прозвонки</div>
+        </div>
+        <button id="mClose">✕</button>
+      </div>
+      <div class="modal-body" style="display:flex;flex-direction:column;gap:10px;font-size:12.5px;">
+        <div>Выбери действие на паяльной станции Сани:</div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button type="button" id="gSA" style="background:#ea580c;color:#fff;border:none;border-radius:6px;padding:6px 11px;font-weight:600;cursor:pointer;">340°C • Запаять контакт</button>
+          <button type="button" id="gSB" style="background:#1d4ed8;color:#fff;border:none;border-radius:6px;padding:6px 11px;font-weight:600;cursor:pointer;">Прозвонить цепь</button>
+        </div>
+        <div id="gSMsg" style="font-weight:600;color:#9a3412;">Станция готова</div>
+      </div>
+    `);
+    modalContent.querySelector('#mClose').onclick = closeModal;
+    modalContent.querySelector('#gSA').onclick = () => { modalContent.querySelector('#gSMsg').textContent = 'Пайка выполнена чисто, контакт надёжен.'; };
+    modalContent.querySelector('#gSB').onclick = () => { modalContent.querySelector('#gSMsg').textContent = 'Контакт замкнут штатно, коротких замыканий нет.'; };
+  }
+
+  canvas.addEventListener('mousemove', (e) => {
+    if (currentRoomId !== 'floor1_corridor') { hovId = null; return; }
+    const pt = toLogicalPt(e);
+    curPt = pt;
+    const hit = F1.spots.find((s) => inBox(pt, s));
+    hovId = hit ? hit.id : null;
+    if (!editMode) canvas.style.cursor = hit ? 'pointer' : 'default';
+  });
+
+  canvas.addEventListener('click', (e) => {
+    if (editMode) return;
+    const pt = toLogicalPt(e);
+
+    if (currentRoomId === 'floor1_corridor') {
+      const hit = F1.spots.find((s) => inBox(pt, s));
+      if (!hit) return;
+      e.stopImmediatePropagation();
+      if (hit.goDirect && hit.targetRoomId && ROOMS[hit.targetRoomId]) {
+        setRoom(hit.targetRoomId);
+        return;
+      }
+      openSpotDialog(hit);
+      return;
+    }
+
+    if (currentRoomId === 'floor1_suite') {
+      if (inBox(pt, CH.printer)) { e.stopImmediatePropagation(); openSanyaMiniGame('printer'); return; }
+      if (inBox(pt, CH.solder)) { e.stopImmediatePropagation(); openSanyaMiniGame('solder'); return; }
+      if (inBox(pt, CH.stairs) && ROOMS.press_hall) { e.stopImmediatePropagation(); setRoom('press_hall'); }
+    }
+  }, true);
+
+  // Переопределяем финальный оверлей для 1-го этажа и Чайхоны без наложения старых слоёв
+  window.renderStableExtensionsOverlay = function renderFloor1AndChaykhonaClean() {
+    const ctx = (renderer && renderer.ctx) ? renderer.ctx : canvas.getContext('2d');
+    if (!ctx) return;
+
+    if (currentRoomId === 'floor1_corridor') {
+      ctx.save();
+      ctx.fillStyle = '#f8fafc';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      // Коридор (бело-синий стиль)
+      ctx.fillStyle = '#e0f2fe';
+      ctx.fillRect(F1.corridor.x, F1.corridor.y, F1.corridor.w, F1.corridor.h);
+      ctx.strokeStyle = '#3b82f6';
+      ctx.lineWidth = 1.6;
+      ctx.strokeRect(F1.corridor.x, F1.corridor.y, F1.corridor.w, F1.corridor.h);
+      ctx.fillStyle = '#1e3a8a';
+      ctx.font = `600 12px ${FONT}`;
+      ctx.textAlign = 'center';
+      ctx.fillText('Коридор • 1 этаж', F1.corridor.x + F1.corridor.w * 0.5, F1.corridor.y + F1.corridor.h * 0.5 + 4);
+
+      // Зона отдыха сверху у коридора: угловой диван (Д) и цветы (*) — не отдельное помещение
+      ctx.fillStyle = '#f0f9ff';
+      ctx.fillRect(145, 86, 175, 158);
+      ctx.strokeStyle = '#93c5fd';
+      ctx.lineWidth = 1.2;
+      ctx.strokeRect(145, 86, 175, 158);
+
+      ctx.fillStyle = '#bfdbfe';
+      ctx.fillRect(F1.lounge.sofaTop.x, F1.lounge.sofaTop.y, F1.lounge.sofaTop.w, F1.lounge.sofaTop.h);
+      ctx.fillRect(F1.lounge.sofaLeft.x, F1.lounge.sofaLeft.y, F1.lounge.sofaLeft.w, F1.lounge.sofaLeft.h);
+      ctx.strokeStyle = '#1d4ed8';
+      ctx.strokeRect(F1.lounge.sofaTop.x, F1.lounge.sofaTop.y, F1.lounge.sofaTop.w, F1.lounge.sofaTop.h);
+      ctx.strokeRect(F1.lounge.sofaLeft.x, F1.lounge.sofaLeft.y, F1.lounge.sofaLeft.w, F1.lounge.sofaLeft.h);
+      ctx.fillStyle = '#1e3a8a';
+      ctx.font = `600 10px ${FONT}`;
+      ctx.fillText('Д (диван)', F1.lounge.sofaTop.x + 42, F1.lounge.sofaTop.y - 5);
+
+      ctx.fillStyle = '#22c55e';
+      ctx.beginPath();
+      ctx.arc(F1.lounge.plant.x + F1.lounge.plant.r, F1.lounge.plant.y + F1.lounge.plant.r, F1.lounge.plant.r, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#15803d';
+      ctx.font = `700 12px ${FONT}`;
+      ctx.fillText('*', F1.lounge.plant.x + F1.lounge.plant.r, F1.lounge.plant.y - 3);
+
+      // Зоны и помещения на плане 1-го этажа
+      for (const s of F1.spots) {
+        const isHov = hovId === s.id;
+        const isOr = s.accent === 'orange';
+        ctx.fillStyle = isHov ? (isOr ? '#ffedd5' : '#dbeafe') : (isOr ? '#fffaf5' : '#ffffff');
+        ctx.fillRect(s.x, s.y, s.w, s.h);
+        ctx.strokeStyle = isHov ? '#ea580c' : (isOr ? '#f97316' : '#3b82f6');
+        ctx.lineWidth = isHov ? 2.2 : 1.5;
+        ctx.strokeRect(s.x, s.y, s.w, s.h);
+
+        ctx.fillStyle = isOr ? '#9a3412' : '#1e3a8a';
+        ctx.font = `600 10.5px ${FONT}`;
+        ctx.textAlign = 'center';
+        ctx.fillText(s.num, s.x + s.w * 0.5, s.y + 20, s.w - 8);
+        ctx.font = `500 9.5px ${FONT}`;
+        ctx.fillText(s.title, s.x + s.w * 0.5, s.y + 38, s.w - 8);
+      }
+
+      // Светло-бежевые стены и светло-коричневые двери
+      ctx.fillStyle = '#efe5d6';
+      ctx.fillRect(110, 240, 780, 6);
+      ctx.fillRect(110, 350, 780, 6);
+      ctx.fillStyle = '#c49a6c';
+      ctx.fillRect(220, 349, 34, 8);
+      ctx.fillRect(370, 349, 34, 8);
+      ctx.fillRect(580, 349, 34, 8);
+
+      // Подсказка точно у курсора
+      const hov = F1.spots.find((item) => item.id === hovId);
+      if (hov) {
+        const msg = `${hov.num} • ${hov.title}: ${hov.desc}`;
+        ctx.font = `500 11px ${FONT}`;
+        const tw = Math.min(560, ctx.measureText(msg).width + 18);
+        const tx = Math.max(12, Math.min(canvas.width - tw - 12, curPt.x + 12));
+        const ty = Math.max(54, Math.min(canvas.height - 38, curPt.y + 14));
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(tx, ty, tw, 24);
+        ctx.strokeStyle = '#2563eb';
+        ctx.lineWidth = 1.2;
+        ctx.strokeRect(tx, ty, tw, 24);
+        ctx.fillStyle = '#0f172a';
+        ctx.textAlign = 'left';
+        ctx.fillText(msg, tx + 9, ty + 15.5, tw - 18);
+      }
+
+      ctx.restore();
+    }
+
+    if (currentRoomId === 'floor1_suite') {
+      ctx.save();
+      ctx.fillStyle = '#f8fafc';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      const drawBox = (b, fillC, strokeC, textC) => {
+        ctx.fillStyle = fillC;
+        ctx.fillRect(b.x, b.y, b.w, b.h);
+        ctx.strokeStyle = strokeC;
+        ctx.lineWidth = 1.6;
+        ctx.strokeRect(b.x, b.y, b.w, b.h);
+        ctx.fillStyle = textC;
+        ctx.font = `600 11px ${FONT}`;
+        ctx.textAlign = 'center';
+        ctx.fillText(b.label, b.x + b.w * 0.5, b.y + 20, b.w - 10);
+      };
+
+      // Кухонька (К), Кофемашина, Кабинет электрика (Саня), Офис (Максим), Смежный зал
+      drawBox(CH.kitchen, '#eff6ff', '#3b82f6', '#1e3a8a');
+      drawBox(CH.coffee, '#ffedd5', '#ea580c', '#9a3412');
+      drawBox(CH.electrician, '#f0f9ff', '#0284c7', '#0369a1');
+      drawBox(CH.office, '#ffffff', '#1d4ed8', '#1e3a8a');
+      drawBox(CH.rightRoom, '#f8fafc', '#60a5fa', '#1e3a8a');
+
+      // Лестница вниз -> переход в прессовый зал
+      const st = CH.stairs;
+      ctx.fillStyle = '#ffedd5';
+      ctx.fillRect(st.x, st.y, st.w, st.h);
+      ctx.strokeStyle = '#ea580c';
+      ctx.lineWidth = 1.8;
+      ctx.strokeRect(st.x, st.y, st.w, st.h);
+      for (let i = 1; i < 6; i++) {
+        const sx = st.x + (st.w / 6) * i;
+        ctx.beginPath(); ctx.moveTo(sx, st.y + 4); ctx.lineTo(sx, st.y + st.h - 4); ctx.stroke();
+      }
+      ctx.fillStyle = '#9a3412';
+      ctx.font = `600 10px ${FONT}`;
+      ctx.textAlign = 'center';
+      ctx.fillText(st.label, st.x + st.w * 0.5, st.y - 6);
+
+      // Стол Сани: 3D-принтер + паяльная станция
+      ctx.fillStyle = '#efe5d6';
+      ctx.fillRect(132, 336, 125, 38);
+      ctx.strokeStyle = '#cbb799';
+      ctx.strokeRect(132, 336, 125, 38);
+
+      drawBox(CH.printer, '#dbeafe', '#1d4ed8', '#1e3a8a');
+      drawBox(CH.solder, '#ffedd5', '#ea580c', '#9a3412');
+
+      // Офис Максима: стол, 2 монитора и системный блок
+      ctx.fillStyle = '#efe5d6';
+      ctx.fillRect(335, 340, 145, 40);
+      ctx.strokeStyle = '#cbb799';
+      ctx.strokeRect(335, 340, 145, 40);
+
+      ctx.fillStyle = '#1e293b';
+      ctx.fillRect(350, 344, 28, 13);
+      ctx.fillRect(384, 344, 28, 13);
+      ctx.fillStyle = '#94a3b8';
+      ctx.fillRect(422, 344, 18, 26);
+      ctx.fillStyle = '#1e3a8a';
+      ctx.font = `600 8.5px ${FONT}`;
+      ctx.fillText('2 монитора + ПК', 395, 334);
+
+      // Светло-коричневые двери
+      ctx.fillStyle = '#c49a6c';
+      ctx.fillRect(303, 385, 8, 38);
+      ctx.fillRect(518, 385, 8, 38);
+
+      const people = Array.isArray(npcState) ? npcState.filter((n) => n.roomId === 'floor1_suite') : [];
+      for (const npc of people) {
+        if (renderer && typeof renderer.drawAvatar === 'function') {
+          renderer.drawAvatar(ctx, npc, false);
+        }
+      }
+
+      ctx.restore();
+    }
+  };
+})();
+// === CLEAN FLOOR1 & CHAYKHONA V10 END ===
