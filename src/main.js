@@ -4527,3 +4527,34 @@ function openStaffProfileModal(npc) {
   }, true);
 })();
 // === FULL RESTORE FLOOR1 INTERACTION, MINIGAMES & HEADER LAYOUT END ===
+
+// === CLEAN HEADER BUTTONS & FLOOR1 ROUTING START ===
+(function cleanHeaderButtonsLayout() {
+  const applyLayout = () => {
+    const prof = document.getElementById('btnMyProfileClean');
+    const newEmp = document.getElementById('btnNewEmployee');
+    const cycle = document.getElementById('btnCycleTracker');
+    if (prof) {
+      prof.style.top = '8px';
+      prof.style.right = 'auto';
+      prof.style.left = '290px';
+      prof.style.zIndex = '1250';
+    }
+    if (newEmp) {
+      newEmp.style.top = '8px';
+      newEmp.style.right = 'auto';
+      newEmp.style.left = '352px';
+      newEmp.style.zIndex = '1250';
+    }
+    if (cycle) {
+      cycle.style.top = '8px';
+      cycle.style.right = 'auto';
+      cycle.style.left = '478px';
+      cycle.style.zIndex = '1250';
+      cycle.style.display = (typeof currentRoomId !== 'undefined' && currentRoomId === 'press_hall') ? 'inline-block' : 'none';
+    }
+  };
+  applyLayout();
+  setInterval(applyLayout, 600);
+})();
+// === CLEAN HEADER BUTTONS & FLOOR1 ROUTING END ===
