@@ -2209,50 +2209,59 @@ export class LabRenderer {
   }
 
 // === FLOOR 1 FULL 3D LAYOUT START ===
-  _getFloor1Rooms3D(room, x0, y0, x1, y1) {
-    const sch = (typeof window !== 'undefined' && window.__floor1SchemeState) ? window.__floor1SchemeState : null;
-    const corX = x0 + 20;
-    const corY = y0 + 168;
-    const corW = Math.max(260, (x1 - x0) - 40);
-    const corH = 112;
+  _getFloor1InteractiveSpots3D(room, x0, y0, x1, y1) {
+    if (!room) return [];
+    if (room.id === 'floor1_corridor') {
+      return [
+        // Левый торец и левая сторона этажа: 1.09, С/У и лестница на 2 этаж
+        { id: 'plan_1_09', num: 'Б2 1.09', title: 'Пом. 1.09 (21.8 м²)', desc: 'Левое крыло: служебное помещение у торца', x: 36, y: 62, w: 66, h: 145, targetRoomId: 'floor1_corridor', accent: 'blue' },
+        { id: 'plan_1_wc', num: 'Б2 С/У', title: 'Санблок (С/У)', desc: 'Санитарно-бытовой узел в левой части этажа', x: 106, y: 62, w: 58, h: 145, targetRoomId: 'floor1_corridor', accent: 'blue' },
+        { id: 'plan_stairs_2f', num: '2 ЭТАЖ', title: 'Лестница на 2 этаж', desc: 'Кликните, чтобы подняться на 2 этаж в Спортивный зал', x: 36, y: 372, w: 86, h: 155, targetRoomId: 'sports_hall', accent: 'orange', direct: true },
 
-    const rawRooms = (sch && Array.isArray(sch.rooms) && sch.rooms.length)
-      ? sch.rooms
-      : [
-          { id: 'fp_101', num: '101', title: 'Кабинет 101', desc: 'Помещение вдоль коридора', targetRoomId: 'press_hall', accent: 'blue', x: 196, y: 84, w: 66, h: 120 },
-          { id: 'fp_18_m', num: '18 (М)', title: 'Микроскоп (М)', desc: 'Кабинет радиомикроскопа', targetRoomId: 'xray_lab', accent: 'blue', x: 748, y: 76, w: 158, h: 128 },
-          { id: 'fp_k_suite', num: '06-07 (К)', title: 'Блок со спуском вниз', desc: 'Отдельное помещение со своей структурой и лестницей вниз', targetRoomId: 'floor1_suite', accent: 'orange', x: 166, y: 378, w: 168, h: 170 }
-        ];
+        // Нижний ряд вдоль коридора
+        { id: 'plan_1_08', num: 'Б2 1.08', title: 'Чайхона (К, Электрик, Офис)', desc: '59.9 м² — кухонька (К), спуск вниз, Саня (3D/пайка) и Максим (2 монитора)', x: 128, y: 372, w: 168, h: 155, targetRoomId: 'floor1_suite', accent: 'orange' },
+        { id: 'plan_1_07', num: 'Б2 1.07', title: 'Штанга (Эдуардыч)', desc: '64.4 м² — кабинет со штангой и внутренним отсеком', x: 302, y: 372, w: 112, h: 155, targetRoomId: 'floor1_gym_office', accent: 'orange' },
+        { id: 'plan_1_06', num: 'Б2 1.06', title: 'Большой офис (4 ПК)', desc: '64.5 м² — 4 рабочих места с двумя мониторами у каждого', x: 420, y: 372, w: 112, h: 155, targetRoomId: 'floor1_openspace', accent: 'blue' },
+        { id: 'plan_1_05', num: 'Б2 1.05', title: 'Пом. 1.05 (47.8 м²)', desc: 'Нижний ряд: 47.8 м² вдоль коридора', x: 538, y: 372, w: 84, h: 155, targetRoomId: 'floor1_corridor', accent: 'blue' },
+        { id: 'plan_1_04', num: 'Б2 1.04', title: 'Пом. 1.04 (69.7 м²)', desc: 'Нижний ряд: 69.7 м² вдоль коридора', x: 628, y: 372, w: 92, h: 155, targetRoomId: 'floor1_corridor', accent: 'blue' },
+        { id: 'plan_1_03', num: 'Б2 1.03', title: 'Пом. 1.03 (99.1 м²)', desc: 'Нижний ряд: 99.1 м² просторный зал', x: 726, y: 372, w: 104, h: 155, targetRoomId: 'floor1_corridor', accent: 'blue' },
+        { id: 'plan_1_02_01', num: 'Б2 1.02–01', title: 'Правый блок (1.02 / 1.01)', desc: 'Правое крыло нижнего ряда: 67.4 м² и 47.6 м²', x: 836, y: 372, w: 84, h: 155, targetRoomId: 'floor1_corridor', accent: 'blue' },
 
-    const mapped = rawRooms.map((r) => ({
-      id: r.id,
-      num: r.num,
-      title: r.title,
-      desc: r.desc,
-      targetRoomId: r.targetRoomId || 'press_hall',
-      accent: r.accent,
-      x: corX + ((r.x - 76) / 838) * corW,
-      y: r.y < 220 ? (y0 + 18) : (corY + corH + 22),
-      w: Math.max(34, (r.w / 838) * corW - 6),
-      h: r.y < 220 ? 128 : 138
-    }));
-
-    return {
-      corX, corY, corW, corH,
-      rooms: mapped,
-      shaft: { x: corX + 75, y: corY + corH + 46, w: 68, h: 58, targetRoomId: 'floor1_suite', label: 'Спуск вниз' }
-    };
-  }
-
-  _getFloor1SuiteStair3D(x0, y0) {
-    return { x: x0 + 44, y: y0 + 52, w: 76, h: 245, targetRoomId: 'press_hall', label: 'Лестница вниз' };
+        // Верхний ряд вдоль коридора (после зоны отдыха Д, *, Кофе)
+        { id: 'plan_1_10', num: 'Б2 1.10', title: 'Гвозди (Александр / Евгенич)', desc: '16.9 м² — пообщаться с Александром (Евгеничем) и сломать гвоздь', x: 232, y: 62, w: 82, h: 145, targetRoomId: 'floor1_nails', accent: 'orange' },
+        { id: 'plan_1_11', num: 'Б2 1.11', title: 'Пом. 1.11 (59.2 м²)', desc: 'Верхний ряд: 59.2 м²', x: 320, y: 62, w: 92, h: 145, targetRoomId: 'floor1_corridor', accent: 'blue' },
+        { id: 'plan_1_12', num: 'Б2 1.12', title: 'Пом. 1.12 (20.1 м²)', desc: 'Верхний ряд: 20.1 м²', x: 418, y: 62, w: 66, h: 145, targetRoomId: 'floor1_corridor', accent: 'blue' },
+        { id: 'plan_1_13', num: 'Б2 1.13', title: 'Большой офис (1.13)', desc: 'Верхний ряд: 54.9 м²', x: 490, y: 62, w: 96, h: 145, targetRoomId: 'floor1_openspace', accent: 'blue' },
+        { id: 'plan_1_14', num: 'Б2 1.14', title: 'Пом. 1.14 (95.6 м²)', desc: 'Верхний ряд: 95.6 м²', x: 592, y: 62, w: 112, h: 145, targetRoomId: 'floor1_corridor', accent: 'blue' },
+        { id: 'plan_1_15_17', num: 'Б2 1.15–17', title: 'Блок 1.15 / 1.16 / 1.17', desc: 'Верхний ряд: 16.7 м², 39.4 м², 19.0 м²', x: 710, y: 62, w: 96, h: 145, targetRoomId: 'floor1_corridor', accent: 'blue' },
+        { id: 'plan_1_18', num: 'Б2 1.18', title: 'Радиомикроскоп (Юлия)', desc: '101.4 м² — правое крыло, радиомикроскопия', x: 812, y: 62, w: 108, h: 145, targetRoomId: 'xray_lab', accent: 'blue' }
+      ];
+    }
+    if (room.id === 'floor1_suite') {
+      return [
+        { id: 'ch_stairs', num: 'Вниз', title: 'Лестница вниз (Б2 1.08)', desc: 'Спуститься по лестнице в прессовый зал', x: 345, y: 175, w: 120, h: 64, targetRoomId: 'press_hall', accent: 'orange', direct: true },
+        { id: 'ch_printer', num: '3D', title: '3D-принтер (Саня)', desc: 'Мини-игра калибровки и 3D-печати', x: 138, y: 336, w: 46, h: 42, minigame: 'printer', accent: 'blue' },
+        { id: 'ch_solder', num: 'Пайка', title: 'Паяльная станция (Саня)', desc: 'Мини-игра пайки и прозвонки', x: 192, y: 336, w: 46, h: 42, minigame: 'solder', accent: 'orange' }
+      ];
+    }
+    if (room.id === 'floor1_nails') {
+      return [
+        { id: 'nails_bench', num: 'Гвозди', title: 'Стенд «Сломай гвоздь»', desc: 'Мини-игра с Александром (Евгеничем)', x: 265, y: 265, w: 120, h: 74, minigame: 'nails', accent: 'orange' }
+      ];
+    }
+    if (room.id === 'floor1_gym_office') {
+      return [
+        { id: 'barbell_rack', num: 'Штанга', title: 'Стойка со штангой (Эдуардыч)', desc: 'Мини-игра подхода со штангой', x: 515, y: 225, w: 130, h: 95, minigame: 'barbell', accent: 'orange' }
+      ];
+    }
+    return [];
   }
 
   hitTestFloor1Full3D(sx, sy, room) {
     if (!room) return null;
     const x0 = 28, y0 = 36;
     const x1 = room.width || 740;
-    const y1 = this.canvas.height - 20;
+    const y1 = room.id === 'floor1_corridor' ? 548 : (this.canvas.height - 20);
     const spots = this._getFloor1InteractiveSpots3D(room, x0, y0, x1, y1);
     if (!spots.length) return null;
 
@@ -2282,7 +2291,7 @@ export class LabRenderer {
 
     for (let i = spots.length - 1; i >= 0; i--) {
       const s = spots[i];
-      for (const zCheck of [46, 16]) {
+      for (const zCheck of [24, 10]) {
         const pts = [
           this.worldToScreen(s.x, s.y, room, zCheck),
           this.worldToScreen(s.x + s.w, s.y, room, zCheck),
@@ -2294,94 +2303,23 @@ export class LabRenderer {
     }
     return null;
   }
-  _getFloor1InteractiveSpots3D(room, x0, y0, x1, y1) {
-    if (!room) return [];
-    if (room.id === 'floor1_corridor') {
-      // Единые тыльные стены за верхним и нижним рядами кабинетов (без наплыва на сами кабинеты)
-      this._drawIsoPrism(ctx, room, 34, 54, 888, 6, 1, 22, '#f3eadc', '#cbb799', '#b8a182', 'rgba(30,58,138,0.28)', 0.98);
-      this._drawIsoPrism(ctx, room, 34, 530, 888, 6, 1, 16, '#f3eadc', '#cbb799', '#b8a182', 'rgba(30,58,138,0.28)', 0.98);
 
-      // Центральный продольный коридор (y: 212..366)
-      this._drawIsoPrism(ctx, room, 36, 212, 884, 154, 0, 4, '#e0f2fe', '#bae6fd', '#93c5fd', 'rgba(30,58,138,0.28)', 0.96);
-
-      // Открытая зона отдыха слева сверху (угловой диван Д + растение * + кофемашина)
-      this._drawIsoPrism(ctx, room, 166, 62, 62, 145, 0, 4, '#f0f9ff', '#bfdbfe', '#93c5fd', '#60a5fa', 0.94);
-      this._drawIsoPrism(ctx, room, 172, 72, 46, 16, 4, 12, '#dbeafe', '#60a5fa', '#2563eb', '#1d4ed8', 0.98);
-      this._drawIsoPrism(ctx, room, 172, 88, 16, 40, 4, 12, '#dbeafe', '#60a5fa', '#2563eb', '#1d4ed8', 0.98);
-      this._drawIsoPrism(ctx, room, 204, 96, 16, 16, 4, 10, '#f3eadc', '#cbb799', '#b8a182', '#7c552d', 0.98);
-      this._drawIsoPrism(ctx, room, 206, 98, 12, 12, 14, 13, '#4ade80', '#22c55e', '#16a34a', '#15803d', 0.98);
-      this._drawIsoPrism(ctx, room, 196, 162, 24, 20, 4, 13, '#fff7ed', '#fdba74', '#ea580c', '#c2410c', 0.98);
-
-      drawBadge(197, 46, 26, 'Д • * • Кофе', 'rgba(239,246,255,0.95)', '#1e3a8a', '#60a5fa');
-
-      // Интерактивные 3D-кабинеты вдоль коридора (верхний и нижний ряд)
-      const spots = this._getFloor1InteractiveSpots3D(room, x0, y0, x1, y1);
-      for (const s of spots) {
-        const isOr = s.accent === 'orange';
-        const isHov = hoveredItem && hoveredItem.id === s.id;
-        const isTopRow = s.y < 212;
-        const topC = isOr ? (isHov ? '#fed7aa' : '#fff7ed') : (isHov ? '#dbeafe' : '#ffffff');
-        const leftC = isOr ? '#fdba74' : '#93c5fd';
-        const rightC = isOr ? '#fb923c' : '#60a5fa';
-
-        // Пол кабинета
-        this._drawIsoPrism(ctx, room, s.x, s.y, s.w, s.h, 1, 9, topC, leftC, rightC, isOr ? '#ea580c' : '#2563eb', 0.96);
-
-        // Тонкие межкабинетные перегородки строго по краям ячейки (не наплывают внутрь кабинета)
-        this._drawIsoPrism(ctx, room, s.x, s.y, 3, s.h, 10, 10, '#f3eadc', '#b8a182', '#cbb799', 'rgba(30,58,138,0.2)', 0.94);
-        this._drawIsoPrism(ctx, room, s.x + s.w - 3, s.y, 3, s.h, 10, 10, '#f3eadc', '#b8a182', '#cbb799', 'rgba(30,58,138,0.2)', 0.94);
-
-        // Аккуратная дверь со стороны коридора вровень с перегородкой
-        const doorY = isTopRow ? (s.y + s.h - 4) : s.y;
-        const doorW = Math.min(26, Math.max(16, s.w * 0.28));
-        this._drawIsoPrism(ctx, room, s.x + s.w * 0.5 - doorW * 0.5, doorY, doorW, 4, 10, 11, '#d6ad7e', '#b88958', '#9c7348', '#7c552d', 0.99);
-
-        // Читаемая плашка с номером и названием
-        const badgeBg = isOr ? 'rgba(154, 52, 18, 0.92)' : 'rgba(15, 23, 42, 0.9)';
-        const badgeBorder = isHov ? '#facc15' : (isOr ? '#fdba74' : '#38bdf8');
-        drawBadge(s.x + s.w * 0.5, s.y + s.h * 0.5, 24, `${s.num} • ${s.title.split(' (')[0]}`, badgeBg, '#ffffff', badgeBorder);
-      }
-    }
-    if (room.id === 'floor1_suite') {
-      return [
-        { id: 'ch_stairs', num: 'Вниз', title: 'Лестница вниз (Б2 1.08)', desc: 'Спуститься по лестнице в прессовый зал', x: 345, y: 175, w: 120, h: 64, targetRoomId: 'press_hall', accent: 'orange', direct: true },
-        { id: 'ch_printer', num: '3D', title: '3D-принтер (Саня)', desc: 'Мини-игра калибровки и 3D-печати', x: 138, y: 336, w: 46, h: 42, minigame: 'printer', accent: 'blue' },
-        { id: 'ch_solder', num: 'Пайка', title: 'Паяльная станция (Саня)', desc: 'Мини-игра пайки и прозвонки', x: 192, y: 336, w: 46, h: 42, minigame: 'solder', accent: 'orange' }
-      ];
-    }
-    if (room.id === 'floor1_nails') {
-      return [
-        { id: 'nails_bench', num: 'Гвозди', title: 'Стенд «Сломай гвоздь»', desc: 'Мини-игра с Александром (Евгеничем)', x: 265, y: 265, w: 120, h: 74, minigame: 'nails', accent: 'orange' }
-      ];
-    }
-    if (room.id === 'floor1_gym_office') {
-      return [
-        { id: 'barbell_rack', num: 'Штанга', title: 'Стойка со штангой (Эдуардыч)', desc: 'Мини-игра подхода со штангой', x: 515, y: 225, w: 130, h: 95, minigame: 'barbell', accent: 'orange' }
-      ];
-    }
-    return [];
-  }
   _drawDeskWithDualMonitors3D(ctx, room, x, y, w, h, label) {
-    // Ножки стола
     for (const [lx, ly] of [[x + 4, y + 4], [x + w - 8, y + 4], [x + 4, y + h - 8], [x + w - 8, y + h - 8]]) {
       this._drawIsoPrism(ctx, room, lx, ly, 4, 4, 0, 16, '#475569', '#334155', '#1e293b', null, 0.96);
     }
-    // Столешница с кромкой
     this._drawIsoPrism(ctx, room, x, y, w, h, 16, 4, '#f8fafc', '#cbd5e1', '#94a3b8', '#475569', 0.99);
 
-    // Два монитора на подставках
     for (const mx of [x + 12, x + 44]) {
       this._drawIsoPrism(ctx, room, mx + 8, y + 7, 8, 5, 20, 3, '#334155', '#1e293b', '#0f172a', null, 0.98);
       this._drawIsoPrism(ctx, room, mx, y + 5, 24, 4, 23, 15, '#0f172a', '#1e293b', '#334155', '#0284c7', 0.99);
       this._drawIsoPrism(ctx, room, mx + 2, y + 6, 20, 2, 25, 11, '#38bdf8', '#0284c7', '#0369a1', '#e0f2fe', 0.99);
     }
 
-    // Клавиатура и системный блок
     this._drawIsoPrism(ctx, room, x + 22, y + 18, 28, 10, 20, 2.5, '#e2e8f0', '#64748b', '#475569', '#1e293b', 0.98);
     this._drawIsoPrism(ctx, room, x + w - 22, y + 6, 15, 26, 20, 19, '#f1f5f9', '#64748b', '#475569', '#1e293b', 0.99);
     this._drawIsoPrism(ctx, room, x + w - 18, y + 10, 6, 3, 35, 3, '#22c55e', '#16a34a', '#15803d', null, 0.99);
 
-    // Офисное кресло за столом
     const chX = x + w * 0.5 - 11;
     const chY = y + h + 4;
     this._drawIsoPrism(ctx, room, chX, chY, 22, 18, 0, 10, '#1e293b', '#0f172a', '#334155', '#64748b', 0.98);
@@ -2399,12 +2337,9 @@ export class LabRenderer {
   }
 
   _drawBarbellSet3D(ctx, room, x, y) {
-    // Помост
     this._drawIsoPrism(ctx, room, x - 15, y - 10, 150, 105, 8, 4, '#cbd5e1', '#64748b', '#475569', '#334155', 0.96);
-    // Стойки
     this._drawIsoPrism(ctx, room, x + 22, y + 18, 8, 10, 12, 28, '#334155', '#1e293b', '#0f172a', '#64748b', 0.99);
     this._drawIsoPrism(ctx, room, x + 90, y + 18, 8, 10, 12, 28, '#334155', '#1e293b', '#0f172a', '#64748b', 0.99);
-    // Гриф и блины
     this._drawIsoPrism(ctx, room, x + 6, y + 21, 108, 4, 34, 4, '#f8fafc', '#94a3b8', '#64748b', '#334155', 0.99);
     for (const bx of [x + 14, x + 22, x + 94, x + 102]) {
       this._drawIsoPrism(ctx, room, bx, y + 15, 5, 16, 28, 16, '#ea580c', '#c2410c', '#9a3412', '#1e293b', 0.99);
@@ -2412,18 +2347,17 @@ export class LabRenderer {
   }
 
   _drawNailsBench3D(ctx, room, x, y) {
-    // Верстак / стенд с гвоздями
     for (const [lx, ly] of [[x + 4, y + 4], [x + 112, y + 4], [x + 4, y + 66], [x + 112, y + 66]]) {
       this._drawIsoPrism(ctx, room, lx, ly, 4, 4, 8, 14, '#475569', '#334155', '#1e293b', null, 0.96);
     }
     this._drawIsoPrism(ctx, room, x, y, 120, 74, 22, 5, '#f3eadc', '#cbb799', '#b8a182', '#7c552d', 0.99);
-    // Ряд гвоздей со шляпками
     for (let k = 0; k < 6; k++) {
       const gx = x + 16 + k * 16;
       this._drawIsoPrism(ctx, room, gx, y + 28, 4, 18, 27, 4, '#e2e8f0', '#64748b', '#475569', '#1e293b', 0.99);
       this._drawIsoPrism(ctx, room, gx - 1.5, y + 26, 7, 4, 31, 2, '#f97316', '#ea580c', '#c2410c', null, 0.99);
     }
   }
+
   _renderFloor1Full3D(ctx, room, x0, y0, x1, y1, wallH, hoveredItem) {
     const font = '"Inter","Segoe UI",system-ui,-apple-system,sans-serif';
 
@@ -2449,56 +2383,51 @@ export class LabRenderer {
     };
 
     if (room.id === 'floor1_corridor') {
-      // Центральный продольный коридор (y: 222..332)
-      this._drawIsoPrism(ctx, room, 42, 222, 848, 132, 0, 4, '#e0f2fe', '#bae6fd', '#93c5fd', 'rgba(30,58,138,0.28)', 0.96);
+      // Единые тыльные стены за верхним и нижним рядами кабинетов (не наплывают на кабинеты)
+      this._drawIsoPrism(ctx, room, 34, 54, 888, 6, 1, 20, '#f3eadc', '#cbb799', '#b8a182', 'rgba(30,58,138,0.28)', 0.98);
+      this._drawIsoPrism(ctx, room, 34, 530, 888, 6, 1, 14, '#f3eadc', '#cbb799', '#b8a182', 'rgba(30,58,138,0.28)', 0.98);
 
-      // Открытая зона отдыха слева сверху (угловой диван Д + растение * + кофемашина)
+      // Центральный продольный коридор (y: 212..366)
+      this._drawIsoPrism(ctx, room, 36, 212, 884, 154, 0, 4, '#e0f2fe', '#bae6fd', '#93c5fd', 'rgba(30,58,138,0.28)', 0.96);
+
+      // Зона отдыха: угловой диван (Д), растение (*) и кофемашина
       this._drawIsoPrism(ctx, room, 166, 62, 62, 145, 0, 4, '#f0f9ff', '#bfdbfe', '#93c5fd', '#60a5fa', 0.94);
       this._drawIsoPrism(ctx, room, 172, 72, 46, 16, 4, 12, '#dbeafe', '#60a5fa', '#2563eb', '#1d4ed8', 0.98);
       this._drawIsoPrism(ctx, room, 172, 88, 16, 40, 4, 12, '#dbeafe', '#60a5fa', '#2563eb', '#1d4ed8', 0.98);
-      // Кадка с растением (*) и стойка кофемашины
       this._drawIsoPrism(ctx, room, 204, 96, 16, 16, 4, 10, '#f3eadc', '#cbb799', '#b8a182', '#7c552d', 0.98);
       this._drawIsoPrism(ctx, room, 206, 98, 12, 12, 14, 13, '#4ade80', '#22c55e', '#16a34a', '#15803d', 0.98);
       this._drawIsoPrism(ctx, room, 196, 162, 24, 20, 4, 13, '#fff7ed', '#fdba74', '#ea580c', '#c2410c', 0.98);
+      drawBadge(197, 46, 26, 'Д • * • Кофе', 'rgba(239,246,255,0.95)', '#1e3a8a', '#60a5fa');
 
-      drawBadge(197, 50, 24, 'Д • * • Кофе', 'rgba(239,246,255,0.95)', '#1e3a8a', '#60a5fa');
-
-
-
-      // Интерактивные 3D-кабинеты вдоль коридора (верхний и нижний ряд)
+      // Интерактивные 3D-кабинеты вдоль коридора
       const spots = this._getFloor1InteractiveSpots3D(room, x0, y0, x1, y1);
       for (const s of spots) {
         const isOr = s.accent === 'orange';
         const isHov = hoveredItem && hoveredItem.id === s.id;
-        const isTopRow = s.y < 222;
+        const isSel = this.editMode && this.selectedId === s.id;
+        const isTopRow = s.y < 212;
         const topC = isOr ? (isHov ? '#fed7aa' : '#fff7ed') : (isHov ? '#dbeafe' : '#ffffff');
         const leftC = isOr ? '#fdba74' : '#93c5fd';
         const rightC = isOr ? '#fb923c' : '#60a5fa';
 
-        // Пол помещения
-        this._drawIsoPrism(ctx, room, s.x, s.y, s.w, s.h, 1, 10, topC, leftC, rightC, isOr ? '#ea580c' : '#2563eb', 0.96);
+        this._drawIsoPrism(ctx, room, s.x, s.y, s.w, s.h, 1, 9, topC, leftC, rightC, isSel ? '#facc15' : (isOr ? '#ea580c' : '#2563eb'), 0.96);
 
-        // Стены по периметру помещения (невысокие аккуратные борта 22px, чтобы не загораживать обзор)
-        const wHeight = 9;
-        
-        
-        this._drawIsoPrism(ctx, room, s.x, s.y, 4, s.h, 11, wHeight, '#f3eadc', '#b8a182', '#cbb799', 'rgba(30,58,138,0.25)', 0.95);
-        this._drawIsoPrism(ctx, room, s.x + s.w - 4, s.y, 4, s.h, 11, wHeight, '#f3eadc', '#b8a182', '#cbb799', 'rgba(30,58,138,0.25)', 0.95);
+        // Тонкие межкабинетные перегородки по краям ячейки (без наплыва)
+        this._drawIsoPrism(ctx, room, s.x, s.y, 3, s.h, 10, 9, '#f3eadc', '#b8a182', '#cbb799', 'rgba(30,58,138,0.2)', 0.94);
+        this._drawIsoPrism(ctx, room, s.x + s.w - 3, s.y, 3, s.h, 10, 9, '#f3eadc', '#b8a182', '#cbb799', 'rgba(30,58,138,0.2)', 0.94);
 
-        // Дверь строго со стороны коридора
-        const doorY = isTopRow ? (s.y + s.h - 5) : (s.y - 1);
-        const doorW = Math.min(28, Math.max(18, s.w * 0.28));
-        this._drawIsoPrism(ctx, room, s.x + s.w * 0.5 - doorW * 0.5, doorY, doorW, 6, 11, 20, '#d6ad7e', '#b88958', '#9c7348', '#7c552d', 0.99);
+        // Дверь со стороны коридора
+        const doorY = isTopRow ? (s.y + s.h - 4) : s.y;
+        const doorW = Math.min(26, Math.max(16, s.w * 0.28));
+        this._drawIsoPrism(ctx, room, s.x + s.w * 0.5 - doorW * 0.5, doorY, doorW, 4, 10, 10, '#d6ad7e', '#b88958', '#9c7348', '#7c552d', 0.99);
 
-        // Контрастная читаемая плашка с номером и названием
         const badgeBg = isOr ? 'rgba(154, 52, 18, 0.92)' : 'rgba(15, 23, 42, 0.9)';
-        const badgeBorder = isHov ? '#facc15' : (isOr ? '#fdba74' : '#38bdf8');
-        drawBadge(s.x + s.w * 0.5, s.y + s.h * 0.5, 38, `${s.num} • ${s.title.split(' (')[0]}`, badgeBg, '#ffffff', badgeBorder);
+        const badgeBorder = isSel ? '#facc15' : (isHov ? '#38bdf8' : (isOr ? '#fdba74' : '#38bdf8'));
+        drawBadge(s.x + s.w * 0.5, s.y + s.h * 0.5, 22, `${s.num} • ${s.title.split(' (')[0]}`, badgeBg, '#ffffff', badgeBorder);
       }
     }
 
     if (room.id === 'floor1_suite') {
-      // Чайхона (Б2 1.08): Кухонька (К), Кофемашина, Лестница вниз, Электрик (Саня), Офис (Максим)
       this._drawIsoPrism(ctx, room, 115, 110, 170, 135, 0, 8, '#eff6ff', '#bfdbfe', '#93c5fd', '#2563eb', 0.92);
       this._drawIsoPrism(ctx, room, 130, 140, 74, 26, 8, 18, '#f3eadc', '#cbb799', '#b8a182', '#7c552d', 0.96);
 
@@ -2532,11 +2461,8 @@ export class LabRenderer {
     if (room.id === 'floor1_nails') {
       this._drawIsoPrism(ctx, room, 120, 110, 460, 360, 0, 8, '#f0f9ff', '#bfdbfe', '#93c5fd', '#2563eb', 0.94);
       this._drawDeskWithDualMonitors3D(ctx, room, 175, 165, 130, 42, 'Рабочее место');
-      this._drawIsoPrism(ctx, room, 265, 265, 120, 74, 8, 16, '#fff7ed', '#fdba74', '#ea580c', '#c2410c', 0.98);
-      for (let k = 0; k < 5; k++) {
-        this._drawIsoPrism(ctx, room, 280 + k * 20, 292, 4, 24, 24, 5, '#cbd5e1', '#64748b', '#334155', '#0f172a', 0.98);
-      }
-      drawBadge(325, 255, 32, 'Стенд: Сломай гвоздь (клик)', 'rgba(154,52,18,0.92)', '#ffffff', '#fdba74');
+      this._drawNailsBench3D(ctx, room, 265, 265);
+      drawBadge(325, 255, 36, 'Стенд: Сломай гвоздь (клик)', 'rgba(154,52,18,0.92)', '#ffffff', '#fdba74');
     }
 
     if (room.id === 'floor1_openspace') {
@@ -2558,8 +2484,8 @@ export class LabRenderer {
       this._drawIsoPrism(ctx, room, 460, 100, 260, 420, 0, 8, '#fff7ed', '#fed7aa', '#fdba74', '#ea580c', 0.94);
       this._drawIsoPrism(ctx, room, 460, 100, 6, 420, 8, 28, '#f3eadc', '#cbb799', '#b8a182', 'rgba(30,58,138,0.25)', 0.96);
       this._drawIsoPrism(ctx, room, 458, 280, 10, 38, 8, 24, '#d6ad7e', '#b88958', '#9c7348', '#7c552d', 0.98);
-      this._drawIsoPrism(ctx, room, 515, 225, 130, 95, 8, 6, '#e2e8f0', '#94a3b8', '#64748b', '#334155', 0.98);
-      drawBadge(580, 212, 26, 'Уголок со штангой (клик)', 'rgba(154,52,18,0.92)', '#ffffff', '#fdba74');
+      this._drawBarbellSet3D(ctx, room, 515, 225);
+      drawBadge(580, 212, 42, 'Уголок со штангой (клик)', 'rgba(154,52,18,0.92)', '#ffffff', '#fdba74');
     }
 
     if (room.id === 'core_opening') {
@@ -2567,6 +2493,8 @@ export class LabRenderer {
       this._drawIsoPrism(ctx, room, x0 + 210, y0 + 340, 560, 125, 0, 12, '#e2e8f0', '#64748b', '#475569', '#334155', 0.95);
     }
   }
+// === FLOOR 1 FULL 3D LAYOUT END ===
+
   roundRect(ctx, x, y, w, h, r, fill, stroke) {
     ctx.beginPath();
     ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r);
