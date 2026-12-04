@@ -1675,7 +1675,7 @@ updateBasketballMatch(ROOMS[currentRoomId], npcState);
   requestAnimationFrame(loop);
 }
 
-setRoom('press_hall');
+setRoom('floor1_corridor');
 ensureLabAndCourtPeople();
 loop();
 // === LABTWIN MOBILE & STAFF TAP PATCH START ===
@@ -2364,7 +2364,7 @@ function openStaffProfileModal(npc) {
       pt.y <= STAIR_HITBOX.y + STAIR_HITBOX.h
     ) {
       e.stopPropagation();
-      if (ROOMS && ROOMS.press_hall) setRoom('press_hall');
+      if (ROOMS && ROOMS.press_hall) setRoom('floor1_corridor');
     }
   }, true);
 
@@ -2831,7 +2831,7 @@ function openStaffProfileModal(npc) {
 
     e.stopImmediatePropagation();
     if (hit.kind === 'stair3d') {
-      if (ROOMS.press_hall) setRoom('press_hall');
+      if (ROOMS.press_hall) setRoom('floor1_corridor');
       return;
     }
     if (hit.kind === 'shaft') {
@@ -2959,7 +2959,7 @@ function openStaffProfileModal(npc) {
 
     if (hitStairs && ROOMS.press_hall) {
       e.stopImmediatePropagation();
-      setRoom('press_hall');
+      setRoom('floor1_corridor');
     }
   }, true);
 })();
@@ -3478,6 +3478,7 @@ function openStaffProfileModal(npc) {
   let meetings = loadMeetings();
 
   function openSpotMeetingDialog(spot) {
+    window.__openFloor1SpotDialog = openSpotMeetingDialog;
     window.__openFloor1SpotDialog = openSpotMeetingDialog;
     const key = String(spot.id);
     const title = spot.num ? `${spot.num} • ${spot.title}` : spot.title;
@@ -4712,14 +4713,11 @@ function openStaffProfileModal(npc) {
     e.stopImmediatePropagation();
     const spot = hit.data;
 
-    if (spot.minigame && typeof window.__runFloor1Minigame === 'function') {
-      window.__runFloor1Minigame(spot.minigame);
-      return;
-    }
     if (spot.direct && spot.targetRoomId && ROOMS[spot.targetRoomId]) {
       setRoom(spot.targetRoomId);
       return;
     }
+
     if (typeof window.__openFloor1SpotDialog === 'function') {
       window.__openFloor1SpotDialog(spot);
     } else if (spot.targetRoomId && ROOMS[spot.targetRoomId]) {
