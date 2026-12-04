@@ -2327,6 +2327,42 @@ export class LabRenderer {
     }
     return null;
   }
+  _getFloor1InteractiveSpots3D(room, x0, y0, x1, y1) {
+    if (!room) return [];
+    if (room.id === 'floor1_corridor') {
+      return [
+        { id: 'plan_1_08', num: 'Б2 1.08', title: 'Чайхона (К, Электрик, Офис)', desc: 'Кухонька (К), спуск вниз, Саня (3D/пайка) и Максим (2 монитора)', x: 185, y: 345, w: 185, h: 120, targetRoomId: 'floor1_suite', accent: 'orange' },
+        { id: 'plan_1_07', num: 'Б2 1.07', title: 'Штанга (Эдуардыч)', desc: '64.4 м² — кабинет со штангой и внутренним отсеком', x: 378, y: 345, w: 115, h: 120, targetRoomId: 'floor1_gym_office', accent: 'orange' },
+        { id: 'plan_1_06', num: 'Б2 1.06', title: 'Большой офис (4 ПК)', desc: '64.5 м² — 4 рабочих места с двумя мониторами у каждого', x: 500, y: 345, w: 110, h: 120, targetRoomId: 'floor1_openspace', accent: 'blue' },
+        { id: 'plan_1_05', num: 'Б2 1.05', title: 'Пом. 1.05', desc: '47.8 м² — помещение нижнего ряда вдоль коридора', x: 616, y: 345, w: 92, h: 120, targetRoomId: 'floor1_corridor', accent: 'blue' },
+        { id: 'plan_1_03', num: 'Б2 1.03', title: 'Пом. 1.03', desc: '99.1 м² — просторное помещение нижнего ряда', x: 714, y: 345, w: 120, h: 120, targetRoomId: 'floor1_corridor', accent: 'blue' },
+
+        { id: 'plan_1_10', num: 'Б2 1.10', title: 'Гвозди (Александр / Евгенич)', desc: '16.9 м² — пообщаться с Александром (Евгеничем) и сломать гвоздь', x: 255, y: 95, w: 88, h: 115, targetRoomId: 'floor1_nails', accent: 'orange' },
+        { id: 'plan_1_11', num: 'Б2 1.11', title: 'Пом. 1.11', desc: '59.2 м² — кабинет верхнего ряда вдоль коридора', x: 348, y: 95, w: 96, h: 115, targetRoomId: 'floor1_corridor', accent: 'blue' },
+        { id: 'plan_1_13', num: 'Б2 1.13', title: 'Пом. 1.13', desc: '54.9 м² — кабинет верхнего ряда', x: 448, y: 95, w: 112, h: 115, targetRoomId: 'floor1_openspace', accent: 'blue' },
+        { id: 'plan_1_14', num: 'Б2 1.14', title: 'Пом. 1.14', desc: '95.6 м² — крупный зал верхнего ряда', x: 564, y: 95, w: 132, h: 115, targetRoomId: 'floor1_corridor', accent: 'blue' },
+        { id: 'plan_1_18', num: 'Б2 1.18', title: 'Радиомикроскоп (Юлия)', desc: '101.4 м² — правое крыло, радиомикроскопия', x: 700, y: 95, w: 135, h: 115, targetRoomId: 'xray_lab', accent: 'blue' }
+      ];
+    }
+    if (room.id === 'floor1_suite') {
+      return [
+        { id: 'ch_stairs', num: 'Вниз', title: 'Лестница вниз (Б2 1.08)', desc: 'Спуститься по лестнице в прессовый зал', x: 345, y: 175, w: 120, h: 64, targetRoomId: 'press_hall', accent: 'orange', direct: true },
+        { id: 'ch_printer', num: '3D', title: '3D-принтер (Саня)', desc: 'Мини-игра калибровки и 3D-печати', x: 138, y: 336, w: 46, h: 42, minigame: 'printer', accent: 'blue' },
+        { id: 'ch_solder', num: 'Пайка', title: 'Паяльная станция (Саня)', desc: 'Мини-игра пайки и прозвонки', x: 192, y: 336, w: 46, h: 42, minigame: 'solder', accent: 'orange' }
+      ];
+    }
+    if (room.id === 'floor1_nails') {
+      return [
+        { id: 'nails_bench', num: 'Гвозди', title: 'Стенд «Сломай гвоздь»', desc: 'Мини-игра с Александром (Евгеничем)', x: 265, y: 265, w: 120, h: 74, minigame: 'nails', accent: 'orange' }
+      ];
+    }
+    if (room.id === 'floor1_gym_office') {
+      return [
+        { id: 'barbell_rack', num: 'Штанга', title: 'Стойка со штангой (Эдуардыч)', desc: 'Мини-игра подхода со штангой', x: 515, y: 225, w: 130, h: 95, minigame: 'barbell', accent: 'orange' }
+      ];
+    }
+    return [];
+  }
   _drawDeskWithDualMonitors3D(ctx, room, x, y, w, h, label) {
     // Стол со светло-бежевой столешницей
     this._drawIsoPrism(ctx, room, x, y, w, h, 0, 18, '#f3eadc', '#cbb799', '#b8a182', '#7c552d', 0.96);
