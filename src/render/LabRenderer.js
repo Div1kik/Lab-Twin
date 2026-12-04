@@ -359,7 +359,7 @@ export class LabRenderer {
 
     const x0 = 28, y0 = 36;
     const x1 = room.width || 740;
-    const y1 = height - 20;
+    const y1 = room.id === 'floor1_corridor' ? 548 : (height - 20);
 
     this._drawIsoPrism(ctx, room, x0, y0, x1 - x0, y1 - y0, -14, 14, '#b8b3a8', '#64748b', '#475569', '#334155');
 
@@ -2460,8 +2460,8 @@ export class LabRenderer {
 
         // Стены по периметру помещения (невысокие аккуратные борта 22px, чтобы не загораживать обзор)
         const wHeight = 9;
-        this._drawIsoPrism(ctx, room, s.x, s.y, s.w, 4, 11, wHeight, '#f3eadc', '#cbb799', '#b8a182', 'rgba(30,58,138,0.25)', 0.95);
-        this._drawIsoPrism(ctx, room, s.x, s.y + s.h - 4, s.w, 4, 11, wHeight, '#f3eadc', '#cbb799', '#b8a182', 'rgba(30,58,138,0.25)', 0.95);
+        
+        
         this._drawIsoPrism(ctx, room, s.x, s.y, 4, s.h, 11, wHeight, '#f3eadc', '#b8a182', '#cbb799', 'rgba(30,58,138,0.25)', 0.95);
         this._drawIsoPrism(ctx, room, s.x + s.w - 4, s.y, 4, s.h, 11, wHeight, '#f3eadc', '#b8a182', '#cbb799', 'rgba(30,58,138,0.25)', 0.95);
 

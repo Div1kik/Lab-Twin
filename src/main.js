@@ -4690,3 +4690,35 @@ function openStaffProfileModal(npc) {
   }, true);
 })();
 // === DIRECT MINIGAMES NAILS & BARBELL FIX END ===
+
+// === FLOOR1 ROOM CLICK DIALOG FIX START ===
+(function attachCleanFloor1RoomClick() {
+  if (window.__cleanFloor1RoomClickAttached) return;
+  window.__cleanFloor1RoomClickAttached = true;
+
+  canvas.addEventListener('click', (e) => {
+    if (editMode || currentRoomId !== 'floor1_corridor') return;
+    if (!renderer || typeof renderer.hitTestFloor1Full3D !== 'function') return;
+
+    const rect = canvas.getBoundingClientRect();
+    const sx = ((e.clientX - rect.left) / Math.max(1, rect.width)) * canvas.width;
+    const sy = ((e.clientY - rect.top) / Math.max(1, rect.height)) * canvas.height;
+    const hit = renderer.hitTestFloor1Full3D(sx, sy, ROOMS[currentRoomId]);
+    if (!hit || !hit.data) return;
+
+    e.stopImmediatePropagation();
+    const spot = hit.data;
+
+    if (spot.direct && spot.targetRoomId && ROOMS[spot.targetRoomId]) {
+      setRoom(spot.targetRoomId);
+      return;
+    }
+
+    if (typeof openSpotMeetingDialog === 'function') {
+      openSpotMeetingDialog(spot);
+    } else if (spot.targetRoomId && ROOMS[spot.targetRoomId]) {
+      setRoom(spot.targetRoomId);
+    }
+  }, true);
+})();
+// === FLOOR1 ROOM CLICK DIALOG FIX END ===
