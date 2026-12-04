@@ -3478,6 +3478,7 @@ function openStaffProfileModal(npc) {
   let meetings = loadMeetings();
 
   function openSpotMeetingDialog(spot) {
+    window.__openFloor1SpotDialog = openSpotMeetingDialog;
     const key = String(spot.id);
     const title = spot.num ? `${spot.num} • ${spot.title}` : spot.title;
     const opts = npcState.map((n) => `<option value="${n.name}">${n.name}${n.role ? ' — ' + n.role : ''}</option>`).join('');
@@ -4521,7 +4522,9 @@ function openStaffProfileModal(npc) {
       setRoom(sp.targetRoomId);
       return;
     }
-    if (sp.targetRoomId && ROOMS[sp.targetRoomId]) {
+    if (typeof window.__openFloor1SpotDialog === 'function') {
+      window.__openFloor1SpotDialog(sp);
+    } else if (sp.targetRoomId && ROOMS[sp.targetRoomId]) {
       setRoom(sp.targetRoomId);
     }
   }, true);
@@ -4709,13 +4712,16 @@ function openStaffProfileModal(npc) {
     e.stopImmediatePropagation();
     const spot = hit.data;
 
+    if (spot.minigame && typeof window.__runFloor1Minigame === 'function') {
+      window.__runFloor1Minigame(spot.minigame);
+      return;
+    }
     if (spot.direct && spot.targetRoomId && ROOMS[spot.targetRoomId]) {
       setRoom(spot.targetRoomId);
       return;
     }
-
-    if (typeof openSpotMeetingDialog === 'function') {
-      openSpotMeetingDialog(spot);
+    if (typeof window.__openFloor1SpotDialog === 'function') {
+      window.__openFloor1SpotDialog(spot);
     } else if (spot.targetRoomId && ROOMS[spot.targetRoomId]) {
       setRoom(spot.targetRoomId);
     }
