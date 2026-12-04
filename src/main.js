@@ -3482,6 +3482,7 @@ function openStaffProfileModal(npc) {
     window.__openFloor1SpotDialog = openSpotMeetingDialog;
     window.__openFloor1SpotDialog = openSpotMeetingDialog;
     window.__openFloor1SpotDialog = openSpotMeetingDialog;
+    window.__openFloor1SpotDialog = openSpotMeetingDialog;
     const key = String(spot.id);
     const title = spot.num ? `${spot.num} • ${spot.title}` : spot.title;
     const opts = npcState.map((n) => `<option value="${n.name}">${n.name}${n.role ? ' — ' + n.role : ''}</option>`).join('');
@@ -4395,6 +4396,7 @@ function openStaffProfileModal(npc) {
   function runMinigame(type) {
     window.__runFloor1Minigame = runMinigame;
     window.__runFloor1Minigame = runMinigame;
+    window.__runFloor1Minigame = runMinigame;
     if (type === 'nails') {
       let bend = 0;
       const drawNails = () => {
@@ -4709,11 +4711,56 @@ function openStaffProfileModal(npc) {
   let draggingSpot = null;
   let spotDragOffset = { x: 0, y: 0 };
 
+  function ensureFloor1EditableWalls() {
+    const r = ROOMS && ROOMS.floor1_corridor;
+    if (!r) return;
+    if (!Array.isArray(r.walls) || !r.walls.length) {
+      r.walls = [
+        { x1: 36, y1: 208, x2: 166, y2: 208, thickness: 6 },
+        { x1: 228, y1: 208, x2: 920, y2: 208, thickness: 6 },
+        { x1: 36, y1: 366, x2: 920, y2: 366, thickness: 6 }
+      ];
+    }
+  }
+
+  // При включении редактора на 1 этаже ставим удобный план/макет, чтобы можно было двигать любые стены и кабинеты
+  const origToggleEd = typeof toggleEditMode === 'function' ? toggleEditMode : null;
+  if (origToggleEd && !window.__floor1ToggleEdWrapped) {
+    window.__floor1ToggleEdWrapped = true;
+    toggleEditMode = function wrappedToggleEditMode(force) {
+      origToggleEd(force);
+      if (editMode && currentRoomId === 'floor1_corridor') {
+        ensureFloor1EditableWalls();
+        if (renderer) {
+          renderer.viewMode = 'top';
+          renderer.resetCamera();
+        }
+      }
+    };
+  }
+
   canvas.addEventListener('mousedown', (e) => {
     if (!editMode || currentRoomId !== 'floor1_corridor' || e.button !== 0) return;
-    if (!renderer || typeof renderer._getFloor1InteractiveSpots3D !== 'function') return;
-
+    ensureFloor1EditableWalls();
     const pt = getCanvasPos(e);
+
+    // Сначала проверяем ручки и сегменты стен (в любом инструменте редактора на 1 этаже)
+    const wh = hitTestWall(pt.x, pt.y);
+    if (wh) {
+      e.stopImmediatePropagation();
+      selectedWallIdx = wh.index;
+      renderer.selectedWallIndex = wh.index;
+      if (wh.part === 'p1') dragAction = 'wall_p1';
+      else if (wh.part === 'p2') dragAction = 'wall_p2';
+      else {
+        dragAction = 'wall_move';
+        dragOffset = { x: pt.x - wh.wall.x1, y: pt.y - wh.wall.y1, dx: wh.wall.x2 - wh.wall.x1, dy: wh.wall.y2 - wh.wall.y1 };
+      }
+      if (edInfo) edInfo.textContent = `Стена #${wh.index}: тяни концы или линию · (${wh.wall.x1},${wh.wall.y1}) → (${wh.wall.x2},${wh.wall.y2})`;
+      return;
+    }
+
+    if (!renderer || typeof renderer._getFloor1InteractiveSpots3D !== 'function') return;
     const spots = renderer._getFloor1InteractiveSpots3D(ROOMS.floor1_corridor, 28, 36, 980, 548);
     for (let i = spots.length - 1; i >= 0; i--) {
       const s = spots[i];
