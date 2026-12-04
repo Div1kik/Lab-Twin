@@ -4558,3 +4558,46 @@ function openStaffProfileModal(npc) {
   setInterval(applyLayout, 600);
 })();
 // === CLEAN HEADER BUTTONS & FLOOR1 ROUTING END ===
+
+// === DOCK HEADER BUTTONS CLEANLY START ===
+(function dockHeaderButtonsCleanly() {
+  const nav = document.querySelector('header .nav-controls');
+  if (!nav) return;
+
+  const dockOne = (id, order) => {
+    const el = document.getElementById(id);
+    if (!el) return;
+    el.style.position = 'static';
+    el.style.top = 'auto';
+    el.style.right = 'auto';
+    el.style.left = 'auto';
+    el.style.bottom = 'auto';
+    el.style.transform = 'none';
+    el.style.zIndex = 'auto';
+    el.style.order = String(order);
+    if (el.parentElement !== nav) {
+      nav.appendChild(el);
+    }
+  };
+
+  const syncDock = () => {
+    dockOne('btnMyProfileClean', 10);
+    dockOne('btnNewEmployee', 11);
+    dockOne('btnCycleTracker', 12);
+    const cycleBtn = document.getElementById('btnCycleTracker');
+    if (cycleBtn) {
+      cycleBtn.style.display = (typeof currentRoomId !== 'undefined' && currentRoomId === 'press_hall') ? 'inline-block' : 'none';
+    }
+  };
+
+  syncDock();
+  if (typeof setRoom === 'function' && !window.__dockSetRoomWrapped) {
+    window.__dockSetRoomWrapped = true;
+    const prevSetRoom = setRoom;
+    setRoom = function wrappedSetRoomForDock(roomId) {
+      prevSetRoom(roomId);
+      syncDock();
+    };
+  }
+})();
+// === DOCK HEADER BUTTONS CLEANLY END ===
