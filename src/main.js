@@ -3483,6 +3483,7 @@ function openStaffProfileModal(npc) {
     window.__openFloor1SpotDialog = openSpotMeetingDialog;
     window.__openFloor1SpotDialog = openSpotMeetingDialog;
     window.__openFloor1SpotDialog = openSpotMeetingDialog;
+    window.__openFloor1SpotDialog = openSpotMeetingDialog;
     const key = String(spot.id);
     const title = spot.num ? `${spot.num} • ${spot.title}` : spot.title;
     const opts = npcState.map((n) => `<option value="${n.name}">${n.name}${n.role ? ' — ' + n.role : ''}</option>`).join('');
@@ -4394,6 +4395,7 @@ function openStaffProfileModal(npc) {
 
   // Мини-игры: гвозди (Александр / Евгенич), штанга (Эдуардыч), 3D-принтер и пайка (Саня)
   function runMinigame(type) {
+    window.__runFloor1Minigame = runMinigame;
     window.__runFloor1Minigame = runMinigame;
     window.__runFloor1Minigame = runMinigame;
     window.__runFloor1Minigame = runMinigame;
