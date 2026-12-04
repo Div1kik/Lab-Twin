@@ -4366,19 +4366,16 @@ function openStaffProfileModal(npc) {
     const profBtn = document.getElementById('btnMyProfileClean');
 
     if (newEmpBtn) {
-      newEmpBtn.style.top = '8px';
-      newEmpBtn.style.top = '44px'; newEmpBtn.style.right = '12px';
+      newEmpBtn.style.top = '8px'; newEmpBtn.style.right = '12px';
       newEmpBtn.style.zIndex = '1250';
     }
     if (cycleBtn) {
-      cycleBtn.style.top = '8px';
-      cycleBtn.style.right = '142px';
+      cycleBtn.style.top = '8px'; cycleBtn.style.right = '216px';
       cycleBtn.style.zIndex = '1250';
       cycleBtn.style.display = currentRoomId === 'press_hall' ? 'inline-block' : 'none';
     }
     if (profBtn) {
-      profBtn.style.top = '8px';
-      profBtn.style.top = '44px'; profBtn.style.right = '136px';
+      profBtn.style.top = '8px'; newEmpBtn.style.right = '12px';
       profBtn.style.zIndex = '1250';
     }
   };
@@ -4400,7 +4397,7 @@ function openStaffProfileModal(npc) {
           <div class="modal-header">
             <div>
               <div class="modal-title">Александр (Евгенич) • Мини-игра «Сломай гвоздь»</div>
-              <div class="modal-tag">Пообщаться с Евгеничем и сломать стальной гвоздь</div>
+              <div class="modal-tag">Пообщаться с Александром (Евгеничем) и сломать стальной гвоздь</div>
             </div>
             <button id="mClose">✕</button>
           </div>
