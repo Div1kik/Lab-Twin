@@ -184,7 +184,7 @@ export class LabRenderer {
       const sin = Math.sin(ang);
       const rx = dx * cos - dy * sin;
       const ry = dx * sin + dy * cos;
-      const scale = room.id === 'sample_prep' ? 0.82 : 0.96;
+      const scale = (room.id === 'sample_prep' || room.id === 'floor1_corridor') ? 0.84 : 0.95;
       px = cx + rx * scale;
       py = cy + 20 + ry * 0.62 - z;
     }
@@ -203,7 +203,7 @@ export class LabRenderer {
 
     if (this.isIsoActive(room)) {
       const piv = this._getIsoPivot(room);
-      const scale = room.id === 'sample_prep' ? 0.82 : 0.96;
+      const scale = (room.id === 'sample_prep' || room.id === 'floor1_corridor') ? 0.84 : 0.95;
       const rx = (px - cx) / scale;
       const ry = (py - (cy + 20)) / 0.62;
       const ang = -this._getIsoAngle(room);
@@ -2386,114 +2386,124 @@ export class LabRenderer {
   _renderFloor1Full3D(ctx, room, x0, y0, x1, y1, wallH, hoveredItem) {
     const font = '"Inter","Segoe UI",system-ui,-apple-system,sans-serif';
 
-    if (room.id === 'floor1_corridor') {
-      // Центральный коридор в фирменных бело-синих тонах
-      this._drawIsoPrism(ctx, room, 95, 224, 700, 110, 0, 5, '#e0f2fe', '#bae6fd', '#93c5fd', 'rgba(30,58,138,0.28)', 0.96);
-
-      // Зона отдыха сверху у коридора (НЕ кабинет!): угловой диван (Д) и растения (*)
-      this._drawIsoPrism(ctx, room, 145, 82, 175, 134, 0, 4, '#f0f9ff', '#bfdbfe', '#93c5fd', '#60a5fa', 0.92);
-      this._drawIsoPrism(ctx, room, 165, 88, 86, 20, 4, 14, '#dbeafe', '#60a5fa', '#2563eb', '#1d4ed8', 0.98);
-      this._drawIsoPrism(ctx, room, 165, 108, 20, 54, 4, 14, '#dbeafe', '#60a5fa', '#2563eb', '#1d4ed8', 0.98);
-      // Кадка с растением (*)
-      this._drawIsoPrism(ctx, room, 260, 148, 18, 18, 4, 10, '#f3eadc', '#cbb799', '#b8a182', '#7c552d', 0.98);
-      this._drawIsoPrism(ctx, room, 262, 150, 14, 14, 14, 14, '#4ade80', '#22c55e', '#16a34a', '#15803d', 0.98);
-
-      const loungeLbl = this.worldToScreen(215, 96, room, 24);
+    const drawBadge = (wx, wy, wz, text, bgCol, textCol, borderCol) => {
+      const p = this.worldToScreen(wx, wy, room, wz);
       ctx.save();
-      ctx.fillStyle = '#1e3a8a';
-      ctx.font = `600 9.5px ${font}`;
+      ctx.font = `700 9.5px ${font}`;
+      const padX = 7;
+      const tw = ctx.measureText(text).width + padX * 2;
+      const th = 16;
+      ctx.fillStyle = bgCol;
+      this.roundRect(ctx, p.x - tw * 0.5, p.y - th * 0.5, tw, th, 4, true, false);
+      if (borderCol) {
+        ctx.strokeStyle = borderCol;
+        ctx.lineWidth = 1;
+        this.roundRect(ctx, p.x - tw * 0.5, p.y - th * 0.5, tw, th, 4, false, true);
+      }
+      ctx.fillStyle = textCol;
       ctx.textAlign = 'center';
-      ctx.fillText('Д (диван) • * (цветы) • Кофемашина', loungeLbl.x, loungeLbl.y);
+      ctx.textBaseline = 'middle';
+      ctx.fillText(text, p.x, p.y + 0.5);
       ctx.restore();
+    };
 
-      // Интерактивные 3D-помещения вдоль коридора
+    if (room.id === 'floor1_corridor') {
+      // Центральный продольный коридор (y: 222..332)
+      this._drawIsoPrism(ctx, room, 95, 222, 745, 110, 0, 4, '#e0f2fe', '#bae6fd', '#93c5fd', 'rgba(30,58,138,0.28)', 0.96);
+
+      // Открытая зона отдыха слева сверху (угловой диван Д + растение * + кофемашина)
+      this._drawIsoPrism(ctx, room, 102, 95, 146, 122, 0, 4, '#f0f9ff', '#bfdbfe', '#93c5fd', '#60a5fa', 0.94);
+      this._drawIsoPrism(ctx, room, 114, 104, 72, 18, 4, 13, '#dbeafe', '#60a5fa', '#2563eb', '#1d4ed8', 0.98);
+      this._drawIsoPrism(ctx, room, 114, 122, 18, 46, 4, 13, '#dbeafe', '#60a5fa', '#2563eb', '#1d4ed8', 0.98);
+      // Кадка с растением (*) и стойка кофемашины
+      this._drawIsoPrism(ctx, room, 206, 116, 18, 18, 4, 10, '#f3eadc', '#cbb799', '#b8a182', '#7c552d', 0.98);
+      this._drawIsoPrism(ctx, room, 208, 118, 14, 14, 14, 13, '#4ade80', '#22c55e', '#16a34a', '#15803d', 0.98);
+      this._drawIsoPrism(ctx, room, 202, 168, 28, 22, 4, 14, '#fff7ed', '#fdba74', '#ea580c', '#c2410c', 0.98);
+
+      drawBadge(172, 82, 26, 'Диван (Д) • * • Кофе', 'rgba(239,246,255,0.95)', '#1e3a8a', '#60a5fa');
+
+      // Лестничный узел слева снизу (у торца)
+      this._drawIsoPrism(ctx, room, 102, 345, 76, 120, 1, 10, '#f1f5f9', '#cbd5e1', '#94a3b8', '#64748b', 0.95);
+      for (let st = 1; st < 6; st++) {
+        this._drawIsoPrism(ctx, room, 110, 355 + st * 16, 60, 6, 11, 3, '#cbd5e1', '#64748b', '#475569', null, 0.95);
+      }
+      drawBadge(140, 405, 24, 'Лестн.', 'rgba(15,23,42,0.86)', '#f8fafc', '#94a3b8');
+
+      // Интерактивные 3D-кабинеты вдоль коридора (верхний и нижний ряд)
       const spots = this._getFloor1InteractiveSpots3D(room, x0, y0, x1, y1);
       for (const s of spots) {
         const isOr = s.accent === 'orange';
         const isHov = hoveredItem && hoveredItem.id === s.id;
+        const isTopRow = s.y < 222;
         const topC = isOr ? (isHov ? '#fed7aa' : '#fff7ed') : (isHov ? '#dbeafe' : '#ffffff');
         const leftC = isOr ? '#fdba74' : '#93c5fd';
         const rightC = isOr ? '#fb923c' : '#60a5fa';
-        this._drawIsoPrism(ctx, room, s.x, s.y, s.w, s.h, 1, 14, topC, leftC, rightC, isOr ? '#ea580c' : '#2563eb', 0.95);
 
-        // Светло-бежевые объёмные стены и светло-коричневая дверь
-        this._drawIsoPrism(ctx, room, s.x, s.y, s.w, 5, 15, 28, '#f3eadc', '#cbb799', '#b8a182', 'rgba(30,58,138,0.22)', 0.94);
-        this._drawIsoPrism(ctx, room, s.x, s.y, 5, s.h, 15, 28, '#f3eadc', '#b8a182', '#cbb799', 'rgba(30,58,138,0.22)', 0.94);
+        // Пол помещения
+        this._drawIsoPrism(ctx, room, s.x, s.y, s.w, s.h, 1, 10, topC, leftC, rightC, isOr ? '#ea580c' : '#2563eb', 0.96);
 
-        const doorY = s.y < 232 ? (s.y + s.h - 4) : (s.y - 2);
-        const doorW = Math.min(28, Math.max(16, s.w * 0.3));
-        this._drawIsoPrism(ctx, room, s.x + s.w * 0.5 - doorW * 0.5, doorY, doorW, 6, 15, 24, '#d6ad7e', '#b88958', '#9c7348', '#7c552d', 0.98);
+        // Стены по периметру помещения (невысокие аккуратные борта 22px, чтобы не загораживать обзор)
+        const wHeight = 22;
+        this._drawIsoPrism(ctx, room, s.x, s.y, s.w, 4, 11, wHeight, '#f3eadc', '#cbb799', '#b8a182', 'rgba(30,58,138,0.25)', 0.95);
+        this._drawIsoPrism(ctx, room, s.x, s.y + s.h - 4, s.w, 4, 11, wHeight, '#f3eadc', '#cbb799', '#b8a182', 'rgba(30,58,138,0.25)', 0.95);
+        this._drawIsoPrism(ctx, room, s.x, s.y, 4, s.h, 11, wHeight, '#f3eadc', '#b8a182', '#cbb799', 'rgba(30,58,138,0.25)', 0.95);
+        this._drawIsoPrism(ctx, room, s.x + s.w - 4, s.y, 4, s.h, 11, wHeight, '#f3eadc', '#b8a182', '#cbb799', 'rgba(30,58,138,0.25)', 0.95);
 
-        const lp = this.worldToScreen(s.x + s.w * 0.5, s.y + s.h * 0.5, room, 48);
-        ctx.save();
-        ctx.fillStyle = isOr ? '#9a3412' : '#1e3a8a';
-        ctx.font = `600 9.5px ${font}`;
-        ctx.textAlign = 'center';
-        ctx.fillText(`${s.num} • ${s.title}`, lp.x, lp.y);
-        ctx.restore();
+        // Дверь строго со стороны коридора
+        const doorY = isTopRow ? (s.y + s.h - 5) : (s.y - 1);
+        const doorW = Math.min(28, Math.max(18, s.w * 0.28));
+        this._drawIsoPrism(ctx, room, s.x + s.w * 0.5 - doorW * 0.5, doorY, doorW, 6, 11, 20, '#d6ad7e', '#b88958', '#9c7348', '#7c552d', 0.99);
+
+        // Контрастная читаемая плашка с номером и названием
+        const badgeBg = isOr ? 'rgba(154, 52, 18, 0.92)' : 'rgba(15, 23, 42, 0.9)';
+        const badgeBorder = isHov ? '#facc15' : (isOr ? '#fdba74' : '#38bdf8');
+        drawBadge(s.x + s.w * 0.5, s.y + s.h * 0.5, 38, `${s.num} • ${s.title.split(' (')[0]}`, badgeBg, '#ffffff', badgeBorder);
       }
     }
 
     if (room.id === 'floor1_suite') {
-      // Чайхона: Кухонька (К), Кофемашина, Лестница вниз в прессовый зал, Электрик (Саня), Офис (Максим)
+      // Чайхона (Б2 1.08): Кухонька (К), Кофемашина, Лестница вниз, Электрик (Саня), Офис (Максим)
       this._drawIsoPrism(ctx, room, 115, 110, 170, 135, 0, 8, '#eff6ff', '#bfdbfe', '#93c5fd', '#2563eb', 0.92);
       this._drawIsoPrism(ctx, room, 130, 140, 74, 26, 8, 18, '#f3eadc', '#cbb799', '#b8a182', '#7c552d', 0.96);
 
-      // Кофемашина на своём месте
       this._drawIsoPrism(ctx, room, 295, 120, 44, 34, 0, 12, '#fff7ed', '#fdba74', '#ea580c', '#c2410c', 0.96);
       this._drawIsoPrism(ctx, room, 305, 126, 24, 20, 12, 18, '#1e293b', '#ea580c', '#9a3412', '#0f172a', 0.98);
 
-      // Лестница вниз -> в прессовый зал
       this._drawIsoPrism(ctx, room, 345, 175, 120, 64, 2, 14, '#ffedd5', '#fdba74', '#ea580c', '#c2410c', 0.98);
       for (let i = 1; i < 6; i++) {
         const sx = 345 + (120 / 6) * i;
         this._drawIsoPrism(ctx, room, sx, 179, 6, 56, 16, 3, '#fed7aa', '#ea580c', '#c2410c', 'rgba(154,52,18,0.4)', 0.95);
       }
 
-      // Кабинет электрика (Саня): стол, 3D-принтер, паяльная станция
       this._drawIsoPrism(ctx, room, 115, 265, 185, 250, 0, 8, '#f0f9ff', '#bae6fd', '#7dd3fc', '#0284c7', 0.94);
       this._drawIsoPrism(ctx, room, 132, 332, 126, 40, 8, 16, '#f3eadc', '#cbb799', '#b8a182', '#7c552d', 0.98);
       this._drawIsoPrism(ctx, room, 140, 338, 30, 26, 24, 22, '#dbeafe', '#60a5fa', '#2563eb', '#1e3a8a', 0.98);
       this._drawIsoPrism(ctx, room, 194, 340, 30, 22, 24, 14, '#ffedd5', '#fb923c', '#ea580c', '#9a3412', 0.98);
 
-      // Офис Максима: стол, 2 монитора + ПК
       this._drawIsoPrism(ctx, room, 310, 265, 210, 250, 0, 8, '#ffffff', '#bfdbfe', '#93c5fd', '#1d4ed8', 0.94);
       this._drawDeskWithDualMonitors3D(ctx, room, 338, 332, 130, 42, 'Офис (Максим)');
 
-      // Светло-бежевые перегородки и светло-коричневые двери
-      this._drawIsoPrism(ctx, room, 300, 265, 6, 250, 8, 32, '#f3eadc', '#cbb799', '#b8a182', 'rgba(30,58,138,0.25)', 0.96);
-      this._drawIsoPrism(ctx, room, 298, 415, 10, 36, 8, 26, '#d6ad7e', '#b88958', '#9c7348', '#7c552d', 0.98);
+      this._drawIsoPrism(ctx, room, 300, 265, 6, 250, 8, 28, '#f3eadc', '#cbb799', '#b8a182', 'rgba(30,58,138,0.25)', 0.96);
+      this._drawIsoPrism(ctx, room, 298, 415, 10, 36, 8, 24, '#d6ad7e', '#b88958', '#9c7348', '#7c552d', 0.98);
 
-      const labels = [
-        [200, 125, 28, 'Кухонька (К)', '#1e3a8a'],
-        [317, 116, 34, 'Кофемашина', '#9a3412'],
-        [405, 168, 28, 'Лестница вниз → Прессовый зал', '#9a3412'],
-        [205, 285, 22, 'Электрик (Саня)', '#0369a1'],
-        [155, 332, 50, '3D-принтер', '#1e3a8a'],
-        [209, 332, 42, 'Паяльная', '#9a3412']
-      ];
-      for (const [lx, ly, lz, txt, col] of labels) {
-        const p = this.worldToScreen(lx, ly, room, lz);
-        ctx.save(); ctx.fillStyle = col; ctx.font = `600 9px ${font}`; ctx.textAlign = 'center'; ctx.fillText(txt, p.x, p.y); ctx.restore();
-      }
+      drawBadge(200, 125, 30, 'Кухонька (К)', 'rgba(15,23,42,0.88)', '#ffffff', '#60a5fa');
+      drawBadge(317, 114, 36, 'Кофемашина', 'rgba(154,52,18,0.9)', '#ffffff', '#fdba74');
+      drawBadge(405, 165, 30, 'Лестница вниз → Прессовый зал', 'rgba(154,52,18,0.92)', '#ffffff', '#fdba74');
+      drawBadge(155, 332, 52, '3D-принтер (клик)', 'rgba(29,78,216,0.92)', '#ffffff', '#93c5fd');
+      drawBadge(209, 332, 44, 'Паяльная (клик)', 'rgba(154,52,18,0.92)', '#ffffff', '#fdba74');
     }
 
     if (room.id === 'floor1_nails') {
-      // Кабинет с фишкой: ломаем гвозди
       this._drawIsoPrism(ctx, room, 120, 110, 460, 360, 0, 8, '#f0f9ff', '#bfdbfe', '#93c5fd', '#2563eb', 0.94);
       this._drawDeskWithDualMonitors3D(ctx, room, 175, 165, 130, 42, 'Рабочее место');
-      // Стенд с гвоздями (оранжевый акцент)
       this._drawIsoPrism(ctx, room, 265, 265, 120, 74, 8, 16, '#fff7ed', '#fdba74', '#ea580c', '#c2410c', 0.98);
       for (let k = 0; k < 5; k++) {
         this._drawIsoPrism(ctx, room, 280 + k * 20, 292, 4, 24, 24, 5, '#cbd5e1', '#64748b', '#334155', '#0f172a', 0.98);
       }
-      const lp = this.worldToScreen(325, 255, room, 30);
-      ctx.save(); ctx.fillStyle = '#9a3412'; ctx.font = `600 10px ${font}`; ctx.textAlign = 'center';
-      ctx.fillText('Стенд: Сломай гвоздь (клик)', lp.x, lp.y); ctx.restore();
+      drawBadge(325, 255, 32, 'Стенд: Сломай гвоздь (клик)', 'rgba(154,52,18,0.92)', '#ffffff', '#fdba74');
     }
 
     if (room.id === 'floor1_openspace') {
-      // Большое пространство на 4 человек за компьютерами с 2 мониторами у каждого
       this._drawIsoPrism(ctx, room, 90, 95, 760, 450, 0, 8, '#f8fafc', '#bfdbfe', '#93c5fd', '#2563eb', 0.94);
       const desks = [
         [150, 165, 'Рабочее место 1'],
@@ -2507,18 +2517,13 @@ export class LabRenderer {
     }
 
     if (room.id === 'floor1_gym_office') {
-      // Кабинет с внутренним помещением и небольшой штангой
       this._drawIsoPrism(ctx, room, 100, 100, 360, 420, 0, 8, '#f0f9ff', '#bfdbfe', '#93c5fd', '#2563eb', 0.94);
       this._drawDeskWithDualMonitors3D(ctx, room, 155, 175, 130, 42, 'Офисный стол');
-      // Внутренний отсек со штангой
       this._drawIsoPrism(ctx, room, 460, 100, 260, 420, 0, 8, '#fff7ed', '#fed7aa', '#fdba74', '#ea580c', 0.94);
-      this._drawIsoPrism(ctx, room, 460, 100, 6, 420, 8, 32, '#f3eadc', '#cbb799', '#b8a182', 'rgba(30,58,138,0.25)', 0.96);
-      this._drawIsoPrism(ctx, room, 458, 280, 10, 38, 8, 26, '#d6ad7e', '#b88958', '#9c7348', '#7c552d', 0.98);
-      // Помост со штангой
+      this._drawIsoPrism(ctx, room, 460, 100, 6, 420, 8, 28, '#f3eadc', '#cbb799', '#b8a182', 'rgba(30,58,138,0.25)', 0.96);
+      this._drawIsoPrism(ctx, room, 458, 280, 10, 38, 8, 24, '#d6ad7e', '#b88958', '#9c7348', '#7c552d', 0.98);
       this._drawIsoPrism(ctx, room, 515, 225, 130, 95, 8, 6, '#e2e8f0', '#94a3b8', '#64748b', '#334155', 0.98);
-      const gl = this.worldToScreen(580, 212, room, 24);
-      ctx.save(); ctx.fillStyle = '#9a3412'; ctx.font = `600 10px ${font}`; ctx.textAlign = 'center';
-      ctx.fillText('Уголок со штангой (клик)', gl.x, gl.y); ctx.restore();
+      drawBadge(580, 212, 26, 'Уголок со штангой (клик)', 'rgba(154,52,18,0.92)', '#ffffff', '#fdba74');
     }
 
     if (room.id === 'core_opening') {
@@ -2526,8 +2531,6 @@ export class LabRenderer {
       this._drawIsoPrism(ctx, room, x0 + 210, y0 + 340, 560, 125, 0, 12, '#e2e8f0', '#64748b', '#475569', '#334155', 0.95);
     }
   }
-// === FLOOR 1 FULL 3D LAYOUT END ===
-
   roundRect(ctx, x, y, w, h, r, fill, stroke) {
     ctx.beginPath();
     ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r);
