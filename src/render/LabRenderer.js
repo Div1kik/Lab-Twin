@@ -184,7 +184,7 @@ export class LabRenderer {
       const sin = Math.sin(ang);
       const rx = dx * cos - dy * sin;
       const ry = dx * sin + dy * cos;
-      const scale = room.id === 'sample_prep' ? 0.82 : (room.id === 'floor1_corridor' ? 0.96 : 0.95);
+      const scale = room.id === 'sample_prep' ? 0.82 : (room.id === 'floor1_corridor' ? 0.85 : 0.95);
       px = cx + rx * scale;
       py = cy + 20 + ry * 0.62 - z;
     }
@@ -203,7 +203,7 @@ export class LabRenderer {
 
     if (this.isIsoActive(room)) {
       const piv = this._getIsoPivot(room);
-      const scale = room.id === 'sample_prep' ? 0.82 : (room.id === 'floor1_corridor' ? 0.96 : 0.95);
+      const scale = room.id === 'sample_prep' ? 0.82 : (room.id === 'floor1_corridor' ? 0.85 : 0.95);
       const rx = (px - cx) / scale;
       const ry = (py - (cy + 20)) / 0.62;
       const ang = -this._getIsoAngle(room);
@@ -2297,30 +2297,50 @@ export class LabRenderer {
   _getFloor1InteractiveSpots3D(room, x0, y0, x1, y1) {
     if (!room) return [];
     if (room.id === 'floor1_corridor') {
-      return [
-        // Левый торец и левая сторона этажа: С/У и лестница на 2 этаж
-        { id: 'plan_1_09', num: 'Б2 1.09', title: 'Пом. 1.09 (21.8 м²)', desc: 'Левое крыло: служебное помещение у торца', x: 36, y: 62, w: 66, h: 145, targetRoomId: 'floor1_corridor', accent: 'blue' },
-        { id: 'plan_1_wc', num: 'Б2 С/У', title: 'Санблок (С/У)', desc: 'Санитарно-бытовой узел в левой части этажа', x: 106, y: 62, w: 58, h: 145, targetRoomId: 'floor1_corridor', accent: 'blue' },
-        { id: 'plan_stairs_2f', num: '2 ЭТАЖ', title: 'Лестница на 2 этаж', desc: 'Кликните, чтобы подняться на 2 этаж в Спортивный зал', x: 36, y: 372, w: 86, h: 155, targetRoomId: 'sports_hall', accent: 'orange', direct: true },
+      // Единые тыльные стены за верхним и нижним рядами кабинетов (без наплыва на сами кабинеты)
+      this._drawIsoPrism(ctx, room, 34, 54, 888, 6, 1, 22, '#f3eadc', '#cbb799', '#b8a182', 'rgba(30,58,138,0.28)', 0.98);
+      this._drawIsoPrism(ctx, room, 34, 530, 888, 6, 1, 16, '#f3eadc', '#cbb799', '#b8a182', 'rgba(30,58,138,0.28)', 0.98);
 
-        // Нижний ряд вдоль коридора (слева направо)
-        { id: 'plan_1_08', num: 'Б2 1.08', title: 'Чайхона (К, Электрик, Офис)', desc: '59.9 м² — кухонька (К), спуск вниз, Саня (3D/пайка) и Максим (2 монитора)', x: 128, y: 372, w: 168, h: 155, targetRoomId: 'floor1_suite', accent: 'orange' },
-        { id: 'plan_1_07', num: 'Б2 1.07', title: 'Штанга (Эдуардыч)', desc: '64.4 м² — кабинет со штангой и внутренним отсеком', x: 302, y: 372, w: 112, h: 155, targetRoomId: 'floor1_gym_office', accent: 'orange' },
-        { id: 'plan_1_06', num: 'Б2 1.06', title: 'Большой офис (4 ПК)', desc: '64.5 м² — 4 рабочих места с двумя мониторами у каждого', x: 420, y: 372, w: 112, h: 155, targetRoomId: 'floor1_openspace', accent: 'blue' },
-        { id: 'plan_1_05', num: 'Б2 1.05', title: 'Пом. 1.05 (47.8 м²)', desc: 'Нижний ряд: 47.8 м² вдоль коридора', x: 538, y: 372, w: 84, h: 155, targetRoomId: 'floor1_corridor', accent: 'blue' },
-        { id: 'plan_1_04', num: 'Б2 1.04', title: 'Пом. 1.04 (69.7 м²)', desc: 'Нижний ряд: 69.7 м² вдоль коридора', x: 628, y: 372, w: 92, h: 155, targetRoomId: 'floor1_corridor', accent: 'blue' },
-        { id: 'plan_1_03', num: 'Б2 1.03', title: 'Пом. 1.03 (99.1 м²)', desc: 'Нижний ряд: 99.1 м² просторный зал', x: 726, y: 372, w: 104, h: 155, targetRoomId: 'floor1_corridor', accent: 'blue' },
-        { id: 'plan_1_02_01', num: 'Б2 1.02–01', title: 'Правый блок (1.02 / 1.01)', desc: 'Правое крыло нижнего ряда: 67.4 м² и 47.6 м²', x: 836, y: 372, w: 84, h: 155, targetRoomId: 'floor1_corridor', accent: 'blue' },
+      // Центральный продольный коридор (y: 212..366)
+      this._drawIsoPrism(ctx, room, 36, 212, 884, 154, 0, 4, '#e0f2fe', '#bae6fd', '#93c5fd', 'rgba(30,58,138,0.28)', 0.96);
 
-        // Верхний ряд вдоль коридора (после зоны отдыха Д, *, кофе)
-        { id: 'plan_1_10', num: 'Б2 1.10', title: 'Гвозди (Александр / Евгенич)', desc: '16.9 м² — пообщаться с Александром (Евгеничем) и сломать гвоздь', x: 232, y: 62, w: 82, h: 145, targetRoomId: 'floor1_nails', accent: 'orange' },
-        { id: 'plan_1_11', num: 'Б2 1.11', title: 'Пом. 1.11 (59.2 м²)', desc: 'Верхний ряд: 59.2 м²', x: 320, y: 62, w: 92, h: 145, targetRoomId: 'floor1_corridor', accent: 'blue' },
-        { id: 'plan_1_12', num: 'Б2 1.12', title: 'Пом. 1.12 (20.1 м²)', desc: 'Верхний ряд: 20.1 м²', x: 418, y: 62, w: 66, h: 145, targetRoomId: 'floor1_corridor', accent: 'blue' },
-        { id: 'plan_1_13', num: 'Б2 1.13', title: 'Большой офис (1.13)', desc: 'Верхний ряд: 54.9 м²', x: 490, y: 62, w: 96, h: 145, targetRoomId: 'floor1_openspace', accent: 'blue' },
-        { id: 'plan_1_14', num: 'Б2 1.14', title: 'Пом. 1.14 (95.6 м²)', desc: 'Верхний ряд: 95.6 м²', x: 592, y: 62, w: 112, h: 145, targetRoomId: 'floor1_corridor', accent: 'blue' },
-        { id: 'plan_1_15_17', num: 'Б2 1.15–17', title: 'Блок 1.15 / 1.16 / 1.17', desc: 'Верхний ряд: 16.7 м², 39.4 м², 19.0 м²', x: 710, y: 62, w: 96, h: 145, targetRoomId: 'floor1_corridor', accent: 'blue' },
-        { id: 'plan_1_18', num: 'Б2 1.18', title: 'Радиомикроскоп (Юлия)', desc: '101.4 м² — правое крыло, радиомикроскопия', x: 812, y: 62, w: 108, h: 145, targetRoomId: 'xray_lab', accent: 'blue' }
-      ];
+      // Открытая зона отдыха слева сверху (угловой диван Д + растение * + кофемашина)
+      this._drawIsoPrism(ctx, room, 166, 62, 62, 145, 0, 4, '#f0f9ff', '#bfdbfe', '#93c5fd', '#60a5fa', 0.94);
+      this._drawIsoPrism(ctx, room, 172, 72, 46, 16, 4, 12, '#dbeafe', '#60a5fa', '#2563eb', '#1d4ed8', 0.98);
+      this._drawIsoPrism(ctx, room, 172, 88, 16, 40, 4, 12, '#dbeafe', '#60a5fa', '#2563eb', '#1d4ed8', 0.98);
+      this._drawIsoPrism(ctx, room, 204, 96, 16, 16, 4, 10, '#f3eadc', '#cbb799', '#b8a182', '#7c552d', 0.98);
+      this._drawIsoPrism(ctx, room, 206, 98, 12, 12, 14, 13, '#4ade80', '#22c55e', '#16a34a', '#15803d', 0.98);
+      this._drawIsoPrism(ctx, room, 196, 162, 24, 20, 4, 13, '#fff7ed', '#fdba74', '#ea580c', '#c2410c', 0.98);
+
+      drawBadge(197, 46, 26, 'Д • * • Кофе', 'rgba(239,246,255,0.95)', '#1e3a8a', '#60a5fa');
+
+      // Интерактивные 3D-кабинеты вдоль коридора (верхний и нижний ряд)
+      const spots = this._getFloor1InteractiveSpots3D(room, x0, y0, x1, y1);
+      for (const s of spots) {
+        const isOr = s.accent === 'orange';
+        const isHov = hoveredItem && hoveredItem.id === s.id;
+        const isTopRow = s.y < 212;
+        const topC = isOr ? (isHov ? '#fed7aa' : '#fff7ed') : (isHov ? '#dbeafe' : '#ffffff');
+        const leftC = isOr ? '#fdba74' : '#93c5fd';
+        const rightC = isOr ? '#fb923c' : '#60a5fa';
+
+        // Пол кабинета
+        this._drawIsoPrism(ctx, room, s.x, s.y, s.w, s.h, 1, 9, topC, leftC, rightC, isOr ? '#ea580c' : '#2563eb', 0.96);
+
+        // Тонкие межкабинетные перегородки строго по краям ячейки (не наплывают внутрь кабинета)
+        this._drawIsoPrism(ctx, room, s.x, s.y, 3, s.h, 10, 10, '#f3eadc', '#b8a182', '#cbb799', 'rgba(30,58,138,0.2)', 0.94);
+        this._drawIsoPrism(ctx, room, s.x + s.w - 3, s.y, 3, s.h, 10, 10, '#f3eadc', '#b8a182', '#cbb799', 'rgba(30,58,138,0.2)', 0.94);
+
+        // Аккуратная дверь со стороны коридора вровень с перегородкой
+        const doorY = isTopRow ? (s.y + s.h - 4) : s.y;
+        const doorW = Math.min(26, Math.max(16, s.w * 0.28));
+        this._drawIsoPrism(ctx, room, s.x + s.w * 0.5 - doorW * 0.5, doorY, doorW, 4, 10, 11, '#d6ad7e', '#b88958', '#9c7348', '#7c552d', 0.99);
+
+        // Читаемая плашка с номером и названием
+        const badgeBg = isOr ? 'rgba(154, 52, 18, 0.92)' : 'rgba(15, 23, 42, 0.9)';
+        const badgeBorder = isHov ? '#facc15' : (isOr ? '#fdba74' : '#38bdf8');
+        drawBadge(s.x + s.w * 0.5, s.y + s.h * 0.5, 24, `${s.num} • ${s.title.split(' (')[0]}`, badgeBg, '#ffffff', badgeBorder);
+      }
     }
     if (room.id === 'floor1_suite') {
       return [

@@ -4722,3 +4722,44 @@ function openStaffProfileModal(npc) {
   }, true);
 })();
 // === FLOOR1 ROOM CLICK DIALOG FIX END ===
+
+// === EDITOR SUPPORT FOR FLOOR1 SPOTS START ===
+(function attachFloor1EditorSupport() {
+  if (window.__floor1EditorSupportAttached) return;
+  window.__floor1EditorSupportAttached = true;
+
+  let draggingSpot = null;
+  let spotDragOffset = { x: 0, y: 0 };
+
+  canvas.addEventListener('mousedown', (e) => {
+    if (!editMode || currentRoomId !== 'floor1_corridor' || e.button !== 0) return;
+    if (!renderer || typeof renderer._getFloor1InteractiveSpots3D !== 'function') return;
+
+    const pt = getCanvasPos(e);
+    const spots = renderer._getFloor1InteractiveSpots3D(ROOMS.floor1_corridor, 28, 36, 980, 548);
+    for (let i = spots.length - 1; i >= 0; i--) {
+      const s = spots[i];
+      if (pt.x >= s.x && pt.x <= s.x + s.w && pt.y >= s.y && pt.y <= s.y + s.h) {
+        e.stopImmediatePropagation();
+        draggingSpot = s;
+        renderer.selectedId = s.id;
+        spotDragOffset = { x: pt.x - s.x, y: pt.y - s.y };
+        if (edInfo) edInfo.textContent = `${s.num} (${s.title}): x=${Math.round(s.x)}, y=${Math.round(s.y)}, w=${Math.round(s.w)}, h=${Math.round(s.h)}`;
+        return;
+      }
+    }
+  }, true);
+
+  canvas.addEventListener('mousemove', (e) => {
+    if (!editMode || !draggingSpot || currentRoomId !== 'floor1_corridor') return;
+    const pt = getCanvasPos(e);
+    draggingSpot.x = Math.round((pt.x - spotDragOffset.x) / 4) * 4;
+    draggingSpot.y = Math.round((pt.y - spotDragOffset.y) / 4) * 4;
+    if (edInfo) edInfo.textContent = `${draggingSpot.num} (${draggingSpot.title}): x=${draggingSpot.x}, y=${draggingSpot.y}, w=${draggingSpot.w}, h=${draggingSpot.h}`;
+  }, true);
+
+  window.addEventListener('mouseup', () => {
+    draggingSpot = null;
+  });
+})();
+// === EDITOR SUPPORT FOR FLOOR1 SPOTS END ===
