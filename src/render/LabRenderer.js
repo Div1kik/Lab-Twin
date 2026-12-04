@@ -2408,16 +2408,16 @@ export class LabRenderer {
         this._drawIsoPrism(ctx, room, s.x, s.y, s.w, s.h, 1, 6, topC, leftC, rightC, isSel ? '#facc15' : (isOr ? '#ea580c' : '#2563eb'), 0.96);
 
         // Тонкая перегородка между соседними кабинетами (не наплывает на помещение)
-        this._drawIsoPrism(ctx, room, s.x, s.y, 2, s.h, 7, 6, '#e2e8f0', '#94a3b8', '#64748b', null, 0.85);
+        this._drawIsoPrism(ctx, room, s.x, s.y, 4, s.h, 7, 26, '#f3eadc', '#cbb799', '#b8a182', 'rgba(30,58,138,0.35)', 0.98);
 
         // Дверь со стороны коридора
         const doorY = isTopRow ? (s.y + s.h - 4) : s.y;
-        const doorW = Math.min(24, Math.max(14, s.w * 0.26));
-        this._drawIsoPrism(ctx, room, s.x + s.w * 0.5 - doorW * 0.5, doorY, doorW, 4, 7, 8, '#d6ad7e', '#b88958', '#9c7348', '#7c552d', 0.98);
+        const doorW = Math.min(32, Math.max(18, s.w * 0.32));
+        this._drawIsoPrism(ctx, room, s.x + s.w * 0.5 - doorW * 0.5, doorY, doorW, 5, 7, 26, '#d6ad7e', '#b88958', '#9c7348', '#7c552d', 0.99);
 
         const badgeBg = isOr ? 'rgba(154, 52, 18, 0.92)' : 'rgba(15, 23, 42, 0.9)';
         const badgeBorder = isSel ? '#facc15' : (isHov ? '#38bdf8' : (isOr ? '#fdba74' : '#38bdf8'));
-        drawBadge(s.x + s.w * 0.5, s.y + s.h * 0.5, 18, `${s.num} • ${s.title.split(' (')[0]}`, badgeBg, '#ffffff', badgeBorder);
+        drawBadge(s.x + s.w * 0.5, s.y + s.h * 0.5, 38, `${s.num} • ${s.title.split(' (')[0]}`, badgeBg, '#ffffff', badgeBorder);
       }
     }
 

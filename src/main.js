@@ -3481,6 +3481,7 @@ function openStaffProfileModal(npc) {
     window.__openFloor1SpotDialog = openSpotMeetingDialog;
     window.__openFloor1SpotDialog = openSpotMeetingDialog;
     window.__openFloor1SpotDialog = openSpotMeetingDialog;
+    window.__openFloor1SpotDialog = openSpotMeetingDialog;
     const key = String(spot.id);
     const title = spot.num ? `${spot.num} • ${spot.title}` : spot.title;
     const opts = npcState.map((n) => `<option value="${n.name}">${n.name}${n.role ? ' — ' + n.role : ''}</option>`).join('');
@@ -4393,6 +4394,7 @@ function openStaffProfileModal(npc) {
   // Мини-игры: гвозди (Александр / Евгенич), штанга (Эдуардыч), 3D-принтер и пайка (Саня)
   function runMinigame(type) {
     window.__runFloor1Minigame = runMinigame;
+    window.__runFloor1Minigame = runMinigame;
     if (type === 'nails') {
       let bend = 0;
       const drawNails = () => {
@@ -4697,40 +4699,7 @@ function openStaffProfileModal(npc) {
 })();
 // === DIRECT MINIGAMES NAILS & BARBELL FIX END ===
 
-// === FLOOR1 ROOM CLICK DIALOG FIX START ===
-(function attachCleanFloor1RoomClick() {
-  if (window.__cleanFloor1RoomClickAttached) return;
-  window.__cleanFloor1RoomClickAttached = true;
 
-  canvas.addEventListener('click', (e) => {
-    if (editMode || !currentRoomId.startsWith('floor1_')) return;
-    if (!renderer || typeof renderer.hitTestFloor1Full3D !== 'function') return;
-
-    const rect = canvas.getBoundingClientRect();
-    const sx = ((e.clientX - rect.left) / Math.max(1, rect.width)) * canvas.width;
-    const sy = ((e.clientY - rect.top) / Math.max(1, rect.height)) * canvas.height;
-    const hit = renderer.hitTestFloor1Full3D(sx, sy, ROOMS[currentRoomId]);
-    if (!hit || !hit.data) return;
-
-    e.stopImmediatePropagation();
-    const spot = hit.data;
-
-    if (spot.minigame && typeof window.__runFloor1Minigame === 'function') {
-      window.__runFloor1Minigame(spot.minigame);
-      return;
-    }
-    if (spot.direct && spot.targetRoomId && ROOMS[spot.targetRoomId]) {
-      setRoom(spot.targetRoomId);
-      return;
-    }
-    if (typeof window.__openFloor1SpotDialog === 'function') {
-      window.__openFloor1SpotDialog(spot);
-    } else if (spot.targetRoomId && ROOMS[spot.targetRoomId]) {
-      setRoom(spot.targetRoomId);
-    }
-  }, true);
-})();
-// === FLOOR1 ROOM CLICK DIALOG FIX END ===
 
 // === EDITOR SUPPORT FOR FLOOR1 SPOTS START ===
 (function attachFloor1EditorSupport() {
@@ -4772,3 +4741,38 @@ function openStaffProfileModal(npc) {
   });
 })();
 // === EDITOR SUPPORT FOR FLOOR1 SPOTS END ===
+
+// === FLOOR1 ROOM CLICK DIALOG FIX START ===
+(function attachCleanFloor1RoomClick() {
+  if (window.__cleanFloor1RoomClickAttached) return;
+  window.__cleanFloor1RoomClickAttached = true;
+
+  canvas.addEventListener('click', (e) => {
+    if (editMode || !currentRoomId.startsWith('floor1_')) return;
+    if (!renderer || typeof renderer.hitTestFloor1Full3D !== 'function') return;
+
+    const rect = canvas.getBoundingClientRect();
+    const sx = ((e.clientX - rect.left) / Math.max(1, rect.width)) * canvas.width;
+    const sy = ((e.clientY - rect.top) / Math.max(1, rect.height)) * canvas.height;
+    const hit = renderer.hitTestFloor1Full3D(sx, sy, ROOMS[currentRoomId]);
+    if (!hit || !hit.data) return;
+
+    e.stopImmediatePropagation();
+    const spot = hit.data;
+
+    if (spot.minigame && typeof window.__runFloor1Minigame === 'function') {
+      window.__runFloor1Minigame(spot.minigame);
+      return;
+    }
+    if (spot.direct && spot.targetRoomId && ROOMS[spot.targetRoomId]) {
+      setRoom(spot.targetRoomId);
+      return;
+    }
+    if (typeof window.__openFloor1SpotDialog === 'function') {
+      window.__openFloor1SpotDialog(spot);
+    } else if (spot.targetRoomId && ROOMS[spot.targetRoomId]) {
+      setRoom(spot.targetRoomId);
+    }
+  }, true);
+})();
+// === FLOOR1 ROOM CLICK DIALOG FIX END ===
