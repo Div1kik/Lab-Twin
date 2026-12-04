@@ -382,8 +382,8 @@ export class LabRenderer {
     }
 
     const wallH = room.id === 'floor1_corridor' ? 14 : 52;
-    if (isFloor1Iso) this._drawIsoPrism(ctx, room, x0, y0 - 8, x1 - x0, 8, 0, wallH, '#f3eadc', '#cbb799', '#b8a182'); else this._drawIsoPrism(ctx, room, x0, y0 - 8, x1 - x0, 8, 0, wallH, '#64748b', '#334155', '#475569');
-    if (isFloor1Iso) this._drawIsoPrism(ctx, room, x0 - 8, y0 - 8, 8, y1 - y0 + 8, 0, wallH, '#f3eadc', '#b8a182', '#cbb799'); else this._drawIsoPrism(ctx, room, x0 - 8, y0 - 8, 8, y1 - y0 + 8, 0, wallH, '#64748b', '#475569', '#334155');
+    if (room.id !== 'floor1_corridor') { if (isFloor1Iso) this._drawIsoPrism(ctx, room, x0, y0 - 8, x1 - x0, 8, 0, wallH, '#f3eadc', '#cbb799', '#b8a182'); else this._drawIsoPrism(ctx, room, x0, y0 - 8, x1 - x0, 8, 0, wallH, '#64748b', '#334155', '#475569'); }
+    if (room.id !== 'floor1_corridor') { if (isFloor1Iso) this._drawIsoPrism(ctx, room, x0 - 8, y0 - 8, 8, y1 - y0 + 8, 0, wallH, '#f3eadc', '#b8a182', '#cbb799'); else this._drawIsoPrism(ctx, room, x0 - 8, y0 - 8, 8, y1 - y0 + 8, 0, wallH, '#64748b', '#475569', '#334155'); }
 
     for (const dr of room.doors || []) {
       const openVal = Math.max(0, Math.min(1, dr._open || 0));
