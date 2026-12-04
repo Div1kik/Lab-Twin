@@ -4601,3 +4601,92 @@ function openStaffProfileModal(npc) {
   }
 })();
 // === DOCK HEADER BUTTONS CLEANLY END ===
+
+// === DIRECT MINIGAMES NAILS & BARBELL FIX START ===
+(function attachDirectNailsAndBarbellMinigames() {
+  if (window.__directNailsAndBarbellMinigames) return;
+  window.__directNailsAndBarbellMinigames = true;
+
+  function openNailsGameModal() {
+    let bend = 0;
+    const renderView = () => {
+      const broken = bend >= 100;
+      openModal(`
+        <div class="modal-header">
+          <div>
+            <div class="modal-title">Александр (Евгенич) • Мини-игра «Сломай гвоздь»</div>
+            <div class="modal-tag">Пообщаться с Александром (Евгеничем) и согнуть/сломать гвоздь</div>
+          </div>
+          <button id="mClose">✕</button>
+        </div>
+        <div class="modal-body" style="display:flex;flex-direction:column;gap:10px;font-size:12.5px;">
+          <div>Степень изгиба / усталости гвоздя: <strong>${Math.min(100, bend)}%</strong></div>
+          <div style="width:100%;height:14px;background:#e2e8f0;border-radius:7px;overflow:hidden;">
+            <div style="width:${Math.min(100, bend)}%;height:100%;background:${broken ? '#16a34a' : '#ea580c'};transition:width 0.15s;"></div>
+          </div>
+          <div style="font-weight:600;color:${broken ? '#15803d' : '#1e3a8a'};">
+            ${broken ? '💥 Гвоздь сломан пополам! Александр (Евгенич) жмёт руку.' : 'Нажимай «Согнуть гвоздь», чтобы довести металл до излома.'}
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button type="button" id="mgNailsBend" style="background:#ea580c;color:#fff;border:none;border-radius:6px;padding:7px 13px;font-weight:700;cursor:pointer;">💪 Согнуть гвоздь</button>
+            <button type="button" id="mgNailsNew" style="background:#1d4ed8;color:#fff;border:none;border-radius:6px;padding:7px 13px;font-weight:600;cursor:pointer;">Новый гвоздь</button>
+          </div>
+        </div>
+      `);
+      modalContent.querySelector('#mClose').onclick = closeModal;
+      modalContent.querySelector('#mgNailsBend').onclick = () => { bend += 25; renderView(); };
+      modalContent.querySelector('#mgNailsNew').onclick = () => { bend = 0; renderView(); };
+    };
+    renderView();
+  }
+
+  function openBarbellGameModal() {
+    let reps = 0;
+    const renderView = () => {
+      openModal(`
+        <div class="modal-header">
+          <div>
+            <div class="modal-title">Эдуардыч • Подход со штангой</div>
+            <div class="modal-tag">Кабинет со штангой и внутренним отсеком</div>
+          </div>
+          <button id="mClose">✕</button>
+        </div>
+        <div class="modal-body" style="display:flex;flex-direction:column;gap:10px;font-size:12.5px;">
+          <div>Выполнено повторений со штангой: <strong>${reps}</strong></div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button type="button" id="mgBarbellLift" style="background:#16a34a;color:#fff;border:none;border-radius:6px;padding:7px 13px;font-weight:700;cursor:pointer;">🏋️ Сделать подход / повтор</button>
+            <button type="button" id="mgBarbellReset" style="background:#334155;color:#fff;border:none;border-radius:6px;padding:7px 13px;font-weight:600;cursor:pointer;">Сброс</button>
+          </div>
+        </div>
+      `);
+      modalContent.querySelector('#mClose').onclick = closeModal;
+      modalContent.querySelector('#mgBarbellLift').onclick = () => { reps += 1; renderView(); };
+      modalContent.querySelector('#mgBarbellReset').onclick = () => { reps = 0; renderView(); };
+    };
+    renderView();
+  }
+
+  canvas.addEventListener('click', (e) => {
+    if (editMode) return;
+    if (currentRoomId !== 'floor1_nails' && currentRoomId !== 'floor1_gym_office') return;
+
+    const rect = canvas.getBoundingClientRect();
+    const sx = ((e.clientX - rect.left) / Math.max(1, rect.width)) * canvas.width;
+    const sy = ((e.clientY - rect.top) / Math.max(1, rect.height)) * canvas.height;
+    const room = ROOMS[currentRoomId];
+    const hit = (renderer && typeof renderer.hitTestFloor1Full3D === 'function')
+      ? renderer.hitTestFloor1Full3D(sx, sy, room)
+      : null;
+
+    if (currentRoomId === 'floor1_nails' && hit && hit.data && hit.data.minigame === 'nails') {
+      e.stopImmediatePropagation();
+      openNailsGameModal();
+      return;
+    }
+    if (currentRoomId === 'floor1_gym_office' && hit && hit.data && hit.data.minigame === 'barbell') {
+      e.stopImmediatePropagation();
+      openBarbellGameModal();
+    }
+  }, true);
+})();
+// === DIRECT MINIGAMES NAILS & BARBELL FIX END ===
