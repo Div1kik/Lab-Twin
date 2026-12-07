@@ -2382,11 +2382,31 @@ export class LabRenderer {
       ctx.restore();
     };
 
+    const drawWindow3D = (wx, wy, ww, wh, zB, hW) => {
+      this._drawIsoPrism(ctx, room, wx, wy, ww, wh, zB, hW, '#e0f2fe', '#7dd3fc', '#38bdf8', '#0284c7', 0.85);
+    };
+
     if (room.id === 'floor1_corridor') {
-      // Коридор (y: 212..366)
+      // 1. Внешние стены по краям этажа с окнами
+      // Дальняя верхняя стена (y = 56) + окна
+      this._drawIsoPrism(ctx, room, 32, 56, 892, 6, 0, 26, '#f3eadc', '#cbb799', '#b8a182', 'rgba(30,58,138,0.3)', 0.98);
+      for (const wx of [125, 290, 455, 620, 780]) {
+        drawWindow3D(wx, 55, 44, 7, 8, 12);
+      }
+      // Левая стена этажа (x = 32)
+      this._drawIsoPrism(ctx, room, 32, 56, 6, 476, 0, 26, '#f3eadc', '#cbb799', '#b8a182', 'rgba(30,58,138,0.3)', 0.98);
+      // Правая стена этажа (x = 918)
+      this._drawIsoPrism(ctx, room, 918, 56, 6, 476, 0, 26, '#f3eadc', '#cbb799', '#b8a182', 'rgba(30,58,138,0.3)', 0.98);
+      // Передняя нижняя стена этажа (y = 526) — полупрозрачная с окнами, чтобы просматривались кабинеты
+      this._drawIsoPrism(ctx, room, 32, 526, 892, 6, 0, 20, 'rgba(243,234,220,0.34)', 'rgba(203,183,153,0.28)', 'rgba(184,161,130,0.28)', 'rgba(30,58,138,0.22)', 0.34);
+      for (const wx of [155, 345, 535, 725]) {
+        drawWindow3D(wx, 525, 48, 7, 6, 10);
+      }
+
+      // 2. Коридор (y: 212..366) и стены с дверьми вдоль коридора
       this._drawIsoPrism(ctx, room, 36, 212, 884, 154, 0, 3, '#e0f2fe', '#bae6fd', '#93c5fd', 'rgba(30,58,138,0.25)', 0.96);
 
-      // Зона отдыха: диван (Д) и растения (*) — без стены со стороны коридора
+      // Зона отдыха (Д • *) — без стены со стороны коридора
       this._drawIsoPrism(ctx, room, 166, 62, 62, 148, 0, 3, '#f0f9ff', '#bfdbfe', '#93c5fd', '#60a5fa', 0.92);
       this._drawIsoPrism(ctx, room, 172, 74, 46, 16, 3, 11, '#dbeafe', '#60a5fa', '#2563eb', '#1d4ed8', 0.98);
       this._drawIsoPrism(ctx, room, 172, 90, 16, 40, 3, 11, '#dbeafe', '#60a5fa', '#2563eb', '#1d4ed8', 0.98);
@@ -2394,9 +2414,7 @@ export class LabRenderer {
       this._drawIsoPrism(ctx, room, 206, 110, 12, 12, 12, 12, '#4ade80', '#22c55e', '#16a34a', '#15803d', 0.98);
       drawBadge(197, 50, 24, 'Д • *', 'rgba(239,246,255,0.95)', '#1e3a8a', '#60a5fa');
 
-      // Нижняя стена коридора — полупрозрачная, чтобы через неё просматривались помещения
-      this._drawIsoPrism(ctx, room, 36, 366, 884, 4, 3, 16, 'rgba(243,234,220,0.32)', 'rgba(203,183,153,0.25)', 'rgba(184,161,130,0.25)', 'rgba(30,58,138,0.2)', 0.32);
-
+      // 3. Кабинеты вдоль коридора: стены с дверями в коридор, межкабинетные перегородки, нижние стены полупрозрачные
       const spots = this._getFloor1InteractiveSpots3D(room, x0, y0, x1, y1);
       for (const s of spots) {
         const isOr = s.accent === 'orange';
@@ -2409,30 +2427,40 @@ export class LabRenderer {
 
         this._drawIsoPrism(ctx, room, s.x, s.y, s.w, s.h, 1, 6, topC, leftC, rightC, isSel ? '#facc15' : (isOr ? '#ea580c' : '#2563eb'), 0.96);
 
-        // Высокие заметные стены между кабинетами
-        this._drawIsoPrism(ctx, room, s.x, s.y, 4, s.h, 7, 26, '#f3eadc', '#cbb799', '#b8a182', 'rgba(30,58,138,0.35)', 0.98);
-        this._drawIsoPrism(ctx, room, s.x + s.w - 4, s.y, 4, s.h, 7, 26, '#f3eadc', '#cbb799', '#b8a182', 'rgba(30,58,138,0.35)', 0.98);
+        // Стена со стороны коридора с проёмом под дверь (кроме зоны отдыха Д • *)
+        const wallCorY = isTopRow ? (s.y + s.h - 4) : s.y;
+        const doorW = Math.min(28, Math.max(16, s.w * 0.28));
+        const doorX = s.x + s.w * 0.5 - doorW * 0.5;
+        const leftSegW = Math.max(0, doorX - s.x);
+        const rightSegW = Math.max(0, (s.x + s.w) - (doorX + doorW));
+        if (leftSegW > 2) {
+          this._drawIsoPrism(ctx, room, s.x, wallCorY, leftSegW, 4, 7, 22, '#f3eadc', '#cbb799', '#b8a182', 'rgba(30,58,138,0.28)', 0.97);
+        }
+        if (rightSegW > 2) {
+          this._drawIsoPrism(ctx, room, doorX + doorW, wallCorY, rightSegW, 4, 7, 22, '#f3eadc', '#cbb799', '#b8a182', 'rgba(30,58,138,0.28)', 0.97);
+        }
+        // Само дверное полотно в проёме
+        this._drawIsoPrism(ctx, room, doorX, wallCorY, doorW, 4, 7, 22, '#d6ad7e', '#b88958', '#9c7348', '#7c552d', 0.99);
 
-        // Нижняя/передняя стена кабинета — полупрозрачная для обзора помещений
+        // Межкабинетные перегородки по бокам кабинета
+        this._drawIsoPrism(ctx, room, s.x, s.y, 4, s.h, 7, 22, '#f3eadc', '#cbb799', '#b8a182', 'rgba(30,58,138,0.28)', 0.97);
+        this._drawIsoPrism(ctx, room, s.x + s.w - 4, s.y, 4, s.h, 7, 22, '#f3eadc', '#cbb799', '#b8a182', 'rgba(30,58,138,0.28)', 0.97);
+
+        // Нижняя стена кабинета — полупрозрачная, чтобы просматривалось содержимое
         this._drawIsoPrism(ctx, room, s.x, s.y + s.h - 4, s.w, 4, 7, 14, 'rgba(243,234,220,0.32)', 'rgba(203,183,153,0.25)', 'rgba(184,161,130,0.25)', 'rgba(30,58,138,0.2)', 0.32);
-
-        // Высокая заметная дверь со стороны коридора
-        const doorY = isTopRow ? (s.y + s.h - 5) : (s.y - 1);
-        const doorW = Math.min(32, Math.max(18, s.w * 0.32));
-        this._drawIsoPrism(ctx, room, s.x + s.w * 0.5 - doorW * 0.5, doorY, doorW, 5, 7, 26, '#d6ad7e', '#b88958', '#9c7348', '#7c552d', 0.99);
 
         const badgeBg = isOr ? 'rgba(154, 52, 18, 0.92)' : 'rgba(15, 23, 42, 0.9)';
         const badgeBorder = isSel ? '#facc15' : (isHov ? '#38bdf8' : (isOr ? '#fdba74' : '#38bdf8'));
-        drawBadge(s.x + s.w * 0.5, s.y + s.h * 0.5, 36, `${s.num} • ${s.title.split(' (')[0]}`, badgeBg, '#ffffff', badgeBorder);
+        drawBadge(s.x + s.w * 0.5, s.y + s.h * 0.5, 34, `${s.num} • ${s.title.split(' (')[0]}`, badgeBg, '#ffffff', badgeBorder);
       }
 
-      // Пользовательские стены, добавленные или подвинутые в редакторе
+      // Пользовательские стены из редактора
       for (const w of (room.walls || [])) {
         const wx = Math.min(w.x1, w.x2);
         const wy = Math.min(w.y1, w.y2);
         const ww = Math.max(6, Math.abs(w.x2 - w.x1) || (w.thickness || 6));
         const wh = Math.max(6, Math.abs(w.y2 - w.y1) || (w.thickness || 6));
-        this._drawIsoPrism(ctx, room, wx, wy, ww, wh, 7, 26, '#f3eadc', '#cbb799', '#b8a182', '#1d4ed8', 0.96);
+        this._drawIsoPrism(ctx, room, wx, wy, ww, wh, 7, 22, '#f3eadc', '#cbb799', '#b8a182', '#1d4ed8', 0.96);
       }
     }
 

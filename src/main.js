@@ -424,6 +424,7 @@ function toggleEditMode(force) {
     edRouteBtn.textContent = '📍 Маршрут';
     edRouteBtn.style.background = '#166534';
     dragAction = null;
+    if (renderer) { renderer.viewMode = 'iso'; renderer.resetCamera(); }
     saveEditorState();
   } else if (!selectedStaff) {
     selectedStaff = npcState.find((n) => n.roomId === currentRoomId) || npcState[0] || null;
