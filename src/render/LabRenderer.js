@@ -2291,7 +2291,7 @@ export class LabRenderer {
 
     for (let i = spots.length - 1; i >= 0; i--) {
       const s = spots[i];
-      for (const zCheck of [24, 10, 1]) {
+      for (const zCheck of [34, 16, 7, 1]) {
         const pts = [
           this.worldToScreen(s.x, s.y, room, zCheck),
           this.worldToScreen(s.x + s.w, s.y, room, zCheck),
@@ -2409,21 +2409,21 @@ export class LabRenderer {
 
         this._drawIsoPrism(ctx, room, s.x, s.y, s.w, s.h, 1, 6, topC, leftC, rightC, isSel ? '#facc15' : (isOr ? '#ea580c' : '#2563eb'), 0.96);
 
-        // Заметные стены между кабинетами
-        this._drawIsoPrism(ctx, room, s.x, s.y, 4, s.h, 7, 24, '#f3eadc', '#cbb799', '#b8a182', 'rgba(30,58,138,0.32)', 0.98);
-        this._drawIsoPrism(ctx, room, s.x + s.w - 4, s.y, 4, s.h, 7, 24, '#f3eadc', '#cbb799', '#b8a182', 'rgba(30,58,138,0.32)', 0.98);
+        // Высокие заметные стены между кабинетами
+        this._drawIsoPrism(ctx, room, s.x, s.y, 4, s.h, 7, 26, '#f3eadc', '#cbb799', '#b8a182', 'rgba(30,58,138,0.35)', 0.98);
+        this._drawIsoPrism(ctx, room, s.x + s.w - 4, s.y, 4, s.h, 7, 26, '#f3eadc', '#cbb799', '#b8a182', 'rgba(30,58,138,0.35)', 0.98);
 
         // Нижняя/передняя стена кабинета — полупрозрачная для обзора помещений
         this._drawIsoPrism(ctx, room, s.x, s.y + s.h - 4, s.w, 4, 7, 14, 'rgba(243,234,220,0.32)', 'rgba(203,183,153,0.25)', 'rgba(184,161,130,0.25)', 'rgba(30,58,138,0.2)', 0.32);
 
-        // Заметная дверь со стороны коридора
+        // Высокая заметная дверь со стороны коридора
         const doorY = isTopRow ? (s.y + s.h - 5) : (s.y - 1);
         const doorW = Math.min(32, Math.max(18, s.w * 0.32));
-        this._drawIsoPrism(ctx, room, s.x + s.w * 0.5 - doorW * 0.5, doorY, doorW, 5, 7, 24, '#d6ad7e', '#b88958', '#9c7348', '#7c552d', 0.99);
+        this._drawIsoPrism(ctx, room, s.x + s.w * 0.5 - doorW * 0.5, doorY, doorW, 5, 7, 26, '#d6ad7e', '#b88958', '#9c7348', '#7c552d', 0.99);
 
         const badgeBg = isOr ? 'rgba(154, 52, 18, 0.92)' : 'rgba(15, 23, 42, 0.9)';
         const badgeBorder = isSel ? '#facc15' : (isHov ? '#38bdf8' : (isOr ? '#fdba74' : '#38bdf8'));
-        drawBadge(s.x + s.w * 0.5, s.y + s.h * 0.5, 34, `${s.num} • ${s.title.split(' (')[0]}`, badgeBg, '#ffffff', badgeBorder);
+        drawBadge(s.x + s.w * 0.5, s.y + s.h * 0.5, 36, `${s.num} • ${s.title.split(' (')[0]}`, badgeBg, '#ffffff', badgeBorder);
       }
 
       // Пользовательские стены, добавленные или подвинутые в редакторе
@@ -2432,7 +2432,7 @@ export class LabRenderer {
         const wy = Math.min(w.y1, w.y2);
         const ww = Math.max(6, Math.abs(w.x2 - w.x1) || (w.thickness || 6));
         const wh = Math.max(6, Math.abs(w.y2 - w.y1) || (w.thickness || 6));
-        this._drawIsoPrism(ctx, room, wx, wy, ww, wh, 7, 24, '#f3eadc', '#cbb799', '#b8a182', '#1d4ed8', 0.96);
+        this._drawIsoPrism(ctx, room, wx, wy, ww, wh, 7, 26, '#f3eadc', '#cbb799', '#b8a182', '#1d4ed8', 0.96);
       }
     }
 
