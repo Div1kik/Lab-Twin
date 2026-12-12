@@ -91,10 +91,9 @@
     ctx.restore();
   }
 
-  // ==================== 1 ЭТАЖ: 3D-ПРИНТЕР (printer) ====================
   function startPrinter() {
     optionsEl.style.display = 'none';
-    hintEl.textContent = 'Удерживайте экструзию для печати слоёв оснастки. Следите за температурой сопла (норма 200–225 °C).';
+    hintEl.textContent = 'Удерживайте экструзию для печати слоёв оснастки. Следите за температурой сопла (норма 198–228 °C).';
     let progress = 0;
     let nozzleTemp = 205;
     let holding = false;
@@ -108,11 +107,7 @@
     btnRestart.style.display = 'none';
     resEl.textContent = '';
 
-    activeCleanup = bindHold(
-      btnPrimary,
-      () => { if (!done) holding = true; },
-      () => { holding = false; }
-    );
+    activeCleanup = bindHold(btnPrimary, () => { if (!done) holding = true; }, () => { holding = false; });
 
     const frame = () => {
       if (!done) {
@@ -130,25 +125,22 @@
           holding = false;
           const acc = ticks ? Math.round((goodTicks / ticks) * 100) : 85;
           resEl.style.color = acc >= 65 ? '#22c55e' : '#f59e0b';
-          resEl.textContent = `✔ Деталь напечатана (слоёв: ${Math.round(progress * 120)}/120, точность режима: ${acc}%)`;
+          resEl.textContent = `✔ Деталь напечатана (слоёв: 120/120, точность режима: ${acc}%)`;
           btnPrimary.style.display = 'none';
           btnRestart.style.display = 'inline-block';
         }
       }
 
       ctx.clearRect(0, 0, canvas.width, canvas.height);
-      const bedX = 110, bedY = 185, bedW = 160, bedH = 12;
       ctx.fillStyle = '#334155';
-      ctx.fillRect(bedX, bedY, bedW, bedH);
+      ctx.fillRect(110, 185, 160, 12);
 
-      const totalH = 92;
-      const curH = totalH * progress;
-      const printX = 145, printW = 90;
+      const curH = 92 * progress;
       ctx.fillStyle = '#0284c7';
-      ctx.fillRect(printX, bedY - curH, printW, curH);
+      ctx.fillRect(145, 185 - curH, 90, curH);
 
-      const nozzleY = bedY - curH - 12;
-      const nozzleX = printX + (printW - 20) * (0.5 + 0.5 * Math.sin(progress * 38));
+      const nozzleY = 185 - curH - 12;
+      const nozzleX = 145 + 70 * (0.5 + 0.5 * Math.sin(progress * 38));
       ctx.fillStyle = nozzleTemp > 228 ? '#ef4444' : '#38bdf8';
       ctx.beginPath();
       ctx.moveTo(nozzleX, nozzleY);
@@ -157,14 +149,13 @@
       ctx.closePath();
       ctx.fill();
 
-      const gx = 305;
       ctx.fillStyle = '#e2e8f0';
       ctx.font = '11px monospace';
-      ctx.fillText(`Сопло: ${nozzleTemp.toFixed(0)} °C (198–228)`, gx, 52);
+      ctx.fillText(`Сопло: ${nozzleTemp.toFixed(0)} °C (198–228)`, 305, 52);
       ctx.fillStyle = '#1e293b';
-      ctx.fillRect(gx, 60, 110, 16);
+      ctx.fillRect(305, 60, 110, 16);
       ctx.fillStyle = nozzleTemp >= 198 && nozzleTemp <= 228 ? '#22c55e' : '#f59e0b';
-      ctx.fillRect(gx, 62, 110 * Math.min(1, (nozzleTemp - 170) / 90), 12);
+      ctx.fillRect(305, 62, 110 * Math.min(1, (nozzleTemp - 170) / 90), 12);
 
       statusEl.innerHTML = `<span>Слой: ${Math.round(progress * 120)}/120</span><span>${done ? 'ГОТОВО' : (holding ? 'ПЕЧАТЬ...' : 'ОЖИДАНИЕ')}</span>`;
       rafId = requestAnimationFrame(frame);
@@ -174,10 +165,9 @@
     btnRestart.onclick = () => { stopLoop(); startPrinter(); };
   }
 
-  // ==================== 1 ЭТАЖ: ПАЯЛЬНАЯ СТАНЦИЯ (solder) ====================
   function startSolder() {
     optionsEl.style.display = 'none';
-    hintEl.textContent = 'Шаг 1: Прогрейте жало до 320–350 °C. Шаг 2: Зафиксируйте пайку, когда температура в зелёной зоне.';
+    hintEl.textContent = 'Шаг 1: Прогрейте жало до 315–355 °C. Шаг 2: Дважды нажмите «ЗАПАЯТЬ КОНТАКТ» в зелёной зоне.';
     let temp = 240;
     let dir = 1;
     let holding = false;
@@ -191,16 +181,11 @@
     btnRestart.style.display = 'none';
     resEl.textContent = '';
 
-    activeCleanup = bindHold(
-      btnPrimary,
-      () => { if (!done) holding = true; },
-      () => { holding = false; }
-    );
+    activeCleanup = bindHold(btnPrimary, () => { if (!done) holding = true; }, () => { holding = false; });
 
-    const finishJoint = () => {
+    btnSecondary.onclick = () => {
       if (done) return;
-      const inZone = temp >= 315 && temp <= 355;
-      if (inZone) {
+      if (temp >= 315 && temp <= 355) {
         jointProgress = Math.min(1, jointProgress + 0.5);
         if (jointProgress >= 1) {
           done = true;
@@ -212,15 +197,13 @@
           btnRestart.style.display = 'inline-block';
         } else {
           resEl.style.color = '#38bdf8';
-          resEl.textContent = `Контакт подхвачен (${Math.round(jointProgress * 100)}%) — нажмите «ЗАПАЯТЬ КОНТАКТ» ещё раз.`;
+          resEl.textContent = `Контакт подхвачен (50%) — нажмите «ЗАПАЯТЬ КОНТАКТ» ещё раз.`;
         }
       } else {
         resEl.style.color = '#f59e0b';
         resEl.textContent = `Температура ${temp.toFixed(0)} °C вне зоны 315–355 °C — подстройте нагрев!`;
       }
     };
-
-    btnSecondary.onclick = finishJoint;
 
     const frame = () => {
       if (!done) {
@@ -244,25 +227,23 @@
       ctx.arc(165, 158, 12 + jointProgress * 4, 0, Math.PI * 2);
       ctx.fill();
 
-      const tipY = 142 - (done ? 18 : 0);
       ctx.strokeStyle = '#94a3b8';
       ctx.lineWidth = 4;
       ctx.beginPath();
       ctx.moveTo(230, 60);
-      ctx.lineTo(170, tipY);
+      ctx.lineTo(170, done ? 124 : 142);
       ctx.stroke();
 
-      const gx = 285;
       ctx.fillStyle = '#e2e8f0';
       ctx.font = '11px monospace';
-      ctx.fillText(`Жало: ${temp.toFixed(0)} °C (315–355)`, gx, 60);
+      ctx.fillText(`Жало: ${temp.toFixed(0)} °C (315–355)`, 285, 60);
       ctx.fillStyle = '#1e293b';
-      ctx.fillRect(gx, 68, 130, 18);
+      ctx.fillRect(285, 68, 130, 18);
       ctx.fillStyle = 'rgba(34,197,94,0.35)';
-      ctx.fillRect(gx + 130 * ((315 - 220) / 200), 68, 130 * (40 / 200), 18);
+      ctx.fillRect(285 + 130 * ((315 - 220) / 200), 68, 130 * (40 / 200), 18);
       const pos = Math.max(0, Math.min(1, (temp - 220) / 200));
       ctx.fillStyle = temp >= 315 && temp <= 355 ? '#22c55e' : '#f97316';
-      ctx.fillRect(gx + pos * 126, 66, 4, 22);
+      ctx.fillRect(285 + pos * 126, 66, 4, 22);
 
       statusEl.innerHTML = `<span>Пайка: ${Math.round(jointProgress * 100)}%</span><span>${temp >= 315 && temp <= 355 ? 'ЗОНА ОК' : 'РЕГУЛИРОВКА'}</span>`;
       rafId = requestAnimationFrame(frame);
@@ -272,7 +253,6 @@
     btnRestart.onclick = () => { stopLoop(); startSolder(); };
   }
 
-  // ==================== 1 ЭТАЖ: СЛОМАЙ ГВОЗДЬ (nails) ====================
   function startNails() {
     optionsEl.style.display = 'none';
     hintEl.textContent = 'Евгенич: «Бери за шляпку и за остриё — удерживай усилие, чтобы согнуть и сломать гвоздь!»';
@@ -286,19 +266,11 @@
     btnRestart.style.display = 'none';
     resEl.textContent = '';
 
-    activeCleanup = bindHold(
-      btnPrimary,
-      () => { if (!done) holding = true; },
-      () => { holding = false; }
-    );
+    activeCleanup = bindHold(btnPrimary, () => { if (!done) holding = true; }, () => { holding = false; });
 
     const frame = () => {
       if (!done) {
-        if (holding) {
-          bend = Math.min(1, bend + 0.0095);
-        } else {
-          bend = Math.max(0, bend - 0.004);
-        }
+        bend = holding ? Math.min(1, bend + 0.0095) : Math.max(0, bend - 0.004);
         if (bend >= 1) {
           done = true;
           holding = false;
@@ -337,7 +309,6 @@
     btnRestart.onclick = () => { stopLoop(); startNails(); };
   }
 
-  // ==================== 1 ЭТАЖ: ПОДХОД СО ШТАНГОЙ (barbell) ====================
   function startBarbell() {
     optionsEl.style.display = 'none';
     hintEl.textContent = 'Эдуардыч: «Удерживай жим вверх до полного выпрямления, затем отпусти для опускания. Нужно 5 повторений!»';
@@ -354,11 +325,7 @@
     btnRestart.style.display = 'none';
     resEl.textContent = '';
 
-    activeCleanup = bindHold(
-      btnPrimary,
-      () => { if (!done) holding = true; },
-      () => { holding = false; }
-    );
+    activeCleanup = bindHold(btnPrimary, () => { if (!done) holding = true; }, () => { holding = false; });
 
     const frame = () => {
       if (!done) {
@@ -412,7 +379,6 @@
     btnRestart.onclick = () => { stopLoop(); startBarbell(); };
   }
 
-  // ==================== БАЗОВЫЕ МИНИ-ИГРЫ (0..6) ====================
   function drawMicroTexturePattern(targetCtx, kind, x, y, w, h) {
     targetCtx.save();
     targetCtx.fillStyle = '#0b1324';
