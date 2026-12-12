@@ -137,8 +137,19 @@ const navControls = document.querySelector('header .nav-controls');
 const renderer = new LabRenderer(canvas);
 const badgeCtrl = createSpinningBadgeController();
 
-let deletedIds = new Set(loadJson(STORAGE_KEYS.deleted, []));
-let customEquipment = loadJson(STORAGE_KEYS.editor, []);
+function normalizeCustomEquipment(raw) {
+  if (Array.isArray(raw)) return raw;
+  if (raw && typeof raw === 'object') {
+    if (Array.isArray(raw.items)) return raw.items;
+    if (Array.isArray(raw.customItems)) return raw.customItems;
+    if (Array.isArray(raw.equipment)) return raw.equipment;
+  }
+  return [];
+}
+
+const rawDeleted = loadJson(STORAGE_KEYS.deleted, []);
+let deletedIds = new Set(Array.isArray(rawDeleted) ? rawDeleted : []);
+let customEquipment = normalizeCustomEquipment(loadJson(STORAGE_KEYS.editor, []));
 let currentRoomId = 'floor1_corridor';
 let hoveredItem = null;
 let dragState = null;
@@ -658,3 +669,4 @@ function loop(now) {
 
 setRoom('floor1_corridor');
 requestAnimationFrame(loop);
+
