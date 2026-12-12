@@ -47,19 +47,76 @@ const EXTRA_FLOOR1_ROOMS = {
   floor1_gym_office: {
     id: 'floor1_gym_office',
     floorId: 'floor_1',
-    name: 'Кабинет со штангой (Б2 1.07)',
-    subtitle: '1 этаж • Эдуардыч, рабочий стол и стойка со штангой',
-    width: 980,
+    name: 'Большой кабинет Б2 1.07 • Зона Эдуардыча и рабочие места',
+    subtitle: '1 этаж • Часть большого кабинета Б2 1.07: место Эдуардыча, сетка рабочих мест (столы/сотрудники) и серая зона',
+    width: 1040,
     height: 680,
     isoCorner: 'bottom_right',
-    zones: [],
-    walls: [],
+    isMultiSuite: true,
+    suiteParts: [
+      { id: 'b2_107_ed_zone', name: 'Зона Эдуардыча (Б2 1.07)', x: 140, y: 150, w: 340, h: 380, color: '#0f766e' },
+      { id: 'b2_107_workstations', name: 'Рабочие места (столы / сотрудники)', x: 480, y: 150, w: 220, h: 380, color: '#1d4ed8' },
+      { id: 'b2_107_gray_zone', name: 'Серая зона (резерв)', x: 700, y: 150, w: 200, h: 380, color: '#475569' }
+    ],
+    zones: [
+      {
+        id: 'ed_work_spot',
+        label: 'ЭДУАРДЫЧ ТУТ\n(Б2 1.07)',
+        x: 185, y: 210, w: 220, h: 120,
+        type: 'highlight'
+      },
+      {
+        id: 'ws_slot_1',
+        label: 'РМ-1',
+        x: 515, y: 190, w: 62, h: 62,
+        type: 'workstation'
+      },
+      {
+        id: 'ws_slot_2',
+        label: 'РМ-2',
+        x: 605, y: 190, w: 62, h: 62,
+        type: 'workstation'
+      },
+      {
+        id: 'ws_slot_3',
+        label: 'РМ-3',
+        x: 515, y: 295, w: 62, h: 62,
+        type: 'workstation'
+      },
+      {
+        id: 'ws_slot_4',
+        label: 'РМ-4',
+        x: 605, y: 295, w: 62, h: 62,
+        type: 'workstation'
+      },
+      {
+        id: 'ws_slot_5',
+        label: 'РМ-5',
+        x: 515, y: 400, w: 62, h: 62,
+        type: 'workstation'
+      },
+      {
+        id: 'ws_slot_6',
+        label: 'РМ-6',
+        x: 605, y: 400, w: 62, h: 62,
+        type: 'workstation'
+      }
+    ],
+    walls: [
+      { x1: 140, y1: 150, x2: 900, y2: 150, thickness: 7 },
+      { x1: 140, y1: 150, x2: 140, y2: 530, thickness: 7 },
+      { x1: 140, y1: 530, x2: 900, y2: 530, thickness: 7 },
+      { x1: 900, y1: 150, x2: 900, y2: 530, thickness: 7 }
+    ],
+    doors: [
+      { x: 136, y: 255, w: 12, h: 64, color: '#38bdf8', open: true }
+    ],
     exits: [
-      { targetRoomId: 'floor1_corridor', label: '1 этаж • Коридор этажа', hint: 'Выйти в коридор 1 этажа' }
+      { targetRoomId: 'floor1_corridor', label: '1 этаж • Коридор этажа', hint: 'Выйти в коридор 1 этажа' },
+      { targetRoomId: 'floor1_suite', label: '1 этаж • Чайхона (Б2 1.08)', hint: 'Перейти в Чайхону' }
     ]
   }
 };
-
 const ALL_ROOMS = { ...ROOMS, ...EXTRA_FLOOR1_ROOMS };
 
 const EXTRA_FLOOR1_STAFF = [
@@ -669,4 +726,5 @@ function loop(now) {
 
 setRoom('floor1_corridor');
 requestAnimationFrame(loop);
+
 

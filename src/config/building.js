@@ -1,4 +1,4 @@
-export const FLOORS = [
+﻿export const FLOORS = [
   {
     id: 'basement',
     name: 'Подвал (-1 этаж)',
@@ -163,45 +163,52 @@ export const ROOMS = {
   floor1_suite: {
     id: 'floor1_suite',
     floorId: 'floor_1',
-    name: 'Кабинет 1 этажа (лестница в прессовый зал, лобби, 3×3 и 2×3 + кухонька)',
-    subtitle: '1 этаж • Вход: лестница в прессовый зал справа; прямо и направо — коридор ~2 м и лобби 2×2 м с кофемашиной; далее кабинеты 3×3 м и 2×3 м с кухонькой',
-    width: 1060,
+    name: 'Чайхона (Б2 1.08) • Саня, Макс, кофе и спуск',
+    subtitle: '1 этаж • Проёмы дверей открыты: вход слева, отсек Сани, отсек Макса, зона кофе и лестница-спуск в прессовый зал',
+    width: 1080,
     height: 680,
     isoCorner: 'bottom_right',
     isMultiSuite: true,
     suiteParts: [
-      { id: 'entry_hall', name: 'Вход и лестница вниз', x: 110, y: 150, w: 190, h: 360, color: '#475569' },
-      { id: 'short_corridor', name: 'Проход (~2 м)', x: 300, y: 150, w: 120, h: 130, color: '#64748b' },
-      { id: 'lobby_2x2', name: 'Лобби 2×2 м (кофемашина)', x: 420, y: 150, w: 160, h: 160, color: '#0284c7' },
-      { id: 'office_3x3', name: 'Кабинет 3×3 м', x: 420, y: 310, w: 220, h: 220, color: '#0f766e' },
-      { id: 'office_2x3_kitchen', name: 'Кабинет 2×3 м + кухонька', x: 640, y: 310, w: 240, h: 220, color: '#b45309' }
+      { id: 'chai_entry_coffee', name: 'Вход и зона кофе (Б2 1.08)', x: 110, y: 150, w: 220, h: 170, color: '#0284c7' },
+      { id: 'chai_stair_down', name: 'Спуск в прессовый зал', x: 330, y: 150, w: 190, h: 170, color: '#475569' },
+      { id: 'chai_sanya', name: 'Отсек Сани (3D / пайка)', x: 110, y: 320, w: 185, h: 210, color: '#0f766e' },
+      { id: 'chai_maxim', name: 'Отсек Макса (2 монитора)', x: 295, y: 320, w: 185, h: 210, color: '#1d4ed8' },
+      { id: 'chai_b2_107_part', name: 'Часть кабинета Б2 1.07 (Эдуардыч / серая зона)', x: 520, y: 150, w: 360, h: 380, color: '#334155' }
     ],
     stairs: {
-      x: 225,
+      x: 365,
       y: 175,
-      w: 62,
-      h: 170,
-      verticalSteps: true,
+      w: 110,
+      h: 64,
+      verticalSteps: false,
       label: 'Спуск в прессовый зал'
     },
-    zones: [],
+    zones: [
+      {
+        id: 'chai_gray_zone',
+        label: 'ПОКА СЕРАЯ ЗОНА\n(Б2 1.07)',
+        x: 545, y: 360, w: 310, h: 145,
+        type: 'restricted'
+      }
+    ],
     walls: [
-      { x1: 110, y1: 150, x2: 580, y2: 150, thickness: 7 },
-      { x1: 110, y1: 150, x2: 110, y2: 510, thickness: 7 },
-      { x1: 110, y1: 510, x2: 300, y2: 510, thickness: 7 },
-      { x1: 300, y1: 280, x2: 300, y2: 510, thickness: 7 },
-      { x1: 300, y1: 280, x2: 420, y2: 280, thickness: 7 },
-      { x1: 580, y1: 150, x2: 580, y2: 310, thickness: 7 },
-      { x1: 420, y1: 310, x2: 880, y2: 310, thickness: 7 },
-      { x1: 420, y1: 310, x2: 420, y2: 530, thickness: 7 },
-      { x1: 420, y1: 530, x2: 880, y2: 530, thickness: 7 },
-      { x1: 640, y1: 310, x2: 640, y2: 530, thickness: 7 },
-      { x1: 880, y1: 310, x2: 880, y2: 530, thickness: 7 }
+      { x1: 110, y1: 150, x2: 880, y2: 150, thickness: 7 },
+      { x1: 110, y1: 150, x2: 110, y2: 335, thickness: 7 },
+      { x1: 110, y1: 395, x2: 110, y2: 530, thickness: 7 },
+      { x1: 110, y1: 530, x2: 880, y2: 530, thickness: 7 },
+      { x1: 110, y1: 320, x2: 235, y2: 320, thickness: 7 },
+      { x1: 295, y1: 320, x2: 350, y2: 320, thickness: 7 },
+      { x1: 295, y1: 320, x2: 295, y2: 530, thickness: 7 },
+      { x1: 480, y1: 320, x2: 480, y2: 530, thickness: 7 },
+      { x1: 520, y1: 150, x2: 520, y2: 530, thickness: 7 },
+      { x1: 880, y1: 150, x2: 880, y2: 530, thickness: 7 }
     ],
     doors: [
-      { x: 106, y: 350, w: 10, h: 52, color: '#38bdf8' },
-      { x: 520, y: 306, w: 52, h: 10, color: '#22c55e' },
-      { x: 636, y: 395, w: 10, h: 52, color: '#f59e0b' }
+      { x: 106, y: 335, w: 12, h: 60, color: '#38bdf8', open: true },
+      { x: 235, y: 316, w: 60, h: 12, color: '#22c55e', open: true },
+      { x: 350, y: 316, w: 60, h: 12, color: '#38bdf8', open: true },
+      { x: 516, y: 215, w: 12, h: 60, color: '#f59e0b', open: true }
     ],
     exits: [
       {
@@ -211,17 +218,16 @@ export const ROOMS = {
       },
       {
         targetRoomId: 'press_hall',
-        label: 'Подвал (-1 этаж) • Прессовый зал (по лестнице)',
+        label: 'Подвал (-1 этаж) • Прессовый зал (спуск)',
         hint: 'Спуститься вниз по лестнице в прессовый зал'
       },
       {
-        targetRoomId: 'xray_lab',
-        label: '1 этаж • Лаборатория с микроскопом',
-        hint: 'Перейти в соседнюю лабораторию с радиомикроскопом'
+        targetRoomId: 'floor1_gym_office',
+        label: '1 этаж • Кабинет Б2 1.07 (Эдуардыч / рабочие места)',
+        hint: 'Перейти в смежный большой кабинет Б2 1.07'
       }
     ]
   },
-
   xray_lab: {
     id: 'xray_lab',
     floorId: 'floor_1',
