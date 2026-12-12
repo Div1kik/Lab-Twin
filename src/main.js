@@ -4870,3 +4870,30 @@ function openStaffProfileModal(npc) {
   }, true);
 })();
 // === DIRECT FLOOR1 CABINET CLICK FIX END ===
+
+// === FLOOR1 CLICK DIAGNOSTIC & FALLBACK START ===
+(function attachFloor1ClickDebugAndFallback() {
+  if (window.__floor1ClickDebugAttached) return;
+  window.__floor1ClickDebugAttached = true;
+
+  canvas.addEventListener('click', (e) => {
+    if (editMode) return;
+    const room = ROOMS && ROOMS[currentRoomId];
+    if (!room) return;
+
+    const rect = canvas.getBoundingClientRect();
+    const sx = ((e.clientX - rect.left) / Math.max(1, rect.width)) * canvas.width;
+    const sy = ((e.clientY - rect.top) / Math.max(1, rect.height)) * canvas.height;
+    const h3 = (renderer && typeof renderer.hitTestFloor1Full3D === 'function')
+      ? renderer.hitTestFloor1Full3D(sx, sy, room)
+      : null;
+
+    console.log('[LabTwin click]', { currentRoomId, sx: Math.round(sx), sy: Math.round(sy), h3 });
+
+    if (h3 && h3.data && h3.data.targetRoomId && ROOMS[h3.data.targetRoomId]) {
+      e.stopImmediatePropagation();
+      setRoom(h3.data.targetRoomId);
+    }
+  }, true);
+})();
+// === FLOOR1 CLICK DIAGNOSTIC & FALLBACK END ===
