@@ -168,14 +168,6 @@ export const ROOMS = {
     width: 780,
     height: 540,
     isoCorner: 'bottom_right',
-    isMultiSuite: true,
-    suiteParts: [
-      { id: 'chai_entry_coffee', name: 'Вход и кофе (Б2 1.08)', x: 80, y: 90, w: 220, h: 165, color: '#0284c7' },
-      { id: 'chai_stair_down', name: 'Спуск в прессовый зал', x: 300, y: 90, w: 190, h: 165, color: '#475569' },
-      { id: 'chai_sanya', name: 'Отсек Сани (3D / пайка)', x: 80, y: 255, w: 185, h: 195, color: '#0f766e' },
-      { id: 'chai_maxim', name: 'Отсек Макса (2 монитора)', x: 265, y: 255, w: 185, h: 195, color: '#1d4ed8' },
-      { id: 'chai_b2_107_part', name: 'Часть Б2 1.07 (Эдуардыч / серая зона)', x: 490, y: 90, w: 220, h: 360, color: '#334155' }
-    ],
     stairs: {
       x: 330,
       y: 112,
@@ -277,4 +269,5 @@ export const ROOMS = {
     ]
   }
 };
+
 

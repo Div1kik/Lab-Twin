@@ -62,21 +62,8 @@ const EXTRA_FLOOR1_ROOMS = {
     width: 760,
     height: 520,
     isoCorner: 'bottom_right',
-    isMultiSuite: true,
-    suiteParts: [
-      { id: 'b2_107_ed_zone', name: 'Эдуардыч тут (Б2 1.07)', x: 80, y: 80, w: 250, h: 360, color: '#0f766e' },
-      { id: 'b2_107_workstations', name: 'Рабочие места', x: 330, y: 80, w: 185, h: 360, color: '#1d4ed8' },
-      { id: 'b2_107_gray_zone', name: 'Серая зона', x: 515, y: 80, w: 175, h: 360, color: '#475569' }
-    ],
-    zones: [
-      { id: 'ed_work_spot', label: 'ЭДУАРДЫЧ ТУТ\n(Б2 1.07)', x: 110, y: 125, w: 190, h: 115, type: 'highlight' },
-      { id: 'ws_slot_1', label: 'РМ-1', x: 355, y: 115, w: 58, h: 58, type: 'workstation' },
-      { id: 'ws_slot_2', label: 'РМ-2', x: 435, y: 115, w: 58, h: 58, type: 'workstation' },
-      { id: 'ws_slot_3', label: 'РМ-3', x: 355, y: 210, w: 58, h: 58, type: 'workstation' },
-      { id: 'ws_slot_4', label: 'РМ-4', x: 435, y: 210, w: 58, h: 58, type: 'workstation' },
-      { id: 'ws_slot_5', label: 'РМ-5', x: 355, y: 305, w: 58, h: 58, type: 'workstation' },
-      { id: 'ws_slot_6', label: 'РМ-6', x: 435, y: 305, w: 58, h: 58, type: 'workstation' }
-    ],
+    zones: [],
+
     walls: [
       { x1: 80, y1: 80, x2: 690, y2: 80, thickness: 7 },
       { x1: 80, y1: 80, x2: 80, y2: 440, thickness: 7 },
@@ -712,6 +699,7 @@ function loop(now) {
 
 setRoom('floor1_corridor');
 requestAnimationFrame(loop);
+
 
 
 
