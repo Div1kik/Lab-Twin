@@ -20,11 +20,16 @@ const EXTRA_FLOOR1_ROOMS = {
     floorId: 'floor_1',
     name: 'Кабинет «Гвозди» (Б2 1.10)',
     subtitle: '1 этаж • Александр (Евгенич) и стенд силового излома гвоздя',
-    width: 960,
-    height: 680,
+    width: 660,
+    height: 500,
     isoCorner: 'bottom_right',
     zones: [],
-    walls: [],
+    walls: [
+      { x1: 70, y1: 80, x2: 590, y2: 80, thickness: 7 },
+      { x1: 70, y1: 80, x2: 70, y2: 430, thickness: 7 },
+      { x1: 70, y1: 430, x2: 590, y2: 430, thickness: 7 },
+      { x1: 590, y1: 80, x2: 590, y2: 430, thickness: 7 }
+    ],
     exits: [
       { targetRoomId: 'floor1_corridor', label: '1 этаж • Коридор этажа', hint: 'Выйти в коридор 1 этажа' },
       { targetRoomId: 'floor1_suite', label: '1 этаж • Чайхона (Б2 1.08)', hint: 'Перейти в Чайхону' }
@@ -35,11 +40,16 @@ const EXTRA_FLOOR1_ROOMS = {
     floorId: 'floor_1',
     name: 'Большой офис (Б2 1.06)',
     subtitle: '1 этаж • 4 рабочих места с двумя мониторами',
-    width: 1020,
-    height: 680,
+    width: 720,
+    height: 520,
     isoCorner: 'bottom_right',
     zones: [],
-    walls: [],
+    walls: [
+      { x1: 70, y1: 80, x2: 650, y2: 80, thickness: 7 },
+      { x1: 70, y1: 80, x2: 70, y2: 440, thickness: 7 },
+      { x1: 70, y1: 440, x2: 650, y2: 440, thickness: 7 },
+      { x1: 650, y1: 80, x2: 650, y2: 440, thickness: 7 }
+    ],
     exits: [
       { targetRoomId: 'floor1_corridor', label: '1 этаж • Коридор этажа', hint: 'Выйти в коридор 1 этажа' }
     ]
@@ -47,69 +57,34 @@ const EXTRA_FLOOR1_ROOMS = {
   floor1_gym_office: {
     id: 'floor1_gym_office',
     floorId: 'floor_1',
-    name: 'Большой кабинет Б2 1.07 • Зона Эдуардыча и рабочие места',
-    subtitle: '1 этаж • Часть большого кабинета Б2 1.07: место Эдуардыча, сетка рабочих мест (столы/сотрудники) и серая зона',
-    width: 1040,
-    height: 680,
+    name: 'Кабинет Б2 1.07 • Эдуардыч и рабочие места',
+    subtitle: '1 этаж • Часть большого кабинета Б2 1.07: место Эдуардыча, рабочие места и серая зона',
+    width: 760,
+    height: 520,
     isoCorner: 'bottom_right',
     isMultiSuite: true,
     suiteParts: [
-      { id: 'b2_107_ed_zone', name: 'Зона Эдуардыча (Б2 1.07)', x: 140, y: 150, w: 340, h: 380, color: '#0f766e' },
-      { id: 'b2_107_workstations', name: 'Рабочие места (столы / сотрудники)', x: 480, y: 150, w: 220, h: 380, color: '#1d4ed8' },
-      { id: 'b2_107_gray_zone', name: 'Серая зона (резерв)', x: 700, y: 150, w: 200, h: 380, color: '#475569' }
+      { id: 'b2_107_ed_zone', name: 'Эдуардыч тут (Б2 1.07)', x: 80, y: 80, w: 250, h: 360, color: '#0f766e' },
+      { id: 'b2_107_workstations', name: 'Рабочие места', x: 330, y: 80, w: 185, h: 360, color: '#1d4ed8' },
+      { id: 'b2_107_gray_zone', name: 'Серая зона', x: 515, y: 80, w: 175, h: 360, color: '#475569' }
     ],
     zones: [
-      {
-        id: 'ed_work_spot',
-        label: 'ЭДУАРДЫЧ ТУТ\n(Б2 1.07)',
-        x: 185, y: 210, w: 220, h: 120,
-        type: 'highlight'
-      },
-      {
-        id: 'ws_slot_1',
-        label: 'РМ-1',
-        x: 515, y: 190, w: 62, h: 62,
-        type: 'workstation'
-      },
-      {
-        id: 'ws_slot_2',
-        label: 'РМ-2',
-        x: 605, y: 190, w: 62, h: 62,
-        type: 'workstation'
-      },
-      {
-        id: 'ws_slot_3',
-        label: 'РМ-3',
-        x: 515, y: 295, w: 62, h: 62,
-        type: 'workstation'
-      },
-      {
-        id: 'ws_slot_4',
-        label: 'РМ-4',
-        x: 605, y: 295, w: 62, h: 62,
-        type: 'workstation'
-      },
-      {
-        id: 'ws_slot_5',
-        label: 'РМ-5',
-        x: 515, y: 400, w: 62, h: 62,
-        type: 'workstation'
-      },
-      {
-        id: 'ws_slot_6',
-        label: 'РМ-6',
-        x: 605, y: 400, w: 62, h: 62,
-        type: 'workstation'
-      }
+      { id: 'ed_work_spot', label: 'ЭДУАРДЫЧ ТУТ\n(Б2 1.07)', x: 110, y: 125, w: 190, h: 115, type: 'highlight' },
+      { id: 'ws_slot_1', label: 'РМ-1', x: 355, y: 115, w: 58, h: 58, type: 'workstation' },
+      { id: 'ws_slot_2', label: 'РМ-2', x: 435, y: 115, w: 58, h: 58, type: 'workstation' },
+      { id: 'ws_slot_3', label: 'РМ-3', x: 355, y: 210, w: 58, h: 58, type: 'workstation' },
+      { id: 'ws_slot_4', label: 'РМ-4', x: 435, y: 210, w: 58, h: 58, type: 'workstation' },
+      { id: 'ws_slot_5', label: 'РМ-5', x: 355, y: 305, w: 58, h: 58, type: 'workstation' },
+      { id: 'ws_slot_6', label: 'РМ-6', x: 435, y: 305, w: 58, h: 58, type: 'workstation' }
     ],
     walls: [
-      { x1: 140, y1: 150, x2: 900, y2: 150, thickness: 7 },
-      { x1: 140, y1: 150, x2: 140, y2: 530, thickness: 7 },
-      { x1: 140, y1: 530, x2: 900, y2: 530, thickness: 7 },
-      { x1: 900, y1: 150, x2: 900, y2: 530, thickness: 7 }
+      { x1: 80, y1: 80, x2: 690, y2: 80, thickness: 7 },
+      { x1: 80, y1: 80, x2: 80, y2: 440, thickness: 7 },
+      { x1: 80, y1: 440, x2: 690, y2: 440, thickness: 7 },
+      { x1: 690, y1: 80, x2: 690, y2: 440, thickness: 7 }
     ],
     doors: [
-      { x: 136, y: 255, w: 12, h: 64, color: '#38bdf8', open: true }
+      { x: 76, y: 180, w: 12, h: 60, color: '#38bdf8', open: true }
     ],
     exits: [
       { targetRoomId: 'floor1_corridor', label: '1 этаж • Коридор этажа', hint: 'Выйти в коридор 1 этажа' },
@@ -334,12 +309,23 @@ function syncHeaderUI() {
   editBtn.textContent = renderer.editMode ? 'Редактор: ВКЛ' : 'Редактор / Удаление';
 }
 
+function fitRoomToView(room) {
+  if (!room || !renderer) return;
+  renderer.resetCamera();
+  if (typeof renderer.zoom === 'number') {
+    const baseW = room.width || 900;
+    const baseH = room.height || 680;
+    const targetScale = Math.min(1.15, Math.max(0.75, Math.min(920 / baseW, 620 / baseH)));
+    renderer.zoom = Number(targetScale.toFixed(2));
+  }
+}
+
 function setRoom(roomId) {
   if (!ALL_ROOMS[roomId]) return;
   currentRoomId = roomId;
   hoveredItem = null;
   renderer.selectedId = null;
-  renderer.resetCamera();
+  fitRoomToView(ALL_ROOMS[roomId]);
   syncHeaderUI();
 }
 
@@ -726,5 +712,6 @@ function loop(now) {
 
 setRoom('floor1_corridor');
 requestAnimationFrame(loop);
+
 
 
