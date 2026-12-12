@@ -1,4 +1,4 @@
-import { FLOORS, ROOMS } from './config/building.js';
+﻿import { FLOORS, ROOMS } from './config/building.js';
 import { EQUIPMENT } from './config/equipment.js';
 import { STAFF } from './config/staff.js';
 import { LabRenderer } from './render/LabRenderer.js';
@@ -4820,3 +4820,53 @@ function openStaffProfileModal(npc) {
   }, true);
 })();
 // === FLOOR1 ROOM CLICK DIALOG FIX END ===
+
+// === DIRECT FLOOR1 CABINET CLICK FIX START ===
+(function fixDirectFloor1CabinetClick() {
+  if (window.__directFloor1CabinetClickFixed) return;
+  window.__directFloor1CabinetClickFixed = true;
+
+  function resolveFloor1Hit(clientX, clientY) {
+    const room = ROOMS[currentRoomId];
+    if (!room) return null;
+    const rect = canvas.getBoundingClientRect();
+    const sx = ((clientX - rect.left) / Math.max(1, rect.width)) * canvas.width;
+    const sy = ((clientY - rect.top) / Math.max(1, rect.height)) * canvas.height;
+
+    if (renderer && typeof renderer.hitTestFloor1Full3D === 'function') {
+      const h3 = renderer.hitTestFloor1Full3D(sx, sy, room);
+      if (h3 && h3.data) return h3;
+    }
+
+    if (renderer && typeof renderer.screenToWorld === 'function' && typeof renderer._getFloor1InteractiveSpots3D === 'function') {
+      const wp = renderer.screenToWorld(sx, sy, room);
+      const spots = renderer._getFloor1InteractiveSpots3D(room, 28, 36, room.width || 980, room.height || 548) || [];
+      for (let i = spots.length - 1; i >= 0; i--) {
+        const s = spots[i];
+        if (wp.x >= s.x && wp.x <= s.x + s.w && wp.y >= s.y && wp.y <= s.y + s.h) {
+          return { kind: 'spot3d', data: s };
+        }
+      }
+    }
+    return null;
+  }
+
+  canvas.addEventListener('click', (e) => {
+    if (editMode || !currentRoomId || !currentRoomId.startsWith('floor1_')) return;
+    const hit = resolveFloor1Hit(e.clientX, e.clientY);
+    if (!hit || !hit.data) return;
+
+    const spot = hit.data;
+    if (spot.minigame && typeof window.__runFloor1Minigame === 'function') {
+      e.stopImmediatePropagation();
+      window.__runFloor1Minigame(spot.minigame);
+      return;
+    }
+
+    if (spot.targetRoomId && ROOMS[spot.targetRoomId]) {
+      e.stopImmediatePropagation();
+      setRoom(spot.targetRoomId);
+    }
+  }, true);
+})();
+// === DIRECT FLOOR1 CABINET CLICK FIX END ===
