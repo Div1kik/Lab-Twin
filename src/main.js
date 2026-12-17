@@ -3,6 +3,8 @@ import { EQUIPMENT } from './config/equipment.js';
 import { STAFF } from './config/staff.js';
 import { LabRenderer } from './render/LabRenderer.js';
 import { renderMiniGame } from './minigames/MiniGames.js';
+import { mountSkillGame } from './minigames/SkillGames.js';
+import { escapeHtml } from './ui/safeHtml.js';
 
 const canvas = document.getElementById('labCanvas');
 const renderer = new LabRenderer(canvas);
@@ -60,8 +62,6 @@ mobileStyle.textContent = `
   }
     @media (max-width: 768px) {
     .editor-bar {
-      top: calc(6px + env(safe-area-inset-top)) !important;
-      bottom: auto !important;
       padding: 3px 6px !important;
       gap: 3px !important;
       max-width: 96vw !important;
@@ -244,7 +244,7 @@ function openStaffEditorModal(npc) {
   openModal(`
     <div class="modal-header">
       <div>
-        <div class="modal-title">Сотрудник: ${npc.name}</div>
+        <div class="modal-title">Сотрудник: ${escapeHtml(npc.name)}</div>
         <div class="modal-tag">Профиль и спецодежда · Маршрут задаётся прямо на карте</div>
       </div>
       <button id="mClose">✕</button>
@@ -252,15 +252,15 @@ function openStaffEditorModal(npc) {
     <div class="modal-body" style="display:flex;flex-direction:column;gap:9px;">
       <label style="display:flex;flex-direction:column;gap:4px;font-size:12px;">
         <span>Имя сотрудника</span>
-        <input id="stName" type="text" value="${npc.name}" style="background:#0f172a;color:#f8fafc;border:1px solid #475569;border-radius:6px;padding:6px 8px;" />
+        <input id="stName" type="text" value="${escapeHtml(npc.name)}" style="background:#0f172a;color:#f8fafc;border:1px solid #475569;border-radius:6px;padding:6px 8px;" />
       </label>
       <label style="display:flex;flex-direction:column;gap:4px;font-size:12px;">
         <span>Должность / специализация</span>
-        <input id="stRole" type="text" value="${npc.role || ''}" style="background:#0f172a;color:#f8fafc;border:1px solid #475569;border-radius:6px;padding:6px 8px;" />
+        <input id="stRole" type="text" value="${escapeHtml(npc.role || '')}" style="background:#0f172a;color:#f8fafc;border:1px solid #475569;border-radius:6px;padding:6px 8px;" />
       </label>
       <label style="display:flex;flex-direction:column;gap:4px;font-size:12px;">
         <span>Текущая задача</span>
-        <input id="stStatus" type="text" value="${npc.status || ''}" style="background:#0f172a;color:#f8fafc;border:1px solid #475569;border-radius:6px;padding:6px 8px;" />
+        <input id="stStatus" type="text" value="${escapeHtml(npc.status || '')}" style="background:#0f172a;color:#f8fafc;border:1px solid #475569;border-radius:6px;padding:6px 8px;" />
       </label>
       <div style="display:flex;gap:6px;flex-wrap:wrap;">${presetHtml}</div>
       <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;font-size:12px;">
@@ -414,7 +414,12 @@ function setEditorTool(tool) {
 }
 
 function toggleEditMode(force) {
-  editMode = typeof force === 'boolean' ? force : !editMode;
+  const wantEdit = typeof force === 'boolean' ? force : !editMode;
+  // Редактор и режим игры несовместимы: вход в редактор сначала выключает игру за персонажа.
+  if (wantEdit && typeof window.__isPlayModeActive === 'function' && window.__isPlayModeActive()) {
+    if (typeof window.__exitPlayMode === 'function') window.__exitPlayMode();
+  }
+  editMode = wantEdit;
   renderer.editMode = editMode;
   if (!editMode) {
     selectedEq = null;
@@ -549,7 +554,14 @@ edDelete.onclick = () => {
 };
 
 window.addEventListener('keydown', (e) => {
-  if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')) return;
+  if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT' || e.target.tagName === 'TEXTAREA' || e.target.isContentEditable)) return;
+  // В режиме игры клавиша E — это «взаимодействовать», а не переключатель редактора.
+  if (typeof window.__isPlayModeActive === 'function' && window.__isPlayModeActive()) return;
+  // Не переключаем редактор, пока открыто модальное окно или бейдж достижения.
+  const backdropEl = document.getElementById('modalBackdrop');
+  const badgeEl = document.getElementById('spinningBadgeOverlay');
+  if ((backdropEl && backdropEl.classList.contains('open')) || (badgeEl && badgeEl.style.display !== 'none' && badgeEl.style.display !== '')) return;
+  if (e.key === 'Escape' && editMode) { toggleEditMode(false); return; }
   if (e.key === 'e' || e.key === 'E' || e.key === 'у' || e.key === 'У') toggleEditMode();
   if ((e.key === 'q' || e.key === 'Q' || e.key === 'й' || e.key === 'Й') && editMode && edTool === 'eq' && selectedEq) {
     rotateSelected();
@@ -632,7 +644,7 @@ edExport.onclick = () => {
       </div>
       <button id="mClose">✕</button>
     </div>
-    <textarea readonly style="width:100%;height:260px;background:#0f172a;color:#38bdf8;border:1px solid #334155;border-radius:8px;padding:10px;font-family:monospace;font-size:12px;">${dump}</textarea>
+    <textarea readonly style="width:100%;height:260px;background:#0f172a;color:#38bdf8;border:1px solid #334155;border-radius:8px;padding:10px;font-family:monospace;font-size:12px;">${escapeHtml(dump)}</textarea>
   `);
   modalContent.querySelector('#mClose').onclick = closeModal;
 };
@@ -718,7 +730,104 @@ function openModal(html) {
   backdrop.classList.add('open');
 }
 
+// ==================== МИНИ-ИГРЫ ПРОФЕССИЙ (SkillGames) ====================
+const SKILL_GAME_META = {
+  nails: {
+    title: 'Стенд «Сломай гвоздь руками»',
+    tag: 'Александр (Евгенич) • гни гвоздь вверх, переворачивай и гни вниз; точный перегиб в зелёной зоне экономит итерации',
+    badge: ['Мастер гвоздей', 'Ты сломал стальной гвоздь голыми руками — металл раскалился и не выдержал перегибов!']
+  },
+  barbell: {
+    title: 'Жим штанги',
+    tag: 'Эдуардыч • подход с небольшой штангой в кабинете',
+    badge: ['Атлет-геотехник', 'Подход выполнен чисто: 5 повторений с фиксацией в верхней точке.']
+  },
+  printer: {
+    title: '3D-принтер',
+    tag: 'Саня • калибровка стола, нагрев сопла и печать держателя датчика',
+    badge: ['Оператор 3D-печати', 'Деталь напечатана: точный зазор, сопло 215°C и ровный первый слой.']
+  },
+  solder: {
+    title: 'Паяльная станция',
+    tag: 'Саня • пайка пяти контактов и прозвонка цепи',
+    badge: ['Мастер пайки', 'Все пять контактов запаяны, цепь прозвонена — 0.12 Ом.']
+  },
+  microscope: {
+    title: 'Радиомикроскоп',
+    tag: 'Юлия • фокусировка шлифа и определение минерала',
+    badge: ['Минералог', 'Ты сфокусировал радиомикроскоп и верно определил минерал по текстуре.']
+  }
+};
+
+function grantSkillAchievement(kind) {
+  const meta = SKILL_GAME_META[kind];
+  if (!meta) return;
+  const ACH_KEY = 'labtwin_skill_achievements_v1';
+  let state = {};
+  try { state = JSON.parse(localStorage.getItem(ACH_KEY) || '{}') || {}; } catch (_) {}
+  if (state[kind]) return;
+  state[kind] = Date.now();
+  try { localStorage.setItem(ACH_KEY, JSON.stringify(state)); } catch (_) {}
+  if (typeof window.__showLabBadge === 'function') {
+    window.__showLabBadge(meta.badge[0], meta.badge[1]);
+  } else {
+    showToast(`Новое достижение: ${meta.badge[0]}`, 'success');
+  }
+}
+
+function openSkillGame(kind) {
+  const meta = SKILL_GAME_META[kind] || { title: 'Мини-игра', tag: 'Демо-режим' };
+  if (activeSkillGame) {
+    try { activeSkillGame.destroy(); } catch (_) {}
+    activeSkillGame = null;
+  }
+  openModal(`
+    <div class="modal-header">
+      <div>
+        <div class="modal-title">${escapeHtml(meta.title)}</div>
+        <div class="modal-tag">${escapeHtml(meta.tag)}</div>
+      </div>
+      <button id="mClose">✕</button>
+    </div>
+    <div class="modal-body" id="skillGameBody"></div>
+  `);
+  modalContent.querySelector('#mClose').onclick = closeModal;
+  const body = modalContent.querySelector('#skillGameBody');
+  activeSkillGame = mountSkillGame(kind, body, {
+    onComplete: (msg) => {
+      showToast(msg, 'success');
+      grantSkillAchievement(kind);
+    }
+  });
+}
+
+// Неблокирующее уведомление (замена alert для демо-режима).
+function showToast(message, tone = 'info') {
+  let host = document.getElementById('ltToastHost');
+  if (!host) {
+    host = document.createElement('div');
+    host.id = 'ltToastHost';
+    host.setAttribute('aria-live', 'polite');
+    document.body.appendChild(host);
+  }
+  const toast = document.createElement('div');
+  toast.className = `lt-toast lt-toast--${tone}`;
+  toast.textContent = String(message || '');
+  host.appendChild(toast);
+  requestAnimationFrame(() => toast.classList.add('lt-toast--in'));
+  setTimeout(() => {
+    toast.classList.remove('lt-toast--in');
+    setTimeout(() => toast.remove(), 260);
+  }, 3200);
+}
+
+let activeSkillGame = null;
+
 function closeModal() {
+  if (activeSkillGame) {
+    try { activeSkillGame.destroy(); } catch (_) {}
+    activeSkillGame = null;
+  }
   backdrop.classList.remove('open');
 }
 
@@ -1127,13 +1236,13 @@ canvas.addEventListener('click', (e) => {
     openModal(`
       <div class="modal-header">
         <div>
-          <div class="modal-title">${npc.name}</div>
-          <div class="modal-tag">${npc.role}</div>
+          <div class="modal-title">${escapeHtml(npc.name)}</div>
+          <div class="modal-tag">${escapeHtml(npc.role)}</div>
         </div>
         <button id="mClose">✕</button>
       </div>
       <div class="modal-body">
-        <p><strong>Текущая задача:</strong> ${npc.status}</p>
+        <p><strong>Текущая задача:</strong> ${escapeHtml(npc.status)}</p>
         <p style="margin-top:8px;font-size:12px;color:#94a3b8;">
           Модуль коммуникации портала: в полной версии здесь будет доступен прямой чат с сотрудником и запись на экскурсию в лабораторию.
         </p>
@@ -1145,10 +1254,10 @@ canvas.addEventListener('click', (e) => {
     `);
     modalContent.querySelector('#mClose').onclick = closeModal;
     modalContent.querySelector('#mTour').onclick = () => {
-      alert(`Заявка на экскурсию к сотруднику (${npc.name}) сформирована (демо-режим).`);
+      showToast(`Заявка на экскурсию к сотруднику «${npc.name}» сформирована (демо-режим).`, 'success');
     };
     modalContent.querySelector('#mChat').onclick = () => {
-      alert(`Открытие корпоративного чата с ${npc.name} будет подключено при интеграции с порталом.`);
+      showToast(`Чат с «${npc.name}» появится при интеграции с корпоративным порталом (демо-режим).`, 'info');
     };
   }
 });
@@ -1266,6 +1375,8 @@ function updateDoorsForStaff(room, staffList) {
 let bballTick = 0;
 function updateBasketballMatch(room, staffList) {
   if (!room || !room.isBasketballCourt) return;
+  if (room._hallDim) return;
+  if ((room.sportMode || 'basketball') === 'fitness') return;
   const players = staffList.filter((n) => n.roomId === 'sports_hall' && (n.team === 'blue' || n.team === 'orange'));
   if (players.length < 10) return;
 
@@ -1609,8 +1720,16 @@ function syncSportsHallRuntime() {
 }
 
 function loop() {
-updateBasketballMatch(ROOMS[currentRoomId], npcState);
+  // Не тратим CPU/батарею, пока вкладка или приложение свёрнуто.
+  if (document.hidden) {
+    requestAnimationFrame(loop);
+    return;
+  }
+  updateBasketballMatch(ROOMS[currentRoomId], npcState);
+  if (typeof syncSportsHallRuntime === 'function') syncSportsHallRuntime();
+  if (typeof window.__updatePlayMode === 'function') window.__updatePlayMode(1 / 60);
   for (const npc of npcState) {
+    if (npc._isPlayer) continue;
     if (npc.roomId === 'sports_hall') continue;
     const npcRoom = ROOMS[npc.roomId];
     if (!editMode || dragAction !== 'npc_move' || selectedStaff !== npc) {
@@ -1685,13 +1804,13 @@ function openStaffProfileModal(npc) {
   openModal(`
     <div class="modal-header">
       <div>
-        <div class="modal-title">${npc.name}</div>
-        <div class="modal-tag">${npc.role || 'Сотрудник лаборатории'}</div>
+        <div class="modal-title">${escapeHtml(npc.name)}</div>
+        <div class="modal-tag">${escapeHtml(npc.role || 'Сотрудник лаборатории')}</div>
       </div>
       <button id="mClose">✕</button>
     </div>
     <div class="modal-body">
-      <p><strong>Текущая задача:</strong> ${npc.status || 'Работает в зале'}</p>
+      <p><strong>Текущая задача:</strong> ${escapeHtml(npc.status || 'Работает в зале')}</p>
       <p style="margin-top:8px;font-size:12px;color:#94a3b8;">
         Модуль коммуникации портала: в полной версии здесь будет доступен прямой чат с сотрудником и запись на экскурсию в лабораторию.
       </p>
@@ -1707,9 +1826,9 @@ function openStaffProfileModal(npc) {
     closeBtn.addEventListener('touchend', (e) => { e.preventDefault(); e.stopPropagation(); closeModal(); }, { passive: false });
   }
   const tourBtn = modalContent.querySelector('#mTour');
-  if (tourBtn) tourBtn.onclick = () => alert(`Заявка на экскурсию к сотруднику (${npc.name}) сформирована (демо-режим).`);
+  if (tourBtn) tourBtn.onclick = () => showToast(`Заявка на экскурсию к сотруднику «${npc.name}» сформирована (демо-режим).`, 'success');
   const chatBtn = modalContent.querySelector('#mChat');
-  if (chatBtn) chatBtn.onclick = () => alert(`Открытие корпоративного чата с ${npc.name} будет подключено при интеграции с порталом.`);
+  if (chatBtn) chatBtn.onclick = () => showToast(`Чат с «${npc.name}» появится при интеграции с корпоративным порталом (демо-режим).`, 'info');
 }
 
 (function attachMobileStaffTap() {
@@ -2354,9 +2473,10 @@ function openStaffProfileModal(npc) {
     ];
   }
 
-  // Клик по лестнице в узкой левой части переводит в прессовый зал
+  // Клик по лестнице в узкой левой части переводит в прессовый зал (только плоский план; в 3D работает хит-тест спотов)
   canvas.addEventListener('click', (e) => {
     if (editMode || currentRoomId !== 'floor1_suite') return;
+    if (renderer && typeof renderer.isIsoActive === 'function' && renderer.isIsoActive(ROOMS.floor1_suite)) return;
     const pt = getCanvasPos(e);
     if (
       pt.x >= STAIR_HITBOX.x &&
@@ -2365,7 +2485,7 @@ function openStaffProfileModal(npc) {
       pt.y <= STAIR_HITBOX.y + STAIR_HITBOX.h
     ) {
       e.stopPropagation();
-      if (ROOMS && ROOMS.press_hall) setRoom('floor1_corridor');
+      if (ROOMS && ROOMS.press_hall) setRoom('press_hall');
     }
   }, true);
 
@@ -2831,8 +2951,16 @@ function openStaffProfileModal(npc) {
     if (!hit) return;
 
     e.stopImmediatePropagation();
+    if (hit.kind === 'spot3d' && hit.data) {
+      if (typeof window.__handleFloor1SpotClick === 'function') {
+        window.__handleFloor1SpotClick(hit.data);
+      } else if (hit.data.targetRoomId && ROOMS[hit.data.targetRoomId]) {
+        setRoom(hit.data.targetRoomId);
+      }
+      return;
+    }
     if (hit.kind === 'stair3d') {
-      if (ROOMS.press_hall) setRoom('floor1_corridor');
+      if (ROOMS.press_hall) setRoom('press_hall');
       return;
     }
     if (hit.kind === 'shaft') {
@@ -2893,8 +3021,7 @@ function openStaffProfileModal(npc) {
     const ctx = (renderer && renderer.ctx) ? renderer.ctx : canvas.getContext('2d');
     if (!ctx) return;
 
-    const x0 = 28, y0 = 36;
-    const stX = x0 + 44, stY = y0 + 52, stW = 76, stH = 245;
+    const stX = 500, stY = 100, stW = 180, stH = 120;
     const isIso = renderer && typeof renderer.isIsoActive === 'function' && renderer.isIsoActive(ROOMS.floor1_suite);
 
     ctx.save();
@@ -2960,7 +3087,7 @@ function openStaffProfileModal(npc) {
 
     if (hitStairs && ROOMS.press_hall) {
       e.stopImmediatePropagation();
-      setRoom('floor1_corridor');
+      setRoom('press_hall');
     }
   }, true);
 })();
@@ -3172,11 +3299,10 @@ function openStaffProfileModal(npc) {
         });
       } else {
         Object.assign(existing, spec);
-        if (spec.pose === 'sit_type' || spec.pose === 'lift_barbell') {
-          existing.waypoints = [{ roomId: spec.roomId, x: spec.x, y: spec.y }];
-          existing.wpIndex = 0;
-          existing.waitTimer = 999999;
-        }
+        // Сотрудники, привязанные к рабочему месту, стоят/сидят на месте и выполняют своё действие.
+        existing.waypoints = [{ roomId: spec.roomId, x: spec.x, y: spec.y }];
+        existing.wpIndex = 0;
+        existing.waitTimer = 999999;
       }
     };
 
@@ -3188,10 +3314,11 @@ function openStaffProfileModal(npc) {
       status: 'Калибрует 3D-принтер и паяет шлейф датчиков',
       color: '#0284c7',
       pose: 'stand',
+      activityCycle: ['printer', 'soldering'],
       avatar: { hair: '#1e293b', shirt: '#0284c7', skin: '#f1c29b', pants: '#0f172a' },
       roomId: 'floor1_suite',
-      x: 185,
-      y: 395
+      x: 178,
+      y: 452
     });
 
     upsert({
@@ -3201,10 +3328,11 @@ function openStaffProfileModal(npc) {
       status: 'Сидит за столом с двумя мониторами, оформляет протоколы',
       color: '#1d4ed8',
       pose: 'sit_type',
+      activity: 'typing',
       avatar: { hair: '#334155', shirt: '#1d4ed8', skin: '#f1c29b', pants: '#1e293b' },
       roomId: 'floor1_suite',
-      x: 382,
-      y: 378
+      x: 612,
+      y: 458
     });
 
     // Кабинет с гвоздями
@@ -3236,6 +3364,7 @@ function openStaffProfileModal(npc) {
         status: 'Печатает на клавиатуре, сверяет данные на двух мониторах',
         color: shirt,
         pose: 'sit_type',
+        activity: 'typing',
         avatar: { hair: '#1e293b', shirt, skin: '#f1c29b', pants: '#0f172a' },
         roomId: 'floor1_openspace',
         x,
@@ -3361,6 +3490,8 @@ function openStaffProfileModal(npc) {
 
   // ==================== МИНИ-ИГРЫ НОВЫХ КАБИНЕТОВ ====================
   function openOfficeMiniGame(kind) {
+    openSkillGame(kind);
+    return;
     if (kind === 'nails') {
       let bend = 0;
       const renderNails = () => {
@@ -3478,48 +3609,67 @@ function openStaffProfileModal(npc) {
 
   let meetings = loadMeetings();
 
+  const MINIGAME_LABELS = {
+    nails: '🔨 Сломай гвоздь',
+    barbell: '🏋️ Жим штанги',
+    printer: '🖨️ 3D-печать',
+    solder: '🔧 Пайка платы',
+    microscope: '🔬 Радиомикроскоп'
+  };
+
   function openSpotMeetingDialog(spot) {
-    window.__openFloor1SpotDialog = openSpotMeetingDialog;
     window.__openFloor1SpotDialog = openSpotMeetingDialog;
     const key = String(spot.id);
     const title = spot.num ? `${spot.num} • ${spot.title}` : spot.title;
-    const opts = npcState.map((n) => `<option value="${n.name}">${n.name}${n.role ? ' — ' + n.role : ''}</option>`).join('');
+    const rawTarget = (spot.targetRoomId && spot.targetRoomId !== 'floor1_corridor' && ROOMS[spot.targetRoomId]) ? spot.targetRoomId : null;
+    const isCabinet = Boolean(rawTarget);
+    const minigames = Array.isArray(spot.minigames) ? spot.minigames.filter((k) => SKILL_GAME_META[k]) : [];
+    const opts = npcState.map((n) => `<option value="${escapeHtml(n.name)}">${escapeHtml(n.name)}${n.role ? ' — ' + escapeHtml(n.role) : ''}</option>`).join('');
 
     const drawModal = () => {
       const list = meetings.filter((m) => m.key === key);
       const listHtml = list.length
         ? list.map((m, i) => `
-            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;background:#f8fafc;border:1px solid #cbd5e1;border-radius:7px;padding:6px 9px;">
+            <div class="cab-meeting">
               <div>
-                <div style="font-size:12px;font-weight:700;color:#0f172a;">${m.topic}</div>
-                <div style="font-size:11px;color:#334155;">${m.when} • ${m.person}</div>
+                <b>${escapeHtml(m.topic)}</b>
+                <span>${escapeHtml(m.when)} • ${escapeHtml(m.person)}</span>
               </div>
-              <button type="button" data-rm-mtg="${i}" style="background:#fff7ed;color:#c2410c;border:1px solid #fdba74;border-radius:6px;padding:3px 7px;font-weight:700;cursor:pointer;">✕</button>
+              <button type="button" class="sg-btn" data-rm-mtg="${i}" style="padding:4px 9px;">✕</button>
             </div>
           `).join('')
-        : '<div style="font-size:11.5px;color:#64748b;">На это место пока нет назначенных встреч.</div>';
+        : '<div style="font-size:12px;color:var(--muted);">На это место пока нет назначенных встреч.</div>';
 
       openModal(`
         <div class="modal-header">
           <div>
-            <div class="modal-title">${title}</div>
-            <div class="modal-tag">${spot.desc || ''}</div>
+            <div class="modal-title">${escapeHtml(title)}</div>
+            <div class="modal-tag">${isCabinet ? 'Кабинет' : 'Служебное помещение'}${spot.area ? ' • ' + escapeHtml(spot.area) : ''}</div>
           </div>
           <button id="mClose">✕</button>
         </div>
-        <div class="modal-body" style="display:flex;flex-direction:column;gap:9px;font-size:12px;">
-          ${(spot.targetRoomId && ROOMS[spot.targetRoomId]) ? `<button type="button" id="mGoSpot" style="align-self:flex-start;background:#1d4ed8;color:#fff;border:none;border-radius:6px;padding:6px 12px;font-weight:700;cursor:pointer;">Войти в помещение</button>` : ''}
-          <div style="background:#f0f9ff;border:1px solid #93c5fd;border-radius:8px;padding:9px;display:flex;flex-direction:column;gap:7px;">
-            <div style="font-weight:700;color:#1e3a8a;">Назначить встречу в этом месте</div>
-            <input id="mtT" type="text" placeholder="Тема встречи" style="background:#fff;color:#0f172a;border:1px solid #93c5fd;border-radius:6px;padding:6px 8px;" />
-            <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
-              <input id="mtW" type="datetime-local" style="background:#fff;color:#0f172a;border:1px solid #93c5fd;border-radius:6px;padding:5px 7px;" />
-              <select id="mtP" style="background:#fff;color:#0f172a;border:1px solid #93c5fd;border-radius:6px;padding:6px 7px;">${opts}</select>
-            </div>
-            <button type="button" id="mtSave" style="align-self:flex-start;background:#ea580c;color:#fff;border:none;border-radius:6px;padding:6px 12px;font-weight:700;cursor:pointer;">📅 Назначить встречу</button>
+        <div class="modal-body" style="display:flex;flex-direction:column;gap:11px;">
+          <div class="cab-hero">
+            <div class="cab-hero-desc">${escapeHtml(spot.desc || '')}</div>
+            ${(spot.occupants && spot.occupants.length) ? `<div class="cab-chips">${spot.occupants.map((o) => `<span class="cab-chip">${escapeHtml(o)}</span>`).join('')}</div>` : ''}
+            ${!isCabinet ? '<div class="cab-chips"><span class="cab-chip cab-chip--muted">В прототипе вход недоступен • можно записаться на встречу</span></div>' : ''}
           </div>
-          <div style="display:flex;flex-direction:column;gap:6px;max-height:140px;overflow-y:auto;">
-            <div style="font-weight:700;color:#0f172a;">Назначенные встречи (${list.length})</div>
+          ${(isCabinet || minigames.length) ? `
+          <div class="cab-actions">
+            ${isCabinet ? '<button type="button" class="sg-btn sg-btn--primary" id="mGoSpot">🚪 Войти в кабинет</button>' : ''}
+            ${minigames.map((k) => `<button type="button" class="sg-btn" data-mg="${k}">${MINIGAME_LABELS[k] || k}</button>`).join('')}
+          </div>` : ''}
+          <div class="cab-form">
+            <div class="cab-section-title">📅 Записаться на встречу в этом месте</div>
+            <input id="mtT" type="text" placeholder="Тема встречи (например, обсудить результаты испытаний)" style="background:#fff;color:#0f172a;border:1px solid rgba(91,140,255,0.45);border-radius:8px;padding:8px 10px;font-size:13px;" />
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+              <input id="mtW" type="datetime-local" style="background:#fff;color:#0f172a;border:1px solid rgba(91,140,255,0.45);border-radius:8px;padding:7px 9px;font-size:13px;" />
+              <select id="mtP" style="background:#fff;color:#0f172a;border:1px solid rgba(91,140,255,0.45);border-radius:8px;padding:8px 9px;font-size:13px;">${opts}</select>
+            </div>
+            <button type="button" class="sg-btn sg-btn--primary" id="mtSave" style="align-self:flex-start;">Назначить встречу</button>
+          </div>
+          <div style="display:flex;flex-direction:column;gap:6px;max-height:150px;overflow-y:auto;">
+            <div class="cab-section-title">Назначенные встречи (${list.length})</div>
             ${listHtml}
           </div>
         </div>
@@ -3529,7 +3679,10 @@ function openStaffProfileModal(npc) {
       modalContent.querySelector('#mClose').onclick = closeModal;
       modalContent.querySelector('#mCancel').onclick = closeModal;
       const goBtn = modalContent.querySelector('#mGoSpot');
-      if (goBtn) goBtn.onclick = () => { closeModal(); setRoom(spot.targetRoomId); };
+      if (goBtn) goBtn.onclick = () => { closeModal(); setRoom(rawTarget); };
+      modalContent.querySelectorAll('[data-mg]').forEach((b) => {
+        b.onclick = () => { const kind = b.dataset.mg; closeModal(); openSkillGame(kind); };
+      });
       modalContent.querySelector('#mtSave').onclick = () => {
         const topic = (modalContent.querySelector('#mtT').value || '').trim() || `Встреча: ${title}`;
         const rawW = (modalContent.querySelector('#mtW').value || '').trim();
@@ -3537,6 +3690,7 @@ function openStaffProfileModal(npc) {
         const person = modalContent.querySelector('#mtP').value || 'Сотрудник';
         meetings.unshift({ id: 'm_' + Date.now().toString(36), key, topic, when, person });
         saveMeetings(meetings);
+        showToast(`Встреча назначена: ${topic}`, 'success');
         drawModal();
       };
       modalContent.querySelectorAll('[data-rm-mtg]').forEach((b) => {
@@ -3555,6 +3709,14 @@ function openStaffProfileModal(npc) {
 
     drawModal();
   }
+
+  // Единая точка входа для кликов по помещениям/объектам 1-го этажа.
+  window.__handleFloor1SpotClick = function handleFloor1SpotClick(spot) {
+    if (!spot) return;
+    if (spot.minigame) { openOfficeMiniGame(spot.minigame); return; }
+    if (spot.direct && spot.targetRoomId && ROOMS[spot.targetRoomId]) { setRoom(spot.targetRoomId); return; }
+    openSpotMeetingDialog(spot);
+  };
 
   // Единый точный хит-тест для 3D/2D 1-го этажа и его кабинетов
   function hitFloor1SpotFromEvent(clientX, clientY) {
@@ -3631,15 +3793,21 @@ function openStaffProfileModal(npc) {
   const ASSIGN_KEY = 'labtwin_employee_room_assignments_v1';
 
   const CATALOG_ITEMS = [
-    { id: 'cat_desk_straight', catalogKind: 'cat_desk_straight', name: 'Прямой офисный стол', category: 'Мебель', w: 96, h: 42, color: '#1d4ed8', interactive: false },
-    { id: 'cat_desk_corner', catalogKind: 'cat_desk_corner', name: 'Угловой стол', category: 'Мебель', w: 88, h: 88, color: '#0284c7', interactive: false },
-    { id: 'cat_chair_roll', catalogKind: 'cat_chair_roll', name: 'Стул на колёсиках', category: 'Мебель', w: 28, h: 28, color: '#1d4ed8', interactive: false },
-    { id: 'cat_chair_office', catalogKind: 'cat_chair_office', name: 'Обычный офисный стул', category: 'Мебель', w: 26, h: 26, color: '#0369a1', interactive: false },
-    { id: 'cat_tower', catalogKind: 'cat_tower', name: 'Системный блок (ПК)', category: 'Техника', w: 18, h: 32, color: '#0284c7', interactive: false },
-    { id: 'cat_monitor_1', catalogKind: 'cat_monitor_1', name: 'Монитор', category: 'Техника', w: 38, h: 12, color: '#1d4ed8', interactive: false },
-    { id: 'cat_monitor_2', catalogKind: 'cat_monitor_2', name: 'Второй монитор', category: 'Техника', w: 38, h: 12, color: '#0284c7', interactive: false },
-    { id: 'cat_keyboard', catalogKind: 'cat_keyboard', name: 'Клавиатура', category: 'Мелочёвка', w: 34, h: 14, color: '#1e293b', interactive: false },
-    { id: 'cat_mouse', catalogKind: 'cat_mouse', name: 'Мышка', category: 'Мелочёвка', w: 12, h: 16, color: '#0284c7', interactive: false }
+    { id: 'cat_desk_straight', catalogKind: 'cat_desk_straight', name: 'Прямой офисный стол', category: 'Мебель', desc: 'Классический прямой стол для рабочего места', icon: '🪑', w: 96, h: 42, color: '#1d4ed8', interactive: false },
+    { id: 'cat_desk_corner', catalogKind: 'cat_desk_corner', name: 'Угловой стол', category: 'Мебель', desc: 'Угловой стол с расширенной рабочей поверхностью', icon: '📐', w: 88, h: 88, color: '#0284c7', interactive: false },
+    { id: 'cat_chair_roll', catalogKind: 'cat_chair_roll', name: 'Стул на колёсиках', category: 'Мебель', desc: 'Подвижное рабочее кресло на колёсиках', icon: '💺', w: 28, h: 28, color: '#1d4ed8', interactive: false },
+    { id: 'cat_chair_office', catalogKind: 'cat_chair_office', name: 'Обычный офисный стул', category: 'Мебель', desc: 'Устойчивый стул для кабинета или переговорной', icon: '🪑', w: 26, h: 26, color: '#0369a1', interactive: false },
+    { id: 'cat_cabinet', catalogKind: 'cat_cabinet', name: 'Шкаф для документов', category: 'Мебель', desc: 'Высокий шкаф с полками под протоколы и папки', icon: '🗄️', w: 44, h: 26, color: '#b45309', interactive: false },
+    { id: 'cat_sofa', catalogKind: 'cat_sofa', name: 'Диван двухместный', category: 'Мебель', desc: 'Мягкий диван для зоны отдыха или переговорной', icon: '🛋️', w: 90, h: 38, color: '#0ea5e9', interactive: false },
+    { id: 'cat_whiteboard', catalogKind: 'cat_whiteboard', name: 'Флипчарт / доска', category: 'Мебель', desc: 'Доска для схем, планов и графиков работ', icon: '🗒️', w: 70, h: 14, color: '#e2e8f0', interactive: false },
+    { id: 'cat_tower', catalogKind: 'cat_tower', name: 'Системный блок (ПК)', category: 'Техника', desc: 'Настольная башня ПК с индикацией работы', icon: '🖥️', w: 18, h: 32, color: '#0284c7', interactive: false },
+    { id: 'cat_monitor_1', catalogKind: 'cat_monitor_1', name: 'Монитор', category: 'Техника', desc: 'Основной монитор на подставке', icon: '🖥️', w: 38, h: 12, color: '#1d4ed8', interactive: false },
+    { id: 'cat_monitor_2', catalogKind: 'cat_monitor_2', name: 'Второй монитор', category: 'Техника', desc: 'Дополнительный монитор для удобной работы с данными', icon: '📺', w: 38, h: 12, color: '#0284c7', interactive: false },
+    { id: 'cat_mfu', catalogKind: 'cat_mfu', name: 'МФУ (принтер-сканер)', category: 'Техника', desc: 'Печать, сканирование и копирование документов', icon: '🖨️', w: 40, h: 34, color: '#334155', interactive: false },
+    { id: 'cat_cooler', catalogKind: 'cat_cooler', name: 'Кулер для воды', category: 'Техника', desc: 'Кулер с бутылью для питьевой воды', icon: '💧', w: 26, h: 26, color: '#38bdf8', interactive: false },
+    { id: 'cat_keyboard', catalogKind: 'cat_keyboard', name: 'Клавиатура', category: 'Мелочёвка', desc: 'Клавиатура для набора текста и команд', icon: '⌨️', w: 34, h: 14, color: '#1e293b', interactive: false },
+    { id: 'cat_mouse', catalogKind: 'cat_mouse', name: 'Мышка', category: 'Мелочёвка', desc: 'Компьютерная мышь', icon: '🖱️', w: 12, h: 16, color: '#0284c7', interactive: false },
+    { id: 'cat_lamp', catalogKind: 'cat_lamp', name: 'Настольная лампа', category: 'Мелочёвка', desc: 'Тёплый свет для вечерней работы с образцами', icon: '💡', w: 16, h: 16, color: '#fbbf24', interactive: false }
   ];
 
   function loadJson(key, fallback) {
@@ -3675,8 +3843,8 @@ function openStaffProfileModal(npc) {
       <div style="background:linear-gradient(160deg,#ffffff 0%,#eff6ff 60%,#dbeafe 100%);border:2px solid #2563eb;border-radius:16px;padding:18px 22px;max-width:340px;width:100%;text-align:center;box-shadow:0 18px 42px rgba(29,78,216,0.35);color:#0f172a;">
         <canvas id="badge3DCanvas" width="150" height="150" style="width:150px;height:150px;margin:0 auto 8px;display:block;"></canvas>
         <div style="font-size:11px;font-weight:700;letter-spacing:0.06em;text-transform:uppercase;color:#1d4ed8;">Достижение получено</div>
-        <div id="badgeTitleText" style="font-size:17px;font-weight:800;color:#0f172a;margin-top:3px;">${title}</div>
-        <div id="badgeSubText" style="font-size:12px;color:#334155;margin-top:5px;line-height:1.4;">${subtitle}</div>
+        <div id="badgeTitleText" style="font-size:17px;font-weight:800;color:#0f172a;margin-top:3px;">${escapeHtml(title)}</div>
+        <div id="badgeSubText" style="font-size:12px;color:#334155;margin-top:5px;line-height:1.4;">${escapeHtml(subtitle)}</div>
         <button type="button" id="badgeOkBtn" style="margin-top:14px;background:#1d4ed8;color:#ffffff;border:none;border-radius:8px;padding:8px 18px;font-size:12.5px;font-weight:700;cursor:pointer;box-shadow:0 4px 12px rgba(29,78,216,0.3);">Отлично!</button>
       </div>
     `;
@@ -3753,6 +3921,9 @@ function openStaffProfileModal(npc) {
     drawSpin();
   }
 
+  // Общий доступ к бейджу достижений для мини-игр и других модулей.
+  window.__showLabBadge = showSpinningBlueWhiteBadge;
+
   function grantWelcomeBadge() {
     if (!achState.welcome) {
       achState.welcome = true;
@@ -3810,43 +3981,75 @@ function openStaffProfileModal(npc) {
   }
 
   function openCatalogPickerModal() {
+    const CATS = ['Все', 'Мебель', 'Техника', 'Мелочёвка', 'Растения'];
+    let activeCat = 'Все';
+
+    const pickItem = (picked) => {
+      if (!picked) return;
+      pendingCatalogItem = picked;
+      if (!editMode) toggleEditMode(true);
+      closeModal();
+      showToast(`«${picked.name}» — кликни по кабинету, чтобы поставить объект`, 'info');
+    };
+
     const drawCat = (filterText = '') => {
       const q = filterText.trim().toLowerCase();
-      const filtered = CATALOG_ITEMS.filter((c) => !q || c.name.toLowerCase().includes(q) || c.category.toLowerCase().includes(q));
+      const filtered = CATALOG_ITEMS.filter((c) =>
+        (activeCat === 'Все' || activeCat === c.category) &&
+        (!q || c.name.toLowerCase().includes(q) || c.category.toLowerCase().includes(q) || (c.desc || '').toLowerCase().includes(q))
+      );
       openModal(`
         <div class="modal-header">
           <div>
-            <div class="modal-title">Каталог мебели, ПК и мелочёвки</div>
-            <div class="modal-tag">Выберите объект — он появится под курсором или пальцем для установки</div>
+            <div class="modal-title">Каталог мебели, техники и растений</div>
+            <div class="modal-tag">Выберите объект — он появится в кабинете под курсором для настройки и установки</div>
           </div>
           <button id="mClose">✕</button>
         </div>
-        <div class="modal-body" style="display:flex;flex-direction:column;gap:9px;font-size:12px;">
-          <input id="catSearch" type="text" value="${filterText}" placeholder="Поиск: стол, угловой, стул, колёсиках, монитор, клавиатура, мышка, системный..." style="background:#ffffff;color:#0f172a;border:1px solid #3b82f6;border-radius:7px;padding:7px 10px;" />
-          <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(175px,1fr));gap:8px;max-height:260px;overflow-y:auto;">
+        <div class="modal-body" style="display:flex;flex-direction:column;gap:10px;font-size:12px;">
+          <div style="display:flex;gap:6px;flex-wrap:wrap;">
+            ${CATS.map((c) => `<button type="button" data-cat-chip="${c}" style="border-radius:999px;padding:5px 12px;font-size:11.5px;font-weight:700;cursor:pointer;border:1px solid ${c === activeCat ? '#22d3ee' : '#475569'};background:${c === activeCat ? 'rgba(34,211,238,0.2)' : 'rgba(15,23,42,0.6)'};color:${c === activeCat ? '#a5f3fc' : '#cbd5e1'};">${c}</button>`).join('')}
+          </div>
+          <input id="catSearch" type="text" value="${escapeHtml(filterText)}" placeholder="Поиск: стол, монитор, лампа, пальма..." style="background:#ffffff;color:#0f172a;border:1px solid #3b82f6;border-radius:7px;padding:7px 10px;" />
+          <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(175px,1fr));gap:8px;max-height:300px;overflow-y:auto;padding-right:2px;">
             ${filtered.map((item) => `
-              <button type="button" data-cat-id="${item.id}" style="text-align:left;background:#f8fafc;border:1px solid #93c5fd;border-radius:8px;padding:8px 10px;cursor:pointer;color:#0f172a;">
-                <div style="font-size:10px;font-weight:700;color:#1d4ed8;text-transform:uppercase;">${item.category}</div>
-                <div style="font-size:12.5px;font-weight:700;margin-top:2px;">${item.name}</div>
-                <div style="font-size:10.5px;color:#475569;margin-top:3px;">Взять под курсор / палец</div>
+              <button type="button" data-cat-id="${item.id}" style="text-align:left;background:#f8fafc;border:1px solid #93c5fd;border-radius:10px;padding:9px 10px;cursor:pointer;color:#0f172a;display:flex;gap:9px;align-items:flex-start;">
+                <span style="font-size:20px;line-height:1;">${item.icon || '📦'}</span>
+                <span style="display:flex;flex-direction:column;gap:2px;min-width:0;">
+                  <span style="font-size:9.5px;font-weight:800;color:#1d4ed8;text-transform:uppercase;letter-spacing:0.04em;">${item.category}</span>
+                  <span style="font-size:12.5px;font-weight:700;">${item.name}</span>
+                  <span style="font-size:10.5px;color:#475569;line-height:1.3;">${item.desc || ''}</span>
+                </span>
               </button>
             `).join('')}
+            ${filtered.length ? '' : '<div style="grid-column:1/-1;font-size:12px;color:#64748b;padding:8px;">Ничего не найдено — попробуйте другой запрос или категорию.</div>'}
           </div>
         </div>
       `);
 
       modalContent.querySelector('#mClose').onclick = closeModal;
-      const inp = modalContent.querySelector('#catSearch');
-      inp.addEventListener('input', () => drawCat(inp.value));
-      modalContent.querySelectorAll('[data-cat-id]').forEach((btn) => {
-        btn.onclick = () => {
-          const picked = CATALOG_ITEMS.find((x) => x.id === btn.dataset.catId);
-          if (!picked) return;
-          pendingCatalogItem = picked;
-          if (!editMode) toggleEditMode(true);
-          closeModal();
-        };
+      modalContent.querySelectorAll('[data-cat-chip]').forEach((b) => {
+        b.onclick = () => { activeCat = b.dataset.catChip; drawCat(modalContent.querySelector('#catSearch')?.value || ''); };
       });
+      const inp = modalContent.querySelector('#catSearch');
+      const grid = inp.parentElement.querySelector('div[style*="grid"]');
+      inp.addEventListener('input', () => {
+        const query = inp.value.trim().toLowerCase();
+        if (!grid) return;
+        grid.querySelectorAll('button, [data-cat-id]').forEach((card) => {
+          const hay = (card.dataset.search || card.textContent || '').toLowerCase();
+          card.style.display = !query || hay.includes(query) ? '' : 'none';
+        });
+      });
+      modalContent.querySelectorAll('[data-cat-id]').forEach((btn) => {
+        btn.dataset.search = `${btn.textContent} `;
+        btn.onclick = () => pickItem(CATALOG_ITEMS.find((x) => x.id === btn.dataset.catId));
+      });
+      // Растения, которые добавляет мост каталога, тоже участвуют в поиске и выборе.
+      const plantClick = (btn) => {
+        btn.dataset.search = `${btn.textContent} `;
+      };
+      grid.querySelectorAll('button:not([data-cat-id])').forEach(plantClick);
     };
 
     drawCat('');
@@ -3903,11 +4106,11 @@ function openStaffProfileModal(npc) {
         <div class="modal-body" style="display:flex;flex-direction:column;gap:9px;font-size:12px;">
           <label style="display:flex;flex-direction:column;gap:3px;">
             <span>Имя</span>
-            <input id="neName" type="text" value="${chosenName}" style="background:#ffffff;color:#0f172a;border:1px solid #93c5fd;border-radius:6px;padding:6px 8px;" />
+            <input id="neName" type="text" value="${escapeHtml(chosenName)}" style="background:#ffffff;color:#0f172a;border:1px solid #93c5fd;border-radius:6px;padding:6px 8px;" />
           </label>
           <label style="display:flex;flex-direction:column;gap:3px;">
             <span>Роль в команде</span>
-            <input id="neRole" type="text" value="${chosenRole}" style="background:#ffffff;color:#0f172a;border:1px solid #93c5fd;border-radius:6px;padding:6px 8px;" />
+            <input id="neRole" type="text" value="${escapeHtml(chosenRole)}" style="background:#ffffff;color:#0f172a;border:1px solid #93c5fd;border-radius:6px;padding:6px 8px;" />
           </label>
           <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
             <label style="display:flex;flex-direction:column;gap:3px;">
@@ -3980,6 +4183,7 @@ function openStaffProfileModal(npc) {
             status: 'Заселился в кабинет и обустраивает рабочее место',
             color: chosenShirt,
             pose: chosenPose,
+            activity: chosenPose === 'sit_type' ? 'typing' : (chosenPose === 'lift_barbell' ? 'barbell' : 'idle'),
             avatar: { hair: chosenHair, shirt: chosenShirt, skin: '#f1c29b', pants: chosenPants },
             roomId: chosenRoom,
             x: sx,
@@ -4080,6 +4284,7 @@ function openStaffProfileModal(npc) {
         <input id="tuneScaleInp" type="range" min="0.7" max="1.6" step="0.1" value="1" style="width:82px;cursor:pointer;" />
         <span id="tuneScaleVal">1.0x</span>
       </label>
+      <button type="button" id="tuneRotateBtn" style="background:#0f766e;color:#fff;border:none;border-radius:6px;padding:4px 8px;font-size:10.5px;cursor:pointer;">↻ Повернуть</button>
       <button type="button" id="tuneCancelBtn" style="background:#334155;color:#fff;border:none;border-radius:6px;padding:4px 8px;font-size:10.5px;cursor:pointer;">Отмена</button>
     `;
     document.body.appendChild(placementBar);
@@ -4103,6 +4308,15 @@ function openStaffProfileModal(npc) {
   const tuneColorInp = placementBar.querySelector('#tuneColorInp');
   const tuneScaleInp = placementBar.querySelector('#tuneScaleInp');
   const tuneCancelBtn = placementBar.querySelector('#tuneCancelBtn');
+  const tuneRotateBtn = placementBar.querySelector('#tuneRotateBtn');
+  if (tuneRotateBtn) {
+    tuneRotateBtn.addEventListener('click', () => {
+      if (!selectedEq) return;
+      selectedEq.rot = ((Number(selectedEq.rot) || 0) + 90) % 360;
+      saveEditorState();
+      if (typeof updateEdInfo === 'function') updateEdInfo();
+    });
+  }
 
   tuneColorInp.addEventListener('input', () => {
     draftTune.color = tuneColorInp.value;
@@ -4207,7 +4421,8 @@ function openStaffProfileModal(npc) {
 
     // Интеграция с внутренним корпоративным мессенджером и уведомлениями о встречах
     const bodyEl = modalContent.querySelector('.modal-body');
-    if (bodyEl && !bodyEl.querySelector('#corpMessengerBox')) {
+    const isStaffProfileModal = Boolean(bodyEl && /Модуль коммуникации портала/.test(bodyEl.textContent || ''));
+    if (bodyEl && isStaffProfileModal && !bodyEl.querySelector('#corpMessengerBox')) {
       const mBox = document.createElement('div');
       mBox.id = 'corpMessengerBox';
       mBox.style.cssText = 'margin-top:8px;background:#f8fafc;border:1px solid #93c5fd;border-radius:8px;padding:8px 10px;display:flex;flex-direction:column;gap:6px;font-size:11.5px;color:#0f172a;';
@@ -4224,7 +4439,7 @@ function openStaffProfileModal(npc) {
         const logEl = mBox.querySelector('#corpMsgLog');
         if (!logEl) return;
         logEl.innerHTML = msgState.history.slice(0, 4).map((it) =>
-          `<div style="background:#ffffff;border:1px solid #cbd5e1;border-radius:6px;padding:4px 7px;font-size:10.5px;"><strong>${it.type}:</strong> ${it.text} <span style="color:#64748b;">(${it.time})</span></div>`
+          `<div style="background:#ffffff;border:1px solid #cbd5e1;border-radius:6px;padding:4px 7px;font-size:10.5px;"><strong>${escapeHtml(it.type)}:</strong> ${escapeHtml(it.text)} <span style="color:#64748b;">(${escapeHtml(it.time)})</span></div>`
         ).join('') || '<div style="color:#64748b;font-size:10.5px;">Уведомления и сообщения пока не отправлялись.</div>';
       };
 
@@ -4235,26 +4450,19 @@ function openStaffProfileModal(npc) {
           <button type="button" id="corpSendMsg" style="background:#1d4ed8;color:#fff;border:none;border-radius:6px;padding:5px 9px;font-weight:600;cursor:pointer;">Написать</button>
           <button type="button" id="corpInviteMtg" style="background:#ea580c;color:#fff;border:none;border-radius:6px;padding:5px 9px;font-weight:600;cursor:pointer;">Пригласить</button>
         </div>
-        <input id="corpWebhookUrl" type="text" value="${msgState.endpoint || ''}" placeholder="URL шлюза корпоративного мессенджера (опционально для будущей интеграции)" style="background:#ffffff;color:#0f172a;border:1px solid #cbd5e1;border-radius:6px;padding:4px 8px;font-size:10.5px;" />
+        <div style="font-size:10px;color:#64748b;">Демо-режим: сообщения сохраняются только на этом устройстве и никуда не отправляются.</div>
         <div id="corpMsgLog" style="display:flex;flex-direction:column;gap:4px;max-height:110px;overflow-y:auto;"></div>
       `;
       bodyEl.appendChild(mBox);
       drawMsgLog();
 
       const pushEvent = (type, text) => {
-        const ep = (mBox.querySelector('#corpWebhookUrl')?.value || '').trim();
-        msgState.endpoint = ep;
         const nowStr = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
         msgState.history.unshift({ type, text, time: nowStr });
+        if (msgState.history.length > 50) msgState.history.length = 50;
         try { localStorage.setItem(MSG_KEY, JSON.stringify(msgState)); } catch (_) {}
         drawMsgLog();
-        if (ep && typeof fetch === 'function') {
-          fetch(ep, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ target: modalTitle, type, text, time: nowStr })
-          }).catch(() => {});
-        }
+        showToast(`${type} для «${modalTitle}» сохранено локально (демо-режим).`, 'info');
       };
 
       mBox.querySelector('#corpSendMsg').onclick = () => {
@@ -4303,11 +4511,12 @@ function openStaffProfileModal(npc) {
       role: 'Инженер (любитель ломать гвозди)',
       status: 'Ждёт гостей пообщаться и погнуть стальные гвозди',
       color: '#ea580c',
-      pose: 'sit_type',
+      pose: 'stand',
+      activity: 'nails',
       avatar: { hair: '#475569', shirt: '#ea580c', skin: '#f1c29b', pants: '#1e293b' },
       roomId: 'floor1_nails',
-      x: 215,
-      y: 205,
+      x: 318,
+      y: 362,
       waypoints: [{ roomId: 'floor1_nails', x: 215, y: 205 }],
       wpIndex: 0,
       waitTimer: 999999
@@ -4324,6 +4533,7 @@ function openStaffProfileModal(npc) {
       status: 'Делает подход с небольшой штангой в кабинете',
       color: '#16a34a',
       pose: 'lift_barbell',
+      activity: 'barbell',
       avatar: { hair: '#334155', shirt: '#16a34a', skin: '#f1c29b', pants: '#0f172a' },
       roomId: 'floor1_gym_office',
       x: 580,
@@ -4334,6 +4544,17 @@ function openStaffProfileModal(npc) {
     };
     if (!eduardych) npcState.push(edSpec);
     else Object.assign(eduardych, edSpec);
+
+    // Юлия закреплена за радиомикроскопом (микроскопия прошлых версий состояния тоже чинится)
+    const yulia = npcState.find((n) => n.id === 'emp_julia');
+    if (yulia) {
+      yulia.roomId = 'xray_lab';
+      yulia.pose = 'stand';
+      yulia.activity = 'microscope';
+      yulia.waypoints = [{ roomId: 'xray_lab', x: yulia.x || 610, y: yulia.y || 310 }];
+      yulia.wpIndex = 0;
+      yulia.waitTimer = 999999;
+    }
   }
 
   syncRoster();
@@ -4348,9 +4569,9 @@ function openStaffProfileModal(npc) {
         }
       }
       const ev = npcState.find((n) => n.id === 'emp_evgenich');
-      if (ev) { ev.roomId = 'floor1_nails'; ev.pose = 'sit_type'; }
+      if (ev) { ev.roomId = 'floor1_nails'; ev.pose = 'stand'; ev.activity = 'nails'; }
       const ed = npcState.find((n) => n.id === 'emp_eduardych');
-      if (ed) { ed.roomId = 'floor1_gym_office'; ed.pose = 'lift_barbell'; }
+      if (ed) { ed.roomId = 'floor1_gym_office'; ed.pose = 'lift_barbell'; ed.activity = 'barbell'; }
     }
     if (typeof prevLoopOverlay === 'function') prevLoopOverlay();
   };
@@ -4378,7 +4599,7 @@ function openStaffProfileModal(npc) {
       cycleBtn.style.display = currentRoomId === 'press_hall' ? 'inline-block' : 'none';
     }
     if (profBtn) {
-      profBtn.style.top = '8px'; newEmpBtn.style.right = '12px';
+      profBtn.style.top = '8px'; profBtn.style.right = '152px';
       profBtn.style.zIndex = '1250';
     }
   };
@@ -4393,7 +4614,8 @@ function openStaffProfileModal(npc) {
   // Мини-игры: гвозди (Александр / Евгенич), штанга (Эдуардыч), 3D-принтер и пайка (Саня)
   function runMinigame(type) {
     window.__runFloor1Minigame = runMinigame;
-    window.__runFloor1Minigame = runMinigame;
+    openSkillGame(type);
+    return;
     if (type === 'nails') {
       let bend = 0;
       const drawNails = () => {
@@ -4615,6 +4837,8 @@ function openStaffProfileModal(npc) {
   window.__directNailsAndBarbellMinigames = true;
 
   function openNailsGameModal() {
+    openSkillGame('nails');
+    return;
     let bend = 0;
     const renderView = () => {
       const broken = bend >= 100;
@@ -4648,6 +4872,8 @@ function openStaffProfileModal(npc) {
   }
 
   function openBarbellGameModal() {
+    openSkillGame('barbell');
+    return;
     let reps = 0;
     const renderView = () => {
       openModal(`
@@ -4888,8 +5114,6 @@ function openStaffProfileModal(npc) {
       ? renderer.hitTestFloor1Full3D(sx, sy, room)
       : null;
 
-    console.log('[LabTwin click]', { currentRoomId, sx: Math.round(sx), sy: Math.round(sy), h3 });
-
     if (h3 && h3.data && h3.data.targetRoomId && ROOMS[h3.data.targetRoomId]) {
       e.stopImmediatePropagation();
       setRoom(h3.data.targetRoomId);
@@ -4897,3 +5121,518 @@ function openStaffProfileModal(npc) {
   }, true);
 })();
 // === FLOOR1 CLICK DIAGNOSTIC & FALLBACK END ===
+
+// === РЕЖИМ ИГРЫ ЗА СВОЕГО ПЕРСОНАЖА START ===
+(function initPlayAsCharacter() {
+  if (window.__playModeInit) return;
+  window.__playModeInit = true;
+
+  let playMode = false;
+  let playerNpc = null;
+  let saved = null;
+  const keys = Object.create(null);
+  const joy = { active: false, id: null, dx: 0, dy: 0 };
+
+  function playBounds(room) {
+    if (!room) return { x1: 40, y1: 40, x2: 900, y2: 600 };
+    if (room.id === 'floor1_corridor') return { x1: 48, y1: 220, x2: 912, y2: 358 };
+    if (room.id === 'floor1_suite') return { x1: 76, y1: 84, x2: 880, y2: 572 };
+    if (room.id === 'floor1_nails') return { x1: 128, y1: 118, x2: 572, y2: 462 };
+    if (room.id === 'floor1_openspace') return { x1: 98, y1: 102, x2: 842, y2: 538 };
+    if (room.id === 'floor1_gym_office') return { x1: 108, y1: 108, x2: 712, y2: 512 };
+    if (room.id === 'xray_lab') return { x1: 40, y1: 46, x2: 920, y2: 630 };
+    if (room.id === 'press_hall') return { x1: 198, y1: 44, x2: 722, y2: 648 };
+    if (room.id === 'sports_hall') return { x1: 70, y1: 56, x2: (room.width || 1120) - 70, y2: (room.height || 680) - 56 };
+    if (room.id === 'core_opening') return { x1: 46, y1: 44, x2: 1054, y2: 636 };
+    if (room.id === 'sample_prep') return { x1: 46, y1: 48, x2: 1114, y2: 620 };
+    return { x1: 40, y1: 40, x2: (room.width || 980) - 46, y2: Math.min((room.height || 680) - 44, 630) };
+  }
+
+  function findFreePoint(room) {
+    const b = playBounds(room);
+    const cx = (b.x1 + b.x2) / 2, cy = (b.y1 + b.y2) / 2;
+    let best = { x: cx, y: cy }, bestD = Infinity;
+    for (let x = b.x1 + 12; x <= b.x2 - 12; x += 22) {
+      for (let y = b.y1 + 12; y <= b.y2 - 12; y += 22) {
+        if (typeof isPositionBlocked === 'function' && room && isPositionBlocked(x, y, room)) continue;
+        const d = Math.hypot(x - cx, y - cy);
+        if (d < bestD) { bestD = d; best = { x, y }; }
+      }
+    }
+    // Если всё занято (маловероятно) — хотя бы не у самой стены
+    return best;
+  }
+
+  function getOrCreatePlayer() {
+    let npc = npcState.find((n) => n.id === 'emp_onboarded_user');
+    if (npc && npc.roomId && ROOMS[npc.roomId]) return npc;
+    let assign = {};
+    try { assign = JSON.parse(localStorage.getItem('labtwin_employee_room_assignments_v1') || '{}') || {}; } catch (_) {}
+    const roomId = ROOMS[assign.roomId] ? assign.roomId : currentRoomId;
+    const room = ROOMS[roomId];
+    const pt = findFreePoint(room);
+    if (!npc) {
+      npc = {
+        id: 'emp_onboarded_user',
+        name: assign.name || 'Мой сотрудник',
+        role: assign.role || 'Сотрудник',
+        status: 'Мой персонаж',
+        color: assign.shirt || '#2563eb',
+        pose: 'stand',
+        activity: 'idle',
+        avatar: { hair: assign.hair || '#1e293b', shirt: assign.shirt || '#2563eb', skin: '#f1c29b', pants: assign.pants || '#0f172a', skinId: 'classic' },
+        roomId, x: pt.x, y: pt.y,
+        waypoints: [{ roomId, x: pt.x, y: pt.y }], wpIndex: 0, waitTimer: 999999
+      };
+      npcState.push(npc);
+    } else {
+      npc.roomId = roomId;
+      npc.x = pt.x; npc.y = pt.y;
+    }
+    return npc;
+  }
+
+  function buildHud() {
+    if (document.getElementById('playHud')) return;
+    const hud = document.createElement('div');
+    hud.id = 'playHud';
+    hud.innerHTML = `
+      <div class="play-tip">🎮 <b>Режим игры</b> · <b>WASD / стрелки</b> — идти · <b>E</b> — взаимодействовать · <b>Esc</b> — выйти</div>
+      <div id="playStick" class="play-stick"><div id="playKnob" class="play-knob"></div></div>
+      <button type="button" id="playActionBtn" class="play-action">⚡ Действие</button>
+      <button type="button" id="playExitBtn" class="play-exit">Выйти из игры</button>
+    `;
+    document.body.appendChild(hud);
+    const stick = hud.querySelector('#playStick');
+    const knob = hud.querySelector('#playKnob');
+    const setKnob = (dx, dy) => { knob.style.transform = `translate(${dx * 34}px, ${dy * 34}px)`; };
+    const movePoint = (e) => {
+      const r = stick.getBoundingClientRect();
+      const cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+      let dx = (e.clientX - cx) / (r.width / 2);
+      let dy = (e.clientY - cy) / (r.height / 2);
+      const len = Math.hypot(dx, dy);
+      if (len > 1) { dx /= len; dy /= len; }
+      joy.dx = dx; joy.dy = dy;
+      setKnob(dx, dy);
+    };
+    stick.addEventListener('pointerdown', (e) => { e.preventDefault(); joy.active = true; joy.id = e.pointerId; try { stick.setPointerCapture(e.pointerId); } catch (_) {} movePoint(e); });
+    stick.addEventListener('pointermove', (e) => { if (joy.active && e.pointerId === joy.id) movePoint(e); });
+    const endJoy = (e) => { if (joy.active && (!e || e.pointerId === joy.id)) { joy.active = false; joy.id = null; joy.dx = 0; joy.dy = 0; setKnob(0, 0); } };
+    stick.addEventListener('pointerup', endJoy);
+    stick.addEventListener('pointercancel', endJoy);
+    hud.querySelector('#playActionBtn').addEventListener('click', () => tryInteract());
+    hud.querySelector('#playExitBtn').addEventListener('click', () => setPlayMode(false));
+  }
+
+  function updatePlayer() {
+    if (!playMode || !playerNpc) return;
+    const room = ROOMS[currentRoomId];
+    if (!room) return;
+    if (playerNpc.roomId !== currentRoomId) {
+      const pt = findFreePoint(room);
+      playerNpc.roomId = currentRoomId;
+      playerNpc.x = pt.x; playerNpc.y = pt.y;
+    }
+    let mx = 0, my = 0;
+    if (keys.KeyW || keys.ArrowUp) my -= 1;
+    if (keys.KeyS || keys.ArrowDown) my += 1;
+    if (keys.KeyA || keys.ArrowLeft) mx -= 1;
+    if (keys.KeyD || keys.ArrowRight) mx += 1;
+    if (joy.active) { mx += joy.dx; my += joy.dy; }
+    const len = Math.hypot(mx, my);
+    const b = playBounds(room);
+    const clamp = (x, y) => ({
+      x: Math.max(b.x1, Math.min(b.x2, x)),
+      y: Math.max(b.y1, Math.min(b.y2, y))
+    });
+    const stuck = typeof isPositionBlocked === 'function' && isPositionBlocked(playerNpc.x, playerNpc.y, room);
+    const blocked = (x, y) => !stuck && typeof pathBlockedByWall === 'function' && Boolean(pathBlockedByWall(playerNpc.x, playerNpc.y, x, y, room));
+    if (len > 0.08) {
+      const speed = 2.3;
+      const vx = (mx / Math.max(1, len)) * speed;
+      const vy = (my / Math.max(1, len)) * speed;
+      const nx = clamp(playerNpc.x + vx, playerNpc.y).x;
+      if (!blocked(nx, playerNpc.y)) playerNpc.x = nx;
+      const ny = clamp(playerNpc.x, playerNpc.y + vy).y;
+      if (!blocked(playerNpc.x, ny)) playerNpc.y = ny;
+      playerNpc.activity = 'walk';
+    } else if (playerNpc.activity === 'walk') {
+      playerNpc.activity = 'idle';
+    }
+    playerNpc.pose = 'stand';
+    playerNpc._working = false;
+    playerNpc.waypoints = [{ roomId: currentRoomId, x: playerNpc.x, y: playerNpc.y }];
+    playerNpc.waitTimer = 999999;
+  }
+
+  function openEquipmentGameModal(eq) {
+    openModal(`
+      <div class="modal-header">
+        <div>
+          <div class="modal-title">${escapeHtml(eq.name || 'Прибор')}</div>
+          <div class="modal-tag">${escapeHtml(eq.gost || 'Лабораторный стенд')}</div>
+        </div>
+        <button id="mClose">✕</button>
+      </div>
+      <div class="modal-body">${escapeHtml(eq.method || '')}</div>
+      <div class="modal-actions">
+        <button id="mClose2">Закрыть</button>
+        <button class="primary" id="mStartGame">▶ Запустить мини-игру</button>
+      </div>
+    `);
+    modalContent.querySelector('#mClose').onclick = closeModal;
+    modalContent.querySelector('#mClose2').onclick = closeModal;
+    modalContent.querySelector('#mStartGame').onclick = () => { renderMiniGame(modalContent, eq, closeModal); };
+  }
+
+  function tryInteract() {
+    if (!playMode || !playerNpc) return;
+    const room = ROOMS[currentRoomId];
+    // 1) Зоны/кабинеты/лестницы 1 этажа
+    if (currentRoomId.startsWith('floor1_') && renderer && typeof renderer._getFloor1InteractiveSpots3D === 'function') {
+      const spots = renderer._getFloor1InteractiveSpots3D(room, 28, 36, room.width || 980, room.id === 'floor1_corridor' ? 548 : 660) || [];
+      let best = null, bestD = 1e9;
+      for (const s of spots) {
+        const dx = Math.max(s.x - playerNpc.x, 0, playerNpc.x - (s.x + s.w));
+        const dy = Math.max(s.y - playerNpc.y, 0, playerNpc.y - (s.y + s.h));
+        const d = Math.hypot(dx, dy);
+        if (d < bestD) { bestD = d; best = s; }
+      }
+      if (best && bestD <= 44 && typeof window.__handleFloor1SpotClick === 'function') {
+        window.__handleFloor1SpotClick(best);
+        return;
+      }
+    }
+    // 2) Интерактивное оборудование зала (прессовый зал, пробоподготовка и т.д.)
+    if (Array.isArray(EQUIPMENT)) {
+      let best = null, bestD = 1e9;
+      for (const e of EQUIPMENT) {
+        if (e.roomId !== currentRoomId || !e.interactive) continue;
+        const dx = Math.max(e.x - playerNpc.x, 0, playerNpc.x - (e.x + e.w));
+        const dy = Math.max(e.y - playerNpc.y, 0, playerNpc.y - (e.y + e.h));
+        const d = Math.hypot(dx, dy);
+        if (d < bestD) { bestD = d; best = e; }
+      }
+      if (best && bestD <= 74) {
+        openEquipmentGameModal(best);
+        return;
+      }
+    }
+    // 3) Сотрудник рядом
+    let near = null, nd = 1e9;
+    for (const n of npcState) {
+      if (n.roomId !== currentRoomId || n === playerNpc) continue;
+      const d = Math.hypot(n.x - playerNpc.x, n.y - playerNpc.y);
+      if (d < nd) { nd = d; near = n; }
+    }
+    if (near && nd <= 54 && typeof openStaffProfileModal === 'function') {
+      openStaffProfileModal(near);
+      return;
+    }
+    showToast('Рядом ничего нет — подойди ближе к прибору, кабинету или сотруднику.', 'info');
+  }
+
+  function setPlayMode(on) {
+    if (on === playMode) return;
+    if (on && editMode && typeof toggleEditMode === 'function') toggleEditMode(false);
+    playMode = on;
+    const btn = document.getElementById('btnPlayMode');
+    if (on) {
+      playerNpc = getOrCreatePlayer();
+      // Играем в том помещении, где пользователь сейчас находится — переносим персонажа сюда.
+      if (playerNpc.roomId !== currentRoomId && ROOMS[currentRoomId]) {
+        const pt = findFreePoint(ROOMS[currentRoomId]);
+        playerNpc.roomId = currentRoomId;
+        playerNpc.x = pt.x; playerNpc.y = pt.y;
+      }
+      saved = {
+        pose: playerNpc.pose, activity: playerNpc.activity, waypoints: playerNpc.waypoints,
+        wpIndex: playerNpc.wpIndex, waitTimer: playerNpc.waitTimer
+      };
+      playerNpc._isPlayer = true;
+      playerNpc.pose = 'stand';
+      playerNpc.activity = 'idle';
+      playerNpc.waitTimer = 999999;
+      playerNpc._working = false;
+      buildHud();
+      const hud = document.getElementById('playHud');
+      if (hud) hud.classList.add('open');
+      if (btn) btn.textContent = '⏹ Выйти из игры';
+      showToast(`Играешь за «${playerNpc.name}». WASD/стрелки — идти, E — взаимодействовать, Esc — выйти.`, 'success');
+    } else {
+      if (playerNpc) {
+        playerNpc._isPlayer = false;
+        playerNpc.activity = (saved && saved.activity) || 'idle';
+        playerNpc.pose = (saved && saved.pose) || 'stand';
+        if (saved && Array.isArray(saved.waypoints)) playerNpc.waypoints = saved.waypoints;
+        playerNpc.waitTimer = (saved && saved.waitTimer) || 999999;
+      }
+      const hud = document.getElementById('playHud');
+      if (hud) hud.classList.remove('open');
+      if (btn) btn.textContent = '🎮 Играть за себя';
+      for (const k of Object.keys(keys)) delete keys[k];
+      // Выход из игры за персонажа никогда не оставляет включённым редактор.
+      if (editMode && typeof toggleEditMode === 'function') toggleEditMode(false);
+    }
+  }
+
+  const addBtn = () => {
+    const nav = document.querySelector('header .nav-controls');
+    if (!nav || document.getElementById('btnPlayMode')) return;
+    const btn = document.createElement('button');
+    btn.id = 'btnPlayMode';
+    btn.type = 'button';
+    btn.textContent = '🎮 Играть за себя';
+    btn.onclick = () => setPlayMode(!playMode);
+    nav.appendChild(btn);
+  };
+  addBtn();
+  setTimeout(addBtn, 0);
+
+  window.addEventListener('keydown', (e) => {
+    if (!playMode) return;
+    const tag = (document.activeElement && document.activeElement.tagName) || '';
+    if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+    if (e.code === 'Escape') { setPlayMode(false); return; }
+    if (e.code === 'KeyE') { e.preventDefault(); tryInteract(); return; }
+    keys[e.code] = true;
+    if (e.code.startsWith('Arrow') || e.code === 'Space') e.preventDefault();
+  });
+  window.addEventListener('keyup', (e) => { keys[e.code] = false; });
+  window.addEventListener('blur', () => { for (const k of Object.keys(keys)) delete keys[k]; });
+
+  window.__updatePlayMode = () => { if (playMode) updatePlayer(); };
+  window.__isPlayModeActive = () => playMode;
+  window.__exitPlayMode = () => setPlayMode(false);
+})();
+// === РЕЖИМ ИГРЫ ЗА СВОЕГО ПЕРСОНАЖА END ===
+
+// === СПОРТЗАЛ: РАСПИСАНИЕ БРОНЕЙ, ВИДЫ СПОРТА, СВЕТ START ===
+(function initSportsHallBookingV2() {
+  if (window.__sportsBookingV2) return;
+  window.__sportsBookingV2 = true;
+
+  const BOOK_KEY = 'labtwin_sports_hall_bookings_v1';
+  const SPORTS = [
+    { id: 'basketball', label: 'Баскетбол 5×5', icon: '🏀' },
+    { id: 'volleyball', label: 'Волейбол 6×6', icon: '🏐' },
+    { id: 'futsal', label: 'Мини-футбол 5×5', icon: '⚽' },
+    { id: 'fitness', label: 'Йога / ОФП', icon: '🧘' }
+  ];
+  const sportLabel = (id) => (SPORTS.find((s) => s.id === id) || SPORTS[0]).label;
+
+  let bookingsCache = null;
+  function loadBookings() {
+    if (Array.isArray(bookingsCache)) return bookingsCache;
+    try {
+      const raw = JSON.parse(localStorage.getItem(BOOK_KEY) || '[]');
+      bookingsCache = Array.isArray(raw) ? raw : [];
+    } catch (_) { bookingsCache = []; }
+    return bookingsCache;
+  }
+  function saveBookings(list) {
+    bookingsCache = list;
+    try { localStorage.setItem(BOOK_KEY, JSON.stringify(list)); } catch (_) {}
+  }
+  const pad2 = (n) => String(n).padStart(2, '0');
+  const todayStr = (d = new Date()) => `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
+  const toMin = (hm) => { const [h, m] = String(hm || '0:0').split(':').map(Number); return (h || 0) * 60 + (m || 0); };
+  const minToHm = (m) => `${pad2(Math.floor(m / 60) % 24)}:${pad2(m % 60)}`;
+  function isActiveNow(b) {
+    const now = new Date();
+    const mins = now.getHours() * 60 + now.getMinutes();
+    return b.date === todayStr(now) && toMin(b.from) <= mins && mins < toMin(b.to);
+  }
+  function getActiveBooking() {
+    return loadBookings().find(isActiveNow) || null;
+  }
+  function overlaps(list, date, from, to) {
+    const f = toMin(from), t = toMin(to);
+    return list.some((b) => b.date === date && f < toMin(b.to) && toMin(b.from) < t);
+  }
+
+  function ensureBar() {
+    let bar = document.getElementById('sportsHallHubBar');
+    if (!bar) {
+      bar = document.createElement('div');
+      bar.id = 'sportsHallHubBar';
+      document.body.appendChild(bar);
+    }
+    bar.className = 'sports-hub';
+    return bar;
+  }
+
+  function renderBar(bar, active, dim, mode) {
+    bar.innerHTML = `
+      <div class="sh-head">
+        <span class="sh-title">🏟 Спортивный зал</span>
+        <span class="sh-status ${dim ? 'sh-status--off' : 'sh-status--on'}">${dim ? '🌙 Потушен' : '● ' + sportLabel(mode)}</span>
+      </div>
+      <div class="sh-now">${active
+        ? `<b>${escapeHtml(sportLabel(active.sport))}</b> · ${escapeHtml(active.from)}–${escapeHtml(active.to)} · ${escapeHtml(active.person || 'Сотрудник')}`
+        : 'Активной брони нет. Забронируйте зал — включится свет и нужный вид спорта.'}</div>
+      <div class="sh-modes">
+        ${SPORTS.map((s) => `<button type="button" data-sh-mode="${s.id}" class="sh-mode ${!dim && mode === s.id ? 'active' : ''}">${s.icon} ${s.label}</button>`).join('')}
+      </div>
+      <div class="sh-actions">
+        <button type="button" class="sh-btn sh-btn--book" id="shBookBtn">🏟 Забронировать зал</button>
+        <button type="button" class="sh-btn" id="shListBtn">📅 Расписание</button>
+      </div>
+    `;
+    bar.querySelectorAll('[data-sh-mode]').forEach((b) => {
+      b.onclick = () => {
+        const act = getActiveBooking();
+        if (act) {
+          if (act.sport !== b.dataset.shMode) showToast(`Зал занят бронью: ${sportLabel(act.sport)} до ${act.to}.`, 'warning');
+          return;
+        }
+        openHallBookingModal(b.dataset.shMode);
+      };
+    });
+    bar.querySelector('#shBookBtn').onclick = () => openHallBookingModal(mode);
+    bar.querySelector('#shListBtn').onclick = () => openSportsScheduleModal();
+  }
+
+  // Переопределяем отрисовку панели спортзала: состояние определяется бронью на текущее время.
+  syncSportsHallRuntime = function syncSportsHallRuntimeV2() {
+    const room = ROOMS.sports_hall;
+    const bar = ensureBar();
+    const active = getActiveBooking();
+    const dim = !active;
+    const mode = active ? active.sport : 'basketball';
+    if (room) {
+      room._hallDim = dim;
+      room.sportMode = mode;
+    }
+    if (currentRoomId !== 'sports_hall' || !room) {
+      bar.style.display = 'none';
+      return;
+    }
+    bar.style.display = 'flex';
+    // Состав на площадке: команды только при активной брони командного спорта
+    const teamActive = !dim && mode !== 'fitness';
+    const count = mode === 'volleyball' ? 6 : 5;
+    for (let i = 1; i <= 6; i++) {
+      const b = npcState.find((n) => n.id === 'bball_blue_' + i);
+      const o = npcState.find((n) => n.id === 'bball_orange_' + i);
+      const target = teamActive && i <= count ? 'sports_hall' : '_bench_sports_hall';
+      if (b) { b.roomId = target; b.team = 'blue'; }
+      if (o) { o.roomId = target; o.team = 'orange'; }
+    }
+    const sig = `${dim}|${mode}|${active ? `${active.id}:${active.from}:${active.to}:${active.person}` : ''}|${loadBookings().length}`;
+    if (bar.dataset.sig !== sig) {
+      bar.dataset.sig = sig;
+      renderBar(bar, active, dim, mode);
+    }
+  };
+
+  function openHallBookingModal(presetSport) {
+    const now = new Date();
+    const nowMin = now.getHours() * 60 + now.getMinutes();
+    const defFrom = Math.min(23 * 60 + 30, Math.floor(nowMin / 30) * 30);
+    const defTo = Math.min(23 * 60 + 59, defFrom + 90);
+    let assign = {};
+    try { assign = JSON.parse(localStorage.getItem('labtwin_employee_room_assignments_v1') || '{}') || {}; } catch (_) {}
+    const defPerson = assign.name || 'Сотрудник';
+
+    const draw = () => {
+      const list = loadBookings().slice().sort((a, b) => (a.date + a.from).localeCompare(b.date + b.from));
+      const rows = list.length
+        ? list.map((b) => `
+            <div class="cab-meeting ${isActiveNow(b) ? 'cab-meeting--live' : ''}">
+              <div>
+                <b>${escapeHtml(sportLabel(b.sport))} · ${escapeHtml(b.date)} ${escapeHtml(b.from)}–${escapeHtml(b.to)}${isActiveNow(b) ? ' · идёт сейчас' : ''}</b>
+                <span>${escapeHtml(b.person || 'Сотрудник')}</span>
+              </div>
+              <button type="button" class="sg-btn" data-del-booking="${escapeHtml(b.id)}" style="padding:4px 9px;">✕</button>
+            </div>`).join('')
+        : '<div style="font-size:12px;color:var(--muted);">Броней пока нет — зал потушен.</div>';
+
+      openModal(`
+        <div class="modal-header">
+          <div>
+            <div class="modal-title">Бронирование спортзала</div>
+            <div class="modal-tag">В часы брони зал загорается и перестраивается под выбранный спорт; вне брони — потушен</div>
+          </div>
+          <button id="mClose">✕</button>
+        </div>
+        <div class="modal-body" style="display:flex;flex-direction:column;gap:11px;">
+          <div class="cab-form">
+            <div class="cab-section-title">🏟 Новая бронь</div>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+              <label style="display:flex;flex-direction:column;gap:4px;font-size:11.5px;color:var(--muted);">Вид спорта
+                <select id="bkSport">${SPORTS.map((s) => `<option value="${s.id}" ${s.id === presetSport ? 'selected' : ''}>${s.icon} ${s.label}</option>`).join('')}</select>
+              </label>
+              <label style="display:flex;flex-direction:column;gap:4px;font-size:11.5px;color:var(--muted);">Дата
+                <input id="bkDate" type="date" value="${todayStr(now)}" />
+              </label>
+              <label style="display:flex;flex-direction:column;gap:4px;font-size:11.5px;color:var(--muted);">С
+                <input id="bkFrom" type="time" value="${minToHm(defFrom)}" />
+              </label>
+              <label style="display:flex;flex-direction:column;gap:4px;font-size:11.5px;color:var(--muted);">До
+                <input id="bkTo" type="time" value="${minToHm(defTo)}" />
+              </label>
+            </div>
+            <label style="display:flex;flex-direction:column;gap:4px;font-size:11.5px;color:var(--muted);">Кто бронирует
+              <input id="bkPerson" type="text" value="${escapeHtml(defPerson)}" />
+            </label>
+            <div class="sg-msg sg-msg--info" id="bkMsg">Если бронь покрывает текущее время, зал сразу включит свет и сменит вид спорта.</div>
+            <button type="button" class="sg-btn sg-btn--primary" id="bkSave" style="align-self:flex-start;">Забронировать</button>
+          </div>
+          <div style="display:flex;flex-direction:column;gap:6px;max-height:170px;overflow-y:auto;">
+            <div class="cab-section-title">📅 Расписание броней (${list.length})</div>
+            ${rows}
+          </div>
+        </div>
+        <div class="modal-actions"><button id="mCancel">Закрыть</button></div>
+      `);
+
+      const closeIt = () => closeModal();
+      modalContent.querySelector('#mClose').onclick = closeIt;
+      modalContent.querySelector('#mCancel').onclick = closeIt;
+      const msgEl = modalContent.querySelector('#bkMsg');
+      const setMsg = (text, tone) => {
+        msgEl.textContent = text;
+        msgEl.className = `sg-msg sg-msg--${tone}`;
+      };
+      modalContent.querySelector('#bkSave').onclick = () => {
+        const sport = modalContent.querySelector('#bkSport').value || 'basketball';
+        const date = modalContent.querySelector('#bkDate').value;
+        const from = modalContent.querySelector('#bkFrom').value;
+        const to = modalContent.querySelector('#bkTo').value;
+        const person = (modalContent.querySelector('#bkPerson').value || '').trim() || 'Сотрудник';
+        if (!date || !from || !to) { setMsg('Заполните дату и время брони.', 'warn'); return; }
+        if (toMin(from) >= toMin(to)) { setMsg('Время окончания должно быть позже времени начала.', 'warn'); return; }
+        if (overlaps(loadBookings(), date, from, to)) { setMsg('Это время уже занято другой бронью — выберите другое.', 'warn'); return; }
+        const bk = { id: 'bk_' + Date.now().toString(36), sport, date, from, to, person };
+        saveBookings([...loadBookings(), bk]);
+        syncSportsHallRuntime();
+        if (isActiveNow(bk)) {
+          showToast(`Зал забронирован на «${sportLabel(sport)}» (${from}–${to}) — свет включён, вид спорта изменён!`, 'success');
+        } else {
+          showToast(`Зал забронирован: ${sportLabel(sport)}, ${date} ${from}–${to}.`, 'success');
+        }
+        draw();
+      };
+      modalContent.querySelectorAll('[data-del-booking]').forEach((b) => {
+        b.onclick = () => {
+          saveBookings(loadBookings().filter((x) => x.id !== b.dataset.delBooking));
+          syncSportsHallRuntime();
+          showToast('Бронь отменена.', 'info');
+          draw();
+        };
+      });
+    };
+    draw();
+  }
+
+  function openSportsScheduleModal() {
+    openHallBookingModal(getActiveBooking()?.sport || 'basketball');
+  }
+
+  window.__openHallBookingModal = openHallBookingModal;
+  window.__openSportsScheduleModal = openSportsScheduleModal;
+  window.__getActiveSportsBooking = getActiveBooking;
+})();
+// === СПОРТЗАЛ: РАСПИСАНИЕ БРОНЕЙ, ВИДЫ СПОРТА, СВЕТ END ===

@@ -9,7 +9,7 @@ export const EQUIPMENT = [
     x: 196, y: 72, w: 66, h: 94, rot: 90, color: '#0ea5e9', interactive: true,
     gost: 'ГОСТ 28985-91',
     method: 'Определение деформационных характеристик скальных пород: модуль упругости (E) и коэффициент Пуассона (ν) с тензодатчиками.',
-    gameType: 'compression', gameTitle: 'Замер деформационных характеристик'
+    gameType: 'deform', gameTitle: 'Замер деформационных характеристик'
   },
   {
     id: 'vp_vs_stand', roomId: 'press_hall', name: 'Стенд Vp / Vs',
@@ -156,18 +156,5 @@ export const EQUIPMENT = [
   { id: 'rack_xray', roomId: 'xray_lab', name: 'Архив эталонных шлифов', x: 820, y: 140, w: 42, h: 180, rot: 0, color: '#334155', interactive: false },
 
   // ==================== 2 ЭТАЖ: СПОРТЗАЛ (sports_hall) ====================
-  { id: 'basket_hoop_left', roomId: 'sports_hall', name: 'Баскетбольный щит (Запад)', x: 84, y: 312, w: 28, h: 76, rot: 0, color: '#f97316', interactive: false },
-  { id: 'basket_hoop_right', roomId: 'sports_hall', name: 'Баскетбольный щит (Восток)', x: 1008, y: 312, w: 28, h: 76, rot: 0, color: '#f97316', interactive: false },
-  { id: 'bench_team_blue', roomId: 'sports_hall', name: 'Скамья команды «Геотехника»', x: 340, y: 58, w: 150, h: 28, rot: 0, color: '#0284c7', interactive: false },
-  { id: 'bench_team_orange', roomId: 'sports_hall', name: 'Скамья команды «Аналитика»', x: 630, y: 58, w: 150, h: 28, rot: 0, color: '#ea580c', interactive: false }
-,
-  // ==================== 1 ЭТАЖ: БЛОК КАБИНЕТОВ (floor1_suite) ====================
-  {
-    id: 'suite_coffee_machine', roomId: 'floor1_suite', name: 'Кофемашина (Лобби 2×2 м)',
-    x: 475, y: 175, w: 48, h: 36, rot: 0, color: '#0284c7', interactive: false
-  },
-  {
-    id: 'suite_kitchen_counter', roomId: 'floor1_suite', name: 'Кухонька (смежная с 2×3 м)',
-    x: 745, y: 335, w: 110, h: 52, rot: 0, color: '#f59e0b', interactive: false
-  }
+  // Кольца, трибуны, баннеры, скамьи и коврики рисуются процедурно в LabRenderer (без дублирования примитивами).
 ];

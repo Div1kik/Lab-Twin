@@ -529,21 +529,106 @@ export class LabRenderer {
 
     if (room.isBasketballCourt) {
       const mode = room.sportMode || 'basketball';
+      const dim = Boolean(room._hallDim);
       const cxCourt = (x0 + x1) * 0.5;
       const cyCourt = (y0 + y1) * 0.5;
-      const courtTopCol = mode === 'futsal' ? '#2e7d5b' : (mode === 'fitness' ? '#3f6212' : '#c88a4b');
-      this._drawIsoPrism(ctx, room, x0 + 24, y0 + 20, (x1 - x0) - 48, (y1 - y0) - 40, 0, 3, courtTopCol, '#475569', '#334155', 'rgba(255,255,255,0.35)');
+      const courtTopCol = dim ? '#343a46' : (mode === 'futsal' ? '#2e7d5b' : (mode === 'fitness' ? '#3f6212' : '#c88a4b'));
+      this._drawIsoPrism(ctx, room, x0 + 24, y0 + 20, (x1 - x0) - 48, (y1 - y0) - 40, 0, 3, courtTopCol, dim ? '#2b3444' : '#475569', dim ? '#1f2735' : '#334155', 'rgba(255,255,255,0.22)');
 
       const cMinX = x0 + 48, cMaxX = x1 - 48;
       const cMinY = y0 + 40, cMaxY = y1 - 40;
       const cMidX = (cMinX + cMaxX) * 0.5;
       const cMidY = (cMinY + cMaxY) * 0.5;
 
+      // --- Визуал спортзала: паркет, заливка зон, трибуны, баннеры, кольца с сеткой ---
+      if (mode === 'basketball' && !dim) {
+        for (let row = 0; row < 12; row++) {
+          const yA = cMinY + (cMaxY - cMinY) * (row / 12);
+          const yB = cMinY + (cMaxY - cMinY) * ((row + 1) / 12);
+          const q0 = this.worldToScreen(cMinX, yA, room, 3.2);
+          const q1 = this.worldToScreen(cMaxX, yA, room, 3.2);
+          const q2 = this.worldToScreen(cMaxX, yB, room, 3.2);
+          const q3 = this.worldToScreen(cMinX, yB, room, 3.2);
+          ctx.fillStyle = row % 2 ? 'rgba(255,214,150,0.10)' : 'rgba(90,48,16,0.12)';
+          ctx.beginPath(); ctx.moveTo(q0.x, q0.y); ctx.lineTo(q1.x, q1.y); ctx.lineTo(q2.x, q2.y); ctx.lineTo(q3.x, q3.y); ctx.closePath(); ctx.fill();
+        }
+        ctx.fillStyle = 'rgba(255,255,255,0.10)';
+        ctx.beginPath();
+        for (let k = 0; k <= 24; k++) {
+          const ang = (k / 24) * Math.PI * 2;
+          const pt = this.worldToScreen(cMidX + Math.cos(ang) * 46, cMidY + Math.sin(ang) * 46, room, 3.3);
+          if (k === 0) ctx.moveTo(pt.x, pt.y); else ctx.lineTo(pt.x, pt.y);
+        }
+        ctx.closePath(); ctx.fill();
+        const ctr = this.worldToScreen(cMidX, cMidY, room, 3.4);
+        ctx.save();
+        ctx.translate(ctr.x, ctr.y); ctx.scale(1, 0.62); ctx.rotate(-0.58);
+        ctx.font = '800 13px "Inter","Segoe UI",sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillStyle = 'rgba(255,255,255,0.30)';
+        ctx.fillText('LAB-TWIN ARENA', 0, 0);
+        ctx.restore();
+      }
+
+      // Трибуны с болельщиками вдоль верхней кромки
+      const audienceCols = ['#ef4444', '#f59e0b', '#22d3ee', '#a78bfa', '#34d399', '#f472b6'];
+      {
+        const bx = x0 + 250, bw = (x1 - x0) - 500, by = y0 + 4;
+        for (let r = 0; r < 4; r++) {
+          this._drawIsoPrism(ctx, room, bx, by + r * 7, bw, 7, 3, 4 + r * 5, r % 2 ? '#334155' : '#3f4b61', '#1e293b', '#0f172a', 'rgba(255,255,255,0.15)', 0.98);
+          if (dim) continue;
+          for (let sx = bx + 14; sx < bx + bw - 8; sx += 24) {
+            const bobY = Math.sin(this.t * 2.2 + sx * 0.05 + r) * 0.9;
+            const pp = this.worldToScreen(sx, by + r * 7 + 3, room, 7 + r * 5 + 8 + bobY);
+            ctx.fillStyle = audienceCols[(Math.floor(sx * 0.37 + r * 7) % audienceCols.length + audienceCols.length) % audienceCols.length];
+            ctx.beginPath(); ctx.arc(pp.x, pp.y, 3.1, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = '#f1c29b';
+            ctx.beginPath(); ctx.arc(pp.x, pp.y - 4, 2.3, 0, Math.PI * 2); ctx.fill();
+          }
+        }
+      }
+      // Баннеры команд на задней стене
+      const drawBanner3D = (wx, wy, w, h, text, col) => {
+        this._drawIsoPrism(ctx, room, wx, wy, w, 4, 34, h, col, '#1e293b', '#0f172a', 'rgba(255,255,255,0.3)', 0.96);
+        const bp = this.worldToScreen(wx + w / 2, wy + 2, room, 34 + h / 2);
+        ctx.save();
+        ctx.font = '800 9px "Inter","Segoe UI",sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillStyle = '#ffffff';
+        ctx.fillText(text, bp.x, bp.y + 3);
+        ctx.restore();
+      };
+      drawBanner3D(x0 + 70, y0 + 2, 120, 30, 'ГЕОТЕХНИКА', '#0369a1');
+      drawBanner3D(x1 - 190, y0 + 2, 120, 30, 'АНАЛИТИКА', '#c2410c');
+
+      const drawHoop3D = (hx, hy, side) => {
+        this._drawIsoPrism(ctx, room, hx, hy - 6, 8, 12, 3, 56, '#cbd5e1', '#94a3b8', '#64748b', '#475569', 0.98);
+        const bb = this.worldToScreen(hx + 4, hy, room, 62);
+        ctx.save();
+        ctx.fillStyle = 'rgba(248,250,252,0.95)';
+        ctx.strokeStyle = '#c2410c'; ctx.lineWidth = 1.4;
+        ctx.beginPath(); ctx.rect(bb.x - 16, bb.y - 16, 32, 22); ctx.fill(); ctx.stroke();
+        ctx.strokeRect(bb.x - 6, bb.y - 9, 12, 9);
+        const rim = this.worldToScreen(hx + (side > 0 ? 26 : -26), hy, room, 56);
+        ctx.strokeStyle = '#f97316'; ctx.lineWidth = 3.2;
+        ctx.beginPath(); ctx.ellipse(rim.x, rim.y, 11, 4.5, 0, 0, Math.PI * 2); ctx.stroke();
+        ctx.strokeStyle = 'rgba(226,232,240,0.75)'; ctx.lineWidth = 1;
+        for (let i = -1; i <= 1; i++) {
+          ctx.beginPath(); ctx.moveTo(rim.x + i * 5, rim.y + 2); ctx.lineTo(rim.x + i * 3, rim.y + 13); ctx.stroke();
+        }
+        ctx.beginPath(); ctx.moveTo(rim.x - 7, rim.y + 12); ctx.lineTo(rim.x + 7, rim.y + 12); ctx.stroke();
+        ctx.restore();
+      };
+      if (mode === 'basketball') {
+        drawHoop3D(cMinX + 4, cMidY, 1);
+        drawHoop3D(cMaxX - 12, cMidY, -1);
+      }
+
       const drawLine3D = (ax, ay, bx, by, col = 'rgba(255,255,255,0.9)', lw = 2.2) => {
         const pA = this.worldToScreen(ax, ay, room, 3.5);
         const pB = this.worldToScreen(bx, by, room, 3.5);
         ctx.save();
-        ctx.strokeStyle = col;
+        ctx.strokeStyle = dim ? 'rgba(255,255,255,0.16)' : col;
         ctx.lineWidth = lw;
         ctx.beginPath(); ctx.moveTo(pA.x, pA.y); ctx.lineTo(pB.x, pB.y); ctx.stroke();
         ctx.restore();
@@ -575,11 +660,6 @@ export class LabRenderer {
         drawLine3D(cMaxX - 105, cMidY - 52, cMaxX, cMidY - 52);
         drawLine3D(cMaxX - 105, cMidY + 52, cMaxX, cMidY + 52);
 
-        this._drawIsoPrism(ctx, room, cMinX + 18, cMidY - 24, 6, 48, 3, 38, '#f8fafc', '#cbd5e1', '#94a3b8');
-        this._drawIsoPrism(ctx, room, cMinX + 24, cMidY - 9, 14, 18, 36, 4, '#ea580c', '#c2410c', '#9a3412');
-
-        this._drawIsoPrism(ctx, room, cMaxX - 24, cMidY - 24, 6, 48, 3, 38, '#f8fafc', '#cbd5e1', '#94a3b8');
-        this._drawIsoPrism(ctx, room, cMaxX - 38, cMidY - 9, 14, 18, 36, 4, '#ea580c', '#c2410c', '#9a3412');
       } else if (mode === 'volleyball') {
         drawLine3D(cMidX - 95, cMinY, cMidX - 95, cMaxY, 'rgba(255,255,255,0.75)', 1.8);
         drawLine3D(cMidX + 95, cMinY, cMidX + 95, cMaxY, 'rgba(255,255,255,0.75)', 1.8);
@@ -609,15 +689,32 @@ export class LabRenderer {
 
         this._drawIsoPrism(ctx, room, cMinX - 18, cMidY - 36, 22, 72, 3, 28, 'rgba(248,250,252,0.25)', '#cbd5e1', '#94a3b8', '#f8fafc', 0.85);
         this._drawIsoPrism(ctx, room, cMaxX - 4, cMidY - 36, 22, 72, 3, 28, 'rgba(248,250,252,0.25)', '#cbd5e1', '#94a3b8', '#f8fafc', 0.85);
-      } else if (mode === 'fitness') {
-        const stCoords = [
-          [210, 210], [365, 185], [520, 210],
-          [545, 340], [520, 470], [365, 495],
-          [210, 470], [185, 340]
+      } else if (mode === 'fitness' && !dim) {
+        // Йога / ОФП: коврики, блоки и лёгкие снаряды
+        const mats = [
+          [250, 200, '#7c3aed'], [340, 200, '#0ea5e9'], [430, 200, '#7c3aed'],
+          [250, 340, '#0ea5e9'], [340, 340, '#7c3aed'], [430, 340, '#0ea5e9'],
+          [250, 480, '#7c3aed'], [340, 480, '#0ea5e9'], [430, 480, '#7c3aed']
         ];
-        for (const [sx, sy] of stCoords) {
-          this._drawIsoPrism(ctx, room, sx - 16, sy - 12, 32, 24, 3, 3, '#0284c7', '#0369a1', '#075985', 'rgba(255,255,255,0.6)', 0.85);
+        for (const [mx, my, col] of mats) {
+          this._drawIsoPrism(ctx, room, mx, my, 58, 30, 3, 2, col, '#4c1d95', '#312e81', 'rgba(255,255,255,0.55)', 0.9);
+          this._drawIsoPrism(ctx, room, mx + 6, my + 5, 16, 12, 5, 8, '#f8fafc', '#cbd5e1', '#94a3b8', '#64748b', 0.95);
         }
+        // Гантельный ряд и мячи
+        this._drawIsoPrism(ctx, room, 560, 180, 90, 34, 3, 16, '#1e293b', '#0f172a', '#334155', '#64748b', 0.96);
+        for (let i = 0; i < 4; i++) {
+          this._drawIsoPrism(ctx, room, 568 + i * 20, 186, 12, 20, 19, 8, '#22d3ee', '#0284c7', '#0369a1', null, 0.95);
+        }
+        for (const [bx, by] of [[590, 330], [620, 420], [585, 500]]) {
+          this._drawIsoPrism(ctx, room, bx, by, 24, 24, 3, 18, '#f97316', '#c2410c', '#9a3412', '#7c2d12', 0.95);
+        }
+        const yp = this.worldToScreen(360, 120, room, 30);
+        ctx.save();
+        ctx.font = '800 11px "Inter","Segoe UI",sans-serif';
+        ctx.fillStyle = 'rgba(167,139,250,0.95)';
+        ctx.textAlign = 'center';
+        ctx.fillText('ЙОГА • ОФП • STRETCH', yp.x, yp.y);
+        ctx.restore();
       }
 
       const isVolley = mode === 'volleyball';
@@ -625,7 +722,7 @@ export class LabRenderer {
       const tPhase = this.t * 1.4;
       const ballObj = room._ball || { x: (x0 + x1) * 0.5, y: (y0 + y1) * 0.5, z: 0 };
 
-      for (let t = 0; t < 2; t++) {
+      for (let t = 0; t < ((dim || mode === 'fitness') ? 0 : 2); t++) {
         const isBlue = t === 0;
         const shirtCol = isBlue ? '#0284c7' : '#ea580c';
         const pantsCol = isBlue ? '#1e3a8a' : '#7c2d12';
@@ -688,7 +785,7 @@ export class LabRenderer {
         }
       }
 
-      if (ballObj && ballObj.visible !== false) {
+      if (ballObj && ballObj.visible !== false && !dim && mode !== 'fitness') {
         const bClampX = Math.max(x0 + 50, Math.min(x1 - 50, ballObj.x || (x0 + x1) * 0.5));
         const bClampY = Math.max(y0 + 40, Math.min(y1 - 40, ballObj.y || (y0 + y1) * 0.5));
         const bSh = this.worldToScreen(bClampX, bClampY, room, 4);
@@ -708,7 +805,7 @@ export class LabRenderer {
         ctx.restore();
       }
 
-      if (room._score) {
+      if (room._score && !dim && mode !== 'fitness') {
         const modeTitles = {
           basketball: 'БАСКЕТБОЛ 5×5',
           volleyball: 'ВОЛЕЙБОЛ 6×6',
@@ -725,6 +822,43 @@ export class LabRenderer {
         ctx.fillStyle = '#facc15';
         ctx.textAlign = 'center';
         ctx.fillText(sb, width * 0.5, 60);
+      }
+
+      // Персонаж игрока в спортзале рисуется поверх покрытия (в список drawables зал не попадает)
+      if (!dim) {
+        for (const npc of staffList) {
+          if (npc._isPlayer) this._drawIsoAvatar3D(ctx, room, npc, false);
+        }
+      }
+
+      if (dim) {
+        // Потушенный зал: тёмная заливка площадки и подпись
+        const cA = this.worldToScreen(x0 + 22, y0 + 14, room, 3.6);
+        const cB = this.worldToScreen(x1 - 22, y0 + 14, room, 3.6);
+        const cC = this.worldToScreen(x1 - 22, y1 - 18, room, 3.6);
+        const cD = this.worldToScreen(x0 + 22, y1 - 18, room, 3.6);
+        ctx.save();
+        ctx.fillStyle = 'rgba(4, 8, 18, 0.66)';
+        ctx.beginPath();
+        ctx.moveTo(cA.x, cA.y); ctx.lineTo(cB.x, cB.y); ctx.lineTo(cC.x, cC.y); ctx.lineTo(cD.x, cD.y);
+        ctx.closePath(); ctx.fill();
+        const cp = this.worldToScreen(cMidX, cMidY, room, 34);
+        ctx.font = '800 15px "Inter","Segoe UI",system-ui,sans-serif';
+        const t1 = 'ЗАЛ ПОТУШЕН';
+        const w1 = ctx.measureText(t1).width + 44;
+        this.roundRect(ctx, cp.x - w1 / 2, cp.y - 24, w1, 30, 15, true, false);
+        ctx.fillStyle = '#0f172a';
+        ctx.fillStyle = 'rgba(9,15,30,0.92)';
+        this.roundRect(ctx, cp.x - w1 / 2, cp.y - 24, w1, 30, 15, true, false);
+        ctx.strokeStyle = 'rgba(148,163,184,0.45)'; ctx.lineWidth = 1;
+        this.roundRect(ctx, cp.x - w1 / 2, cp.y - 24, w1, 30, 15, false, true);
+        ctx.fillStyle = '#e2e8f0';
+        ctx.textAlign = 'center';
+        ctx.fillText(t1, cp.x, cp.y - 3);
+        ctx.font = '600 11px "Inter","Segoe UI",system-ui,sans-serif';
+        ctx.fillStyle = '#93a4c3';
+        ctx.fillText('нет активной брони — забронируйте зал', cp.x, cp.y + 22);
+        ctx.restore();
       }
     }
 
@@ -945,6 +1079,36 @@ export class LabRenderer {
       this._drawIsoPrism(ctx, room, x + 2, y + 2, Math.max(6, w - 4), Math.max(4, h - 4), 3, 2, '#f8fafc', '#cbd5e1', '#94a3b8', '#475569', 0.98);
     } else if (kind.startsWith('cat_mouse') || kind.includes('mouse')) {
       this._drawIsoPrism(ctx, room, x, y, w, h, 0, 4, '#f8fafc', '#94a3b8', '#64748b', '#1e293b', 0.98);
+    } else if (kind === 'cat_cabinet') {
+      this._drawIsoPrism(ctx, room, x, y, w, h, 0, 52, '#d6ad7e', '#9c7348', '#7c552d', '#5b3a1e', 0.98);
+      this._drawIsoPrism(ctx, room, x + 3, y + 2, w / 2 - 4, 3, 26, 22, '#b88958', '#8a5c34', '#6f4726', '#5b3a1e', 0.98);
+      this._drawIsoPrism(ctx, room, x + w / 2 + 1, y + 2, w / 2 - 4, 3, 26, 22, '#c49a6c', '#94663c', '#764e2b', '#5b3a1e', 0.98);
+      this._drawIsoPrism(ctx, room, x + 2, y + 2, 4, 4, 28, 3, '#f8fafc', '#cbd5e1', '#94a3b8', null, 0.98);
+      this._drawIsoPrism(ctx, room, x + w - 6, y + 2, 4, 4, 28, 3, '#f8fafc', '#cbd5e1', '#94a3b8', null, 0.98);
+    } else if (kind === 'cat_sofa') {
+      this._drawIsoPrism(ctx, room, x, y, w, h, 0, 10, '#0ea5e9', '#0369a1', '#075985', '#0c4a6e', 0.98);
+      this._drawIsoPrism(ctx, room, x, y, w, Math.max(8, h * 0.28), 10, 18, '#38bdf8', '#0284c7', '#0369a1', '#0c4a6e', 0.98);
+      this._drawIsoPrism(ctx, room, x, y, Math.max(8, w * 0.12), h, 10, 16, '#38bdf8', '#0284c7', '#0369a1', '#0c4a6e', 0.98);
+      this._drawIsoPrism(ctx, room, x + w - Math.max(8, w * 0.12), y, Math.max(8, w * 0.12), h, 10, 16, '#38bdf8', '#0284c7', '#0369a1', '#0c4a6e', 0.98);
+      this._drawIsoPrism(ctx, room, x + w * 0.5 - 3, y + h * 0.3, 6, h * 0.62, 10, 8, '#7dd3fc', '#0284c7', '#0369a1', null, 0.7);
+    } else if (kind === 'cat_whiteboard') {
+      this._drawIsoPrism(ctx, room, x + 4, y + 5, 4, 4, 0, 34, '#475569', '#334155', '#1e293b', null, 0.98);
+      this._drawIsoPrism(ctx, room, x + w - 8, y + 5, 4, 4, 0, 34, '#475569', '#334155', '#1e293b', null, 0.98);
+      this._drawIsoPrism(ctx, room, x, y + 4, w, 6, 34, 26, '#f8fafc', '#cbd5e1', '#94a3b8', '#475569', 0.98);
+      this._drawIsoPrism(ctx, room, x + 6, y + 5, w - 12, 2, 40, 3, '#ef4444', '#b91c1c', '#991b1b', null, 0.9);
+    } else if (kind === 'cat_mfu') {
+      this._drawIsoPrism(ctx, room, x, y, w, h, 0, 18, '#f1f5f9', '#94a3b8', '#64748b', '#1e293b', 0.98);
+      this._drawIsoPrism(ctx, room, x + 4, y + 10, w - 8, Math.max(6, h - 14), 18, 10, '#334155', '#1e293b', '#0f172a', '#475569', 0.98);
+      this._drawIsoPrism(ctx, room, x + w * 0.3, y - 2, w * 0.4, 6, 18, 12, '#ffffff', '#cbd5e1', '#94a3b8', '#64748b', 0.98);
+      this._drawIsoPrism(ctx, room, x + 5, y + h - 4, w - 10, 3, 0, 6, '#e2e8f0', '#cbd5e1', '#94a3b8', null, 0.9);
+    } else if (kind === 'cat_cooler') {
+      this._drawIsoPrism(ctx, room, x + 3, y + 8, w - 6, h - 8, 0, 26, '#e2e8f0', '#94a3b8', '#64748b', '#475569', 0.98);
+      this._drawIsoPrism(ctx, room, x + w * 0.5 - 6, y + 2, 12, 12, 26, 18, 'rgba(125,211,252,0.85)', '#38bdf8', '#0284c7', '#0369a1', 0.95);
+      this._drawIsoPrism(ctx, room, x + w * 0.5 - 4, y + h - 12, 8, 4, 4, 4, '#38bdf8', '#0284c7', '#0369a1', null, 0.95);
+    } else if (kind === 'cat_lamp') {
+      this._drawIsoPrism(ctx, room, x + 2, y + 2, w - 4, h - 4, 0, 3, '#334155', '#1e293b', '#0f172a', null, 0.98);
+      this._drawIsoPrism(ctx, room, x + w * 0.5 - 1.5, y + h * 0.5 - 1.5, 3, 3, 3, 18, '#94a3b8', '#64748b', '#475569', null, 0.98);
+      this._drawIsoPrism(ctx, room, x + w * 0.25, y + h * 0.25, w * 0.5, h * 0.5, 21, 8, '#fde68a', '#fbbf24', '#f59e0b', '#b45309', 0.98);
     } else {
       return false;
     }
@@ -1157,7 +1321,20 @@ export class LabRenderer {
     const p = this.worldToScreen(npc.x, npc.y, room, zBase);
     const phase = npc._phase || 0;
     const working = Boolean(npc._working);
-    const pose = npc.pose || (npc._walking ? 'stand' : (working ? 'sit_type' : 'stand'));
+    const walking = Boolean(npc._walking);
+
+    // Действие привязано к рабочему месту сотрудника; случайная «посадка» исключена.
+    let activity = walking ? 'walk' : (npc.activity || 'idle');
+    if (!walking && Array.isArray(npc.activityCycle) && npc.activityCycle.length) {
+      activity = npc.activityCycle[Math.floor(this.t / 5) % npc.activityCycle.length];
+    }
+    let pose = 'stand';
+    if (!walking) {
+      if (npc.pose === 'sit_type') pose = 'sit_type';
+      else if (npc.pose === 'lift_barbell') pose = 'lift_barbell';
+      else if (activity === 'typing') pose = 'sit_type';
+      else if (activity === 'barbell') pose = 'lift_barbell';
+    }
 
     if (typeof this._drawDetailedFigure === 'function') {
       this._drawDetailedFigure(
@@ -1169,10 +1346,11 @@ export class LabRenderer {
         phase,
         working,
         this.t,
-        Boolean(isHovered),
+        Boolean(isHovered) || Boolean(npc._isPlayer),
         npc.name,
         1.12,
-        pose
+        pose,
+        activity
       );
       return;
     }
@@ -1656,7 +1834,8 @@ export class LabRenderer {
     ctx.restore();
   }
 
-  _drawDetailedFigure(ctx, cx, footY, av, isLabCoat, phase, working, tVal, isHovered, nameLabel, scaleMul = 1, pose = 'stand') {
+  _drawDetailedFigure(ctx, cx, footY, av, isLabCoat, phase, working, tVal, isHovered, nameLabel, scaleMul = 1, pose = 'stand', activity = 'idle') {
+    return this._drawRichFigure(ctx, cx, footY, av, isLabCoat, phase, working, tVal, isHovered, nameLabel, scaleMul, pose, activity);
     const isSitting = pose === 'sit_type';
     const isBarbell = pose === 'lift_barbell';
     const stride = isSitting || isBarbell ? 0 : Math.sin(phase);
@@ -1974,33 +2153,34 @@ export class LabRenderer {
   _getFloor1InteractiveSpots3D(room, x0, y0, x1, y1) {
     if (!room) return [];
     if (room.id === 'floor1_corridor') {
+      const OFFICE_PEOPLE = ['Елена — инженер-расчётчик', 'Дмитрий — геомеханик-аналитик', 'Алексей — специалист БД испытаний', 'Ольга — ведущий инженер качества'];
       return [
-        { id: 'plan_1_09', num: 'Б2 1.09', title: 'Пом. 1.09 (21.8 м²)', desc: 'Левое крыло: служебное помещение у торца', x: 36, y: 62, w: 66, h: 145, targetRoomId: 'floor1_corridor', accent: 'blue' },
-        { id: 'plan_1_wc', num: 'Б2 С/У', title: 'Санблок (С/У)', desc: 'Санитарно-бытовой узел в левой части этажа', x: 106, y: 62, w: 58, h: 145, targetRoomId: 'floor1_corridor', accent: 'blue' },
-        { id: 'plan_stairs_2f', num: '2 ЭТАЖ', title: 'Лестница на 2 этаж', desc: 'Кликните, чтобы подняться на 2 этаж в Спортивный зал', x: 36, y: 372, w: 86, h: 155, targetRoomId: 'sports_hall', accent: 'orange', direct: true },
+        { id: 'plan_1_09', num: 'Б2 1.09', title: 'Пом. 1.09', area: '21.8 м²', desc: 'Левое крыло: служебное помещение у торца. Доступ по согласованию с администрацией.', x: 36, y: 62, w: 66, h: 145, targetRoomId: null, accent: 'blue' },
+        { id: 'plan_1_wc', num: 'Б2 С/У', title: 'Санблок (С/У)', area: 'служебное', desc: 'Санитарно-бытовой узел в левой части этажа.', x: 106, y: 62, w: 58, h: 145, targetRoomId: null, accent: 'blue' },
+        { id: 'plan_stairs_2f', num: '2 ЭТАЖ', title: 'Лестница на 2 этаж', area: 'переход', desc: 'Подняться на 2 этаж в Спортивный зал.', x: 36, y: 372, w: 86, h: 155, targetRoomId: 'sports_hall', accent: 'orange', direct: true },
 
-        { id: 'plan_1_08', num: 'Б2 1.08', title: 'Чайхона (К, Кофе, Электрик, Офис)', desc: '59.9 м² — кухонька (К), кофемашина, спуск вниз, Саня (3D/пайка) и Максим (2 монитора)', x: 128, y: 372, w: 168, h: 155, targetRoomId: 'floor1_suite', accent: 'orange' },
-        { id: 'plan_1_07', num: 'Б2 1.07', title: 'Штанга (Эдуардыч)', desc: '64.4 м² — кабинет со штангой и внутренним отсеком', x: 302, y: 372, w: 112, h: 155, targetRoomId: 'floor1_gym_office', accent: 'orange' },
-        { id: 'plan_1_06', num: 'Б2 1.06', title: 'Большой офис (4 ПК)', desc: '64.5 м² — 4 рабочих места с двумя мониторами у каждого', x: 420, y: 372, w: 112, h: 155, targetRoomId: 'floor1_openspace', accent: 'blue' },
-        { id: 'plan_1_05', num: 'Б2 1.05', title: 'Пом. 1.05 (47.8 м²)', desc: 'Нижний ряд: 47.8 м² вдоль коридора', x: 538, y: 372, w: 84, h: 155, targetRoomId: 'floor1_corridor', accent: 'blue' },
-        { id: 'plan_1_04', num: 'Б2 1.04', title: 'Пом. 1.04 (69.7 м²)', desc: 'Нижний ряд: 69.7 м² вдоль коридора', x: 628, y: 372, w: 92, h: 155, targetRoomId: 'floor1_corridor', accent: 'blue' },
-        { id: 'plan_1_03', num: 'Б2 1.03', title: 'Пом. 1.03 (99.1 м²)', desc: 'Нижний ряд: 99.1 м² просторный зал', x: 726, y: 372, w: 104, h: 155, targetRoomId: 'floor1_corridor', accent: 'blue' },
-        { id: 'plan_1_02_01', num: 'Б2 1.02–01', title: 'Правый блок (1.02 / 1.01)', desc: 'Правое крыло нижнего ряда: 67.4 м² и 47.6 м²', x: 836, y: 372, w: 84, h: 155, targetRoomId: 'floor1_corridor', accent: 'blue' },
+        { id: 'plan_1_08', num: 'Б2 1.08', title: 'Чайхона', area: '59.9 м²', desc: 'Кухонька (К), кофемашина, рабочее место Сани с 3D-принтером и паяльной станцией, офис Максима с двумя мониторами и спуск в прессовый зал.', occupants: ['Саня — электронщик', 'Максим — офис'], minigames: ['printer', 'solder'], x: 128, y: 372, w: 168, h: 155, targetRoomId: 'floor1_suite', accent: 'orange' },
+        { id: 'plan_1_07', num: 'Б2 1.07', title: 'Кабинет со штангой', area: '64.4 м²', desc: 'Кабинет со штангой и внутренним отсеком: можно размяться и пообщаться с Эдуардычем.', occupants: ['Эдуардыч — инженер-геотехник'], minigames: ['barbell'], x: 302, y: 372, w: 112, h: 155, targetRoomId: 'floor1_gym_office', accent: 'orange' },
+        { id: 'plan_1_06', num: 'Б2 1.06', title: 'Большой офис (4 ПК)', area: '64.5 м²', desc: 'Просторный зал: четыре рабочих места с двумя мониторами у каждого — расчёты, геомеханика, база испытаний и контроль качества.', occupants: OFFICE_PEOPLE, x: 420, y: 372, w: 112, h: 155, targetRoomId: 'floor1_openspace', accent: 'blue' },
+        { id: 'plan_1_05', num: 'Б2 1.05', title: 'Пом. 1.05', area: '47.8 м²', desc: 'Нижний ряд вдоль коридора: служебное помещение.', x: 538, y: 372, w: 84, h: 155, targetRoomId: null, accent: 'blue' },
+        { id: 'plan_1_04', num: 'Б2 1.04', title: 'Пом. 1.04', area: '69.7 м²', desc: 'Нижний ряд вдоль коридора: служебное помещение.', x: 628, y: 372, w: 92, h: 155, targetRoomId: null, accent: 'blue' },
+        { id: 'plan_1_03', num: 'Б2 1.03', title: 'Пом. 1.03', area: '99.1 м²', desc: 'Нижний ряд: просторный служебный зал.', x: 726, y: 372, w: 104, h: 155, targetRoomId: null, accent: 'blue' },
+        { id: 'plan_1_02_01', num: 'Б2 1.02–01', title: 'Правый блок (1.02 / 1.01)', area: '67.4 + 47.6 м²', desc: 'Правое крыло нижнего ряда: служебные помещения.', x: 836, y: 372, w: 84, h: 155, targetRoomId: null, accent: 'blue' },
 
-        { id: 'plan_1_10', num: 'Б2 1.10', title: 'Гвозди (Александр / Евгенич)', desc: '16.9 м² — пообщаться с Александром (Евгеничем) и сломать гвоздь', x: 232, y: 62, w: 82, h: 145, targetRoomId: 'floor1_nails', accent: 'orange' },
-        { id: 'plan_1_11', num: 'Б2 1.11', title: 'Пом. 1.11 (59.2 м²)', desc: 'Верхний ряд: 59.2 м²', x: 320, y: 62, w: 92, h: 145, targetRoomId: 'floor1_corridor', accent: 'blue' },
-        { id: 'plan_1_12', num: 'Б2 1.12', title: 'Пом. 1.12 (20.1 м²)', desc: 'Верхний ряд: 20.1 м²', x: 418, y: 62, w: 66, h: 145, targetRoomId: 'floor1_corridor', accent: 'blue' },
-        { id: 'plan_1_13', num: 'Б2 1.13', title: 'Большой офис (1.13)', desc: 'Верхний ряд: 54.9 м²', x: 490, y: 62, w: 96, h: 145, targetRoomId: 'floor1_openspace', accent: 'blue' },
-        { id: 'plan_1_14', num: 'Б2 1.14', title: 'Пом. 1.14 (95.6 м²)', desc: 'Верхний ряд: 95.6 м²', x: 592, y: 62, w: 112, h: 145, targetRoomId: 'floor1_corridor', accent: 'blue' },
-        { id: 'plan_1_15_17', num: 'Б2 1.15–17', title: 'Блок 1.15 / 1.16 / 1.17', desc: 'Верхний ряд: 16.7 м², 39.4 м², 19.0 м²', x: 710, y: 62, w: 96, h: 145, targetRoomId: 'floor1_corridor', accent: 'blue' },
-        { id: 'plan_1_18', num: 'Б2 1.18', title: 'Радиомикроскоп (Юлия)', desc: '101.4 м² — правое крыло, радиомикроскопия', x: 812, y: 62, w: 108, h: 145, targetRoomId: 'xray_lab', accent: 'blue' }
+        { id: 'plan_1_10', num: 'Б2 1.10', title: 'Кабинет «Гвозди»', area: '16.9 м²', desc: 'Кабинет Александра (Евгенича): пообщаться и испытать стальной гвоздь на излом.', occupants: ['Александр (Евгенич) — инженер'], minigames: ['nails'], x: 232, y: 62, w: 82, h: 145, targetRoomId: 'floor1_nails', accent: 'orange' },
+        { id: 'plan_1_11', num: 'Б2 1.11', title: 'Пом. 1.11', area: '59.2 м²', desc: 'Верхний ряд: служебное помещение.', x: 320, y: 62, w: 92, h: 145, targetRoomId: null, accent: 'blue' },
+        { id: 'plan_1_12', num: 'Б2 1.12', title: 'Пом. 1.12', area: '20.1 м²', desc: 'Верхний ряд: служебное помещение.', x: 418, y: 62, w: 66, h: 145, targetRoomId: null, accent: 'blue' },
+        { id: 'plan_1_13', num: 'Б2 1.13', title: 'Большой офис (1.13)', area: '54.9 м²', desc: 'Верхний ряд: часть большого офиса с рабочими местами и двумя мониторами на каждом столе.', occupants: OFFICE_PEOPLE, x: 490, y: 62, w: 96, h: 145, targetRoomId: 'floor1_openspace', accent: 'blue' },
+        { id: 'plan_1_14', num: 'Б2 1.14', title: 'Пом. 1.14', area: '95.6 м²', desc: 'Верхний ряд: служебное помещение.', x: 592, y: 62, w: 112, h: 145, targetRoomId: null, accent: 'blue' },
+        { id: 'plan_1_15_17', num: 'Б2 1.15–17', title: 'Блок 1.15 / 1.16 / 1.17', area: '16.7 / 39.4 / 19.0 м²', desc: 'Верхний ряд: служебные помещения.', x: 710, y: 62, w: 96, h: 145, targetRoomId: null, accent: 'blue' },
+        { id: 'plan_1_18', num: 'Б2 1.18', title: 'Радиомикроскопия', area: '101.4 м²', desc: 'Кабинет с двухметровым радиомикроскопом: фокусировка шлифов и определение минералов.', occupants: ['Юлия — ведущий специалист радиомикроскопии'], minigames: ['microscope'], x: 812, y: 62, w: 108, h: 145, targetRoomId: 'xray_lab', accent: 'blue' }
       ];
     }
     if (room.id === 'floor1_suite') {
       return [
-        { id: 'ch_stairs', num: 'Вниз', title: 'Лестница вниз (Б2 1.08)', desc: 'Спуститься по лестнице в прессовый зал', x: 345, y: 175, w: 120, h: 64, targetRoomId: 'press_hall', accent: 'orange', direct: true },
-        { id: 'ch_printer', num: '3D', title: '3D-принтер (Саня)', desc: 'Мини-игра калибровки и 3D-печати', x: 138, y: 336, w: 46, h: 42, minigame: 'printer', accent: 'blue' },
-        { id: 'ch_solder', num: 'Пайка', title: 'Паяльная станция (Саня)', desc: 'Мини-игра пайки и прозвонки', x: 192, y: 336, w: 46, h: 42, minigame: 'solder', accent: 'orange' }
+        { id: 'ch_stairs', num: 'Вниз', title: 'Спуск в прессовый зал', desc: 'Лестница ведёт на −1 этаж в прессовый зал геотехники', x: 495, y: 95, w: 190, h: 130, targetRoomId: 'press_hall', accent: 'orange', direct: true },
+        { id: 'ch_printer', num: '3D', title: '3D-принтер (Саня)', desc: 'Калибровка стола, нагрев сопла и печать держателя датчика', x: 150, y: 368, w: 44, h: 40, minigame: 'printer', accent: 'blue' },
+        { id: 'ch_solder', num: 'Пайка', title: 'Паяльная станция (Саня)', desc: 'Пайка пяти контактов платы и прозвонка цепи', x: 214, y: 368, w: 50, h: 34, minigame: 'solder', accent: 'orange' }
       ];
     }
     if (room.id === 'floor1_nails') {
@@ -2216,31 +2396,79 @@ export class LabRenderer {
     }
 
     if (room.id === 'floor1_suite') {
-      this._drawIsoPrism(ctx, room, 115, 110, 170, 135, 0, 6, '#eff6ff', '#bfdbfe', '#93c5fd', '#2563eb', 0.92);
-      this._drawIsoPrism(ctx, room, 130, 140, 74, 26, 6, 16, '#f3eadc', '#cbb799', '#b8a182', '#7c552d', 0.96);
+      // Общий пол Чайхоны
+      this._drawIsoPrism(ctx, room, 60, 70, 840, 520, 0, 4, '#f4f7fd', '#cfd8e8', '#aebbd3', '#94a3b8', 0.98);
 
-      this._drawIsoPrism(ctx, room, 295, 120, 44, 34, 0, 10, '#fff7ed', '#fdba74', '#ea580c', '#c2410c', 0.96);
-      this._drawIsoPrism(ctx, room, 305, 126, 24, 20, 10, 16, '#1e293b', '#ea580c', '#9a3412', '#0f172a', 0.98);
+      // 1. Кухонька (левый верх)
+      this._drawIsoPrism(ctx, room, 90, 90, 290, 180, 4, 3, '#fff7ed', '#fdba74', '#fb923c', '#ea580c', 0.95);
+      this._drawIsoPrism(ctx, room, 110, 100, 250, 34, 7, 20, '#f3eadc', '#cbb799', '#b8a182', '#7c552d', 0.98); // столешница
+      this._drawIsoPrism(ctx, room, 122, 106, 46, 22, 27, 3, '#93c5fd', '#60a5fa', '#3b82f6', '#2563eb', 0.98);   // мойка
+      this._drawIsoPrism(ctx, room, 250, 102, 34, 28, 27, 30, '#1e293b', '#334155', '#0f172a', '#475569', 0.98); // кофемашина
+      this._drawIsoPrism(ctx, room, 254, 108, 12, 14, 30, 3, '#fb923c', '#f97316', '#ea580c', null, 0.98);
+      this._drawIsoPrism(ctx, room, 300, 104, 50, 26, 27, 34, '#e2e8f0', '#94a3b8', '#64748b', '#475569', 0.98); // холодильник
+      this._drawIsoPrism(ctx, room, 150, 170, 76, 44, 4, 16, '#ffffff', '#cbd5e1', '#94a3b8', '#64748b', 0.98);   // обеденный стол
+      this._drawIsoPrism(ctx, room, 160, 224, 16, 16, 4, 14, '#1e293b', '#334155', '#0f172a', '#64748b', 0.98);
+      this._drawIsoPrism(ctx, room, 200, 224, 16, 16, 4, 14, '#1e293b', '#334155', '#0f172a', '#64748b', 0.98);
 
-      this._drawIsoPrism(ctx, room, 345, 175, 120, 64, 2, 12, '#ffedd5', '#fdba74', '#ea580c', '#c2410c', 0.98);
-      for (let i = 1; i < 6; i++) {
-        const sx = 345 + (120 / 6) * i;
-        this._drawIsoPrism(ctx, room, sx, 179, 6, 56, 14, 3, '#fed7aa', '#ea580c', '#c2410c', 'rgba(154,52,18,0.4)', 0.95);
+      // 2. Спуск в прессовый зал (правый верх) — лестница вниз со ступенями и перилами
+      this._drawIsoPrism(ctx, room, 495, 95, 190, 130, 4, 3, '#ffedd5', '#fdba74', '#fb923c', '#ea580c', 0.9);
+      for (let i = 0; i < 6; i++) {
+        const stepH = 18 - i * 2.6;
+        this._drawIsoPrism(ctx, room, 512 + i * 26, 116, 24, 88, 4, stepH, i % 2 ? '#fed7aa' : '#ffedd5', '#ea580c', '#c2410c', '#9a3412', 0.98);
       }
+      this._drawIsoPrism(ctx, room, 512, 108, 168, 5, 22, 4, '#7c2d12', '#9a3412', '#7c2d12', null, 0.95);
+      this._drawIsoPrism(ctx, room, 512, 206, 168, 5, 22, 4, '#7c2d12', '#9a3412', '#7c2d12', null, 0.95);
+      // стрелка вниз на лестнице
+      const sp = this.worldToScreen(596, 160, room, 26);
+      ctx.save();
+      ctx.fillStyle = 'rgba(154,52,18,0.95)';
+      this.roundRect(ctx, sp.x - 78, sp.y - 10, 156, 20, 10, true, false);
+      ctx.fillStyle = '#ffffff';
+      ctx.font = '800 10px "Inter","Segoe UI",system-ui,sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('↓ СПУСК В ПРЕССОВЫЙ ЗАЛ', sp.x, sp.y + 3.5);
+      ctx.restore();
 
-      this._drawIsoPrism(ctx, room, 115, 265, 185, 250, 0, 6, '#f0f9ff', '#bae6fd', '#7dd3fc', '#0284c7', 0.94);
-      this._drawIsoPrism(ctx, room, 132, 332, 126, 40, 6, 14, '#f3eadc', '#cbb799', '#b8a182', '#7c552d', 0.98);
-      this._drawIsoPrism(ctx, room, 140, 338, 30, 26, 20, 20, '#dbeafe', '#60a5fa', '#2563eb', '#1e3a8a', 0.98);
-      this._drawIsoPrism(ctx, room, 194, 340, 30, 22, 20, 12, '#ffedd5', '#fb923c', '#ea580c', '#9a3412', 0.98);
+      // 3. Зона Сани: верстак электронщика с 3D-принтером и паяльной станцией (левый низ)
+      this._drawIsoPrism(ctx, room, 90, 300, 310, 260, 4, 3, '#f0f9ff', '#bae6fd', '#7dd3fc', '#0284c7', 0.95);
+      // стеллаж с комплектующими на левой стене
+      this._drawIsoPrism(ctx, room, 96, 318, 22, 100, 7, 46, '#cbd5e1', '#64748b', '#475569', '#334155', 0.98);
+      for (let k = 0; k < 3; k++) {
+        this._drawIsoPrism(ctx, room, 100, 326 + k * 28, 14, 18, 20 + k * 12, 8, ['#38bdf8', '#f59e0b', '#a78bfa'][k], '#475569', '#334155', null, 0.95);
+      }
+      // верстак
+      this._drawIsoPrism(ctx, room, 136, 362, 228, 46, 7, 18, '#f3eadc', '#cbb799', '#b8a182', '#7c552d', 0.98);
+      this._drawIsoPrism(ctx, room, 144, 408, 12, 12, 0, 10, '#475569', '#334155', '#1e293b', null, 0.98);
+      this._drawIsoPrism(ctx, room, 344, 408, 12, 12, 0, 10, '#475569', '#334155', '#1e293b', null, 0.98);
+      // 3D-принтер (портальный, с горячим соплом и печатаемой деталью)
+      this._drawIsoPrism(ctx, room, 150, 368, 44, 34, 25, 6, '#1e293b', '#334155', '#0f172a', '#475569', 0.98); // основание
+      this._drawIsoPrism(ctx, room, 152, 370, 6, 6, 31, 34, '#475569', '#334155', '#1e293b', null, 0.98);
+      this._drawIsoPrism(ctx, room, 186, 370, 6, 6, 31, 34, '#475569', '#334155', '#1e293b', null, 0.98);
+      this._drawIsoPrism(ctx, room, 150, 370, 44, 6, 62, 6, '#64748b', '#475569', '#334155', null, 0.98);
+      this._drawIsoPrism(ctx, room, 168, 376, 12, 12, 47, 14, '#38bdf8', '#0284c7', '#0369a1', '#e0f2fe', 0.98);
+      this._drawIsoPrism(ctx, room, 162, 390, 20, 10, 31, 8, this.t % 3 < 1.5 ? '#60a5fa' : '#3b82f6', '#2563eb', '#1d4ed8', null, 0.98);
+      this._drawIsoPrism(ctx, room, 170, 392, 4, 4, 39, 3, '#fb923c', '#f97316', '#ea580c', null, 0.98);
+      // паяльная станция (блок питания + подставка с паяльником)
+      this._drawIsoPrism(ctx, room, 214, 368, 46, 32, 25, 14, '#ffedd5', '#fdba74', '#ea580c', '#9a3412', 0.98);
+      this._drawIsoPrism(ctx, room, 218, 372, 18, 8, 39, 4, '#0f172a', '#1e293b', '#334155', '#38bdf8', 0.98);
+      this._drawIsoPrism(ctx, room, 238, 372, 4, 4, 39, 14, '#e2e8f0', '#94a3b8', '#64748b', null, 0.98);
+      this._drawIsoPrism(ctx, room, 234, 380, 10, 10, 39, 3, '#ea580c', '#c2410c', '#9a3412', null, 0.98);
+      // табурет
+      this._drawIsoPrism(ctx, room, 300, 430, 28, 28, 4, 14, '#1e293b', '#334155', '#0f172a', '#64748b', 0.98);
+      // принтер/паяльник — кликабельные бейджи
+      drawBadge(172, 356, 74, '3D-принтер', 'rgba(29,78,216,0.92)', '#ffffff', '#93c5fd');
+      drawBadge(240, 356, 70, 'Пайка', 'rgba(154,52,18,0.92)', '#ffffff', '#fdba74');
 
-      this._drawIsoPrism(ctx, room, 310, 265, 210, 250, 0, 6, '#ffffff', '#bfdbfe', '#93c5fd', '#1d4ed8', 0.94);
-      this._drawDeskWithDualMonitors3D(ctx, room, 338, 332, 130, 42, 'Офис (Максим)');
-
-      drawBadge(200, 125, 26, 'Кухонька (К)', 'rgba(15,23,42,0.88)', '#ffffff', '#60a5fa');
-      drawBadge(317, 114, 32, 'Кофемашина', 'rgba(154,52,18,0.9)', '#ffffff', '#fdba74');
-      drawBadge(405, 165, 26, 'Лестница вниз → Прессовый зал', 'rgba(154,52,18,0.92)', '#ffffff', '#fdba74');
-      drawBadge(155, 332, 48, '3D-принтер (клик)', 'rgba(29,78,216,0.92)', '#ffffff', '#93c5fd');
-      drawBadge(209, 332, 40, 'Паяльная (клик)', 'rgba(154,52,18,0.92)', '#ffffff', '#fdba74');
+      // 4. Офис Максима (правый низ) + лобби-переход
+      this._drawIsoPrism(ctx, room, 70, 262, 770, 14, 4, 2, 'rgba(148,163,184,0.28)', 'rgba(148,163,184,0.24)', 'rgba(148,163,184,0.2)', null, 0.9);
+      this._drawIsoPrism(ctx, room, 430, 290, 380, 290, 4, 3, '#ffffff', '#bfdbfe', '#93c5fd', '#1d4ed8', 0.95);
+      this._drawDeskWithDualMonitors3D(ctx, room, 495, 380, 150, 46, '');
+      this._drawIsoPrism(ctx, room, 760, 102, 24, 24, 4, 12, '#f3eadc', '#cbb799', '#b8a182', '#7c552d', 0.98); // растение в лобби
+      this._drawIsoPrism(ctx, room, 764, 84, 16, 18, 16, 16, '#4ade80', '#22c55e', '#16a34a', '#15803d', 0.98);
+      drawBadge(572, 362, 66, 'Максим • 2 монитора', 'rgba(15,23,42,0.88)', '#ffffff', '#60a5fa');
+      drawBadge(200, 80, 28, 'Кухонька (К)', 'rgba(15,23,42,0.88)', '#ffffff', '#60a5fa');
+      drawBadge(268, 80, 28, 'Кофе', 'rgba(154,52,18,0.9)', '#ffffff', '#fdba74');
+      drawBadge(150, 250, 26, 'Зона Сани • Электроника', 'rgba(15,23,42,0.88)', '#ffffff', '#93c5fd');
     }
 
     if (room.id === 'floor1_nails') {
@@ -2275,6 +2503,348 @@ export class LabRenderer {
       this._drawIsoPrism(ctx, room, x0 + 48, y0 + 54, 860, 165, 0, 10, '#fef3c7', '#d97706', '#b45309', '#92400e', 0.95);
       this._drawIsoPrism(ctx, room, x0 + 210, y0 + 340, 560, 125, 0, 12, '#e2e8f0', '#64748b', '#475569', '#334155', 0.95);
     }
+  }
+
+  _drawRichFigure(ctx, cx, footY, av, isLabCoat, phase, working, t, isHovered, nameLabel, s = 1, pose = 'stand', activity = 'idle') {
+    const isSit = pose === 'sit_type';
+    const isBar = pose === 'lift_barbell';
+    if (isSit && (activity === 'idle' || activity === 'walk')) activity = 'typing';
+    if (isBar && (activity === 'idle' || activity === 'walk')) activity = 'barbell';
+    const walking = activity === 'walk' && !isSit && !isBar;
+    const stride = (isSit || isBar) ? 0 : Math.sin(phase);
+    const stepL = (isSit || isBar) ? 0 : Math.max(0, Math.cos(phase)) * 3.2 * s;
+    const stepR = (isSit || isBar) ? 0 : Math.max(0, -Math.cos(phase)) * 3.2 * s;
+    const bob = walking ? Math.abs(Math.cos(phase)) * 1.5 * s : Math.sin(t * 1.7) * 0.35 * s;
+    const shirt = isLabCoat ? '#f8fafc' : (av.shirt || '#0284c7');
+    const skin = av.skin || '#f1c29b';
+    const hair = av.hair || '#1e293b';
+    const pants = av.pants || '#0f172a';
+    const shoe = '#111827';
+
+    // Фазы действий
+    const hp = (t % 1.3) / 1.3;
+    let hammerAng = 0.35;
+    if (hp < 0.5) hammerAng = 0.35 - (hp / 0.5) * 1.35;
+    else if (hp < 0.62) hammerAng = -1.0 + ((hp - 0.5) / 0.12) * 1.75;
+    else hammerAng = 0.75 - ((hp - 0.62) / 0.38) * 0.4;
+    const hammerImpact = hp >= 0.5 && hp < 0.7;
+    const lift = 0.5 + 0.5 * Math.sin(t * 2.3 - Math.PI / 2);
+
+    // Геометрия
+    const sitDrop = isSit ? 7.5 * s : 0;
+    const lean = activity === 'microscope' ? 2.6 * s : (activity === 'soldering' || activity === 'nails' || activity === 'printer') ? 1.2 * s : 0;
+    const hipDrop = isBar ? (1 - lift) * 2.2 * s : 0;
+    const hipY = footY - 14.5 * s - bob + sitDrop + hipDrop;
+    const shY = hipY - 13.5 * s;
+    const neckY = shY - 2.8 * s;
+    const headY = shY - 10.5 * s + (isSit ? Math.sin(t * 1.9) * 0.35 * s : 0);
+    const headX = cx - lean;
+
+    ctx.save();
+    if (isHovered) { ctx.shadowColor = '#38bdf8'; ctx.shadowBlur = 15; }
+
+    // Тень
+    ctx.fillStyle = 'rgba(15, 23, 42, 0.34)';
+    ctx.beginPath();
+    ctx.ellipse(cx + 2 * s, footY + 1.5 * s, (isSit ? 17 : 15) * s, 5.2 * s, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Мебель для сидящей позы
+    if (isSit) {
+      ctx.strokeStyle = '#475569';
+      ctx.lineWidth = 2.2 * s;
+      ctx.beginPath();
+      ctx.moveTo(cx - 10 * s, footY + 1 * s); ctx.lineTo(cx + 8 * s, footY + 1 * s);
+      ctx.moveTo(cx + 2 * s, footY + 1 * s); ctx.lineTo(cx + 2 * s, hipY + 3 * s);
+      ctx.stroke();
+      ctx.fillStyle = '#1e293b';
+      this.roundRect(ctx, cx - 13 * s, shY - 5 * s, 8 * s, 21 * s, 3 * s, true, false);
+      ctx.strokeStyle = 'rgba(91,140,255,0.75)';
+      ctx.lineWidth = 1 * s;
+      this.roundRect(ctx, cx - 13 * s, shY - 5 * s, 8 * s, 21 * s, 3 * s, false, true);
+      ctx.fillStyle = '#cbb799';
+      this.roundRect(ctx, cx - 26 * s, shY + 5.5 * s, 18 * s, 3.2 * s, 1.5 * s, true, false);
+      ctx.fillStyle = '#0f172a';
+      this.roundRect(ctx, cx - 26 * s, shY - 3 * s, 4 * s, 10 * s, 1.2 * s, true, false);
+      ctx.fillStyle = '#38bdf8';
+      ctx.fillRect(cx - 25.2 * s, shY - 2 * s, 2.4 * s, 8 * s);
+    }
+
+    // Ноги
+    const hipLX = cx - 4.5 * s;
+    const hipRX = cx + 4.5 * s;
+    let kneeLX, kneeLY, footLX, footLY, kneeRX, kneeRY, footRX, footRY;
+    if (isSit) {
+      kneeLX = cx + 6.5 * s; kneeLY = hipY + 1 * s; footLX = cx + 7.5 * s; footLY = footY;
+      kneeRX = cx + 9 * s; kneeRY = hipY + 2 * s; footRX = cx + 10 * s; footRY = footY;
+    } else if (isBar) {
+      kneeLX = cx - 6.5 * s; kneeLY = footY - 7 * s; footLX = cx - 7.5 * s; footLY = footY;
+      kneeRX = cx + 6.5 * s; kneeRY = footY - 7 * s; footRX = cx + 7.5 * s; footRY = footY;
+    } else {
+      footLX = cx - 4.8 * s - stride * 5.2 * s;
+      footLY = footY - stepL;
+      footRX = cx + 4.8 * s + stride * 5.2 * s;
+      footRY = footY - stepR;
+      kneeLX = (hipLX + footLX) * 0.5 - 1 * s; kneeLY = footY - 7.2 * s - bob * 0.5;
+      kneeRX = (hipRX + footRX) * 0.5 + 1 * s; kneeRY = footY - 7.2 * s - bob * 0.5;
+    }
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    ctx.strokeStyle = pants;
+    ctx.lineWidth = 4.6 * s;
+    ctx.beginPath();
+    ctx.moveTo(hipLX, hipY); ctx.lineTo(kneeLX, kneeLY); ctx.lineTo(footLX, footLY);
+    ctx.moveTo(hipRX, hipY); ctx.lineTo(kneeRX, kneeRY); ctx.lineTo(footRX, footRY);
+    ctx.stroke();
+    ctx.fillStyle = shoe;
+    ctx.beginPath();
+    ctx.ellipse(footLX + 1.6 * s, footLY + 0.8 * s, 4.2 * s, 2.1 * s, 0, 0, Math.PI * 2);
+    ctx.ellipse(footRX + 1.6 * s, footRY + 0.8 * s, 4.2 * s, 2.1 * s, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Торс
+    const torsoW = 20.5 * s, torsoH = 15 * s;
+    const torsoX = cx - torsoW * 0.5 - lean * 0.5;
+    const torsoY = shY - 1 * s;
+    const tGrad = ctx.createLinearGradient(torsoX, torsoY, torsoX + torsoW, torsoY + torsoH);
+    tGrad.addColorStop(0, shirt);
+    tGrad.addColorStop(1, isLabCoat ? '#cbd5e1' : 'rgba(15,23,42,0.30)');
+    ctx.fillStyle = shirt;
+    this.roundRect(ctx, torsoX, torsoY, torsoW, torsoH, 5.5 * s, true, false);
+    ctx.fillStyle = tGrad;
+    this.roundRect(ctx, torsoX, torsoY, torsoW, torsoH, 5.5 * s, true, false);
+    if (isLabCoat) {
+      ctx.strokeStyle = '#94a3b8';
+      ctx.lineWidth = 1.1 * s;
+      ctx.beginPath();
+      ctx.moveTo(cx - lean * 0.5, torsoY + 1 * s);
+      ctx.lineTo(cx - lean * 0.5, torsoY + torsoH - 1 * s);
+      ctx.stroke();
+      ctx.fillStyle = '#e2e8f0';
+      ctx.beginPath();
+      ctx.moveTo(cx - 3.4 * s - lean * 0.5, torsoY);
+      ctx.lineTo(cx - lean * 0.5, torsoY + 3.2 * s);
+      ctx.lineTo(cx + 3.4 * s - lean * 0.5, torsoY);
+      ctx.closePath(); ctx.fill();
+    } else {
+      ctx.strokeStyle = 'rgba(250, 204, 21, 0.75)';
+      ctx.lineWidth = 1.4 * s;
+      ctx.beginPath();
+      ctx.moveTo(torsoX + 2.5 * s, torsoY + torsoH - 3 * s);
+      ctx.lineTo(torsoX + torsoW - 2.5 * s, torsoY + torsoH - 3 * s);
+      ctx.stroke();
+    }
+    ctx.strokeStyle = isHovered ? '#38bdf8' : 'rgba(255,255,255,0.85)';
+    ctx.lineWidth = (isHovered ? 2.1 : 1.2) * s;
+    this.roundRect(ctx, torsoX, torsoY, torsoW, torsoH, 5.5 * s, false, true);
+
+    // Шея и голова
+    ctx.fillStyle = skin;
+    ctx.fillRect(headX - 2.6 * s, neckY, 5.2 * s, 3.6 * s);
+    const headR = 7.2 * s;
+    ctx.beginPath(); ctx.arc(headX, headY, headR, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#0f172a';
+    const eyeShift = isSit ? 0.8 * s : (lean > 0 ? -0.8 * s : 0);
+    ctx.beginPath();
+    ctx.arc(headX - 2.1 * s + eyeShift, headY + 0.6 * s, 1.05 * s, 0, Math.PI * 2);
+    ctx.arc(headX + 2.3 * s + eyeShift, headY + 0.6 * s, 1.05 * s, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = hair;
+    ctx.beginPath();
+    ctx.arc(headX, headY - 1.4 * s, headR * 1.04, Math.PI * 0.96, Math.PI * 2.04);
+    ctx.fill();
+    ctx.fillStyle = 'rgba(255,255,255,0.14)';
+    ctx.beginPath(); ctx.arc(headX - 2.6 * s, headY - 3.6 * s, 2.2 * s, 0, Math.PI * 2); ctx.fill();
+
+    // Руки
+    const shLX = torsoX + 1.8 * s, shRX = torsoX + torsoW - 1.8 * s;
+    const shY0 = shY + 1.5 * s;
+    let elbL, handL, elbR, handR;
+    const drawHand = (x, y, rot = 0) => {
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.rotate(rot);
+      ctx.fillStyle = skin;
+      ctx.beginPath();
+      ctx.ellipse(0, 0, 3.1 * s, 2.5 * s, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.beginPath();
+      ctx.ellipse(-1.2 * s, -1.8 * s, 1.5 * s, 1.1 * s, 0.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    };
+    const drawArm = (x0, y0, x1, y1, x2, y2) => {
+      ctx.strokeStyle = shirt;
+      ctx.lineWidth = 4 * s;
+      ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+      const dx = x2 - x1, dy = y2 - y1;
+      const len = Math.hypot(dx, dy) || 1;
+      const ux = dx / len, uy = dy / len;
+      ctx.strokeStyle = isLabCoat ? '#e2e8f0' : 'rgba(255,255,255,0.5)';
+      ctx.lineWidth = 4.4 * s;
+      ctx.beginPath();
+      ctx.moveTo(x2 - ux * 3.2 * s, y2 - uy * 3.2 * s);
+      ctx.lineTo(x2 - ux * 1.2 * s, y2 - uy * 1.2 * s);
+      ctx.stroke();
+    };
+
+    const act = isSit ? 'typing' : (isBar ? 'barbell' : activity);
+    let prop = null;
+    if (act === 'typing') {
+      const tapL = Math.sin(t * 9.5);
+      const tapR = Math.sin(t * 9.5 + 1.9);
+      elbL = [cx - 5 * s, shY + 5.5 * s];
+      handL = [cx - 8.5 * s + tapL * 0.6 * s, shY + 8.6 * s + Math.max(0, tapL) * 1.3 * s];
+      elbR = [cx + 1.5 * s, shY + 5.5 * s];
+      handR = [cx - 1.5 * s + tapR * 0.6 * s, shY + 9.2 * s + Math.max(0, tapR) * 1.3 * s];
+    } else if (act === 'barbell') {
+      const barY = shY - (2 + lift * 10) * s;
+      const bend = 1 - lift;
+      elbL = [cx - (12 + bend * 3) * s, (shY + barY) * 0.5 + (2 + bend * 3) * s];
+      handL = [cx - 9 * s, barY];
+      elbR = [cx + (12 + bend * 3) * s, (shY + barY) * 0.5 + (2 + bend * 3) * s];
+      handR = [cx + 9 * s, barY];
+      prop = { type: 'bar', y: barY };
+    } else if (act === 'nails') {
+      const pull = Math.sin(t * 3.2);
+      elbL = [cx - 9 * s, shY + 6.5 * s];
+      handL = [cx - 14 * s, shY + 10.5 * s];
+      elbR = [cx + 3 * s, shY + 5.5 * s];
+      handR = [cx - 7 * s, shY + 6.5 * s - pull * 2.2 * s];
+      prop = { type: 'bendnail', pull };
+    } else if (act === 'soldering') {
+      const jx = Math.sin(t * 12) * 1.0 * s, jy = Math.cos(t * 14) * 0.7 * s;
+      elbL = [cx - 9 * s, shY + 6.5 * s];
+      handL = [cx - 12.5 * s, shY + 9.5 * s];
+      elbR = [cx + 3 * s, shY + 5.5 * s];
+      handR = [cx - 8 * s + jx, shY + 7.5 * s + jy];
+      prop = { type: 'iron' };
+    } else if (act === 'printer') {
+      const px = Math.sin(t * 2.2) * 1.6 * s, py = Math.cos(t * 1.7) * 1.2 * s;
+      elbL = [cx - 8 * s, shY + 7 * s];
+      handL = [cx - 9 * s, shY + 11.5 * s];
+      elbR = [cx + 3 * s, shY + 5.5 * s];
+      handR = [cx - 9 * s + px, shY + 7 * s + py];
+    } else if (act === 'microscope') {
+      const ang = t * 3;
+      elbL = [cx - 9 * s, shY + 7 * s];
+      handL = [cx - 12 * s, shY + 11 * s];
+      elbR = [cx + 2 * s, shY + 6 * s];
+      handR = [cx - 11 * s + Math.cos(ang) * 1.4 * s, shY + 9.5 * s + Math.sin(ang) * 1.4 * s];
+    } else if (act === 'work') {
+      const m = Math.sin(t * 4.2);
+      elbL = [cx - 9 * s, shY + 6.5 * s];
+      handL = [cx - 6 * s, shY + 10.5 * s + m * 1.0 * s];
+      elbR = [cx + 9 * s, shY + 6.5 * s];
+      handR = [cx + 5 * s, shY + 10.5 * s - m * 1.0 * s];
+      prop = { type: 'sample' };
+    } else {
+      elbL = [shLX - 2.5 * s + stride * 2.5 * s, shY + 6.5 * s];
+      elbR = [shRX + 2.5 * s - stride * 2.5 * s, shY + 6.5 * s];
+      handL = [elbL[0] - 0.5 * s + stride * 2.6 * s, shY + 11.8 * s - stride * 1.4 * s + Math.sin(t * 1.7) * 0.3 * s];
+      handR = [elbR[0] + 0.5 * s - stride * 2.6 * s, shY + 11.8 * s + stride * 1.4 * s + Math.sin(t * 1.7) * 0.3 * s];
+    }
+
+    drawArm(shLX, shY0, elbL[0], elbL[1], handL[0], handL[1]);
+    drawArm(shRX, shY0, elbR[0], elbR[1], handR[0], handR[1]);
+
+    if (prop && prop.type === 'bar') {
+      const barY = prop.y;
+      ctx.strokeStyle = '#cbd5e1';
+      ctx.lineWidth = 2.6 * s;
+      ctx.beginPath(); ctx.moveTo(handL[0] - 9 * s, barY); ctx.lineTo(handR[0] + 9 * s, barY); ctx.stroke();
+      for (const px of [handL[0] - 9 * s, handR[0] + 8 * s]) {
+        ctx.fillStyle = '#ea580c';
+        ctx.fillRect(px - 1.8 * s, barY - 5.5 * s, 3.6 * s, 11 * s);
+        ctx.fillStyle = '#f97316';
+        ctx.fillRect(px - 3.2 * s, barY - 4.2 * s, 1.4 * s, 8.4 * s);
+      }
+    } else if (prop && prop.type === 'hammer') {
+      ctx.save();
+      ctx.translate(handR[0], handR[1]);
+      ctx.rotate(hammerAng);
+      ctx.strokeStyle = '#a16207';
+      ctx.lineWidth = 2.2 * s;
+      ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(-1 * s, -11 * s); ctx.stroke();
+      ctx.fillStyle = '#64748b';
+      this.roundRect(ctx, -7 * s, -14.5 * s, 12 * s, 5 * s, 1.4 * s, true, false);
+      ctx.fillStyle = '#94a3b8';
+      this.roundRect(ctx, -7 * s, -14.5 * s, 12 * s, 1.8 * s, 1 * s, true, false);
+      ctx.restore();
+      ctx.strokeStyle = '#cbd5e1';
+      ctx.lineWidth = 1.6 * s;
+      ctx.beginPath(); ctx.moveTo(cx - 20 * s, shY + 12.5 * s); ctx.lineTo(cx - 8 * s, shY + 12.5 * s); ctx.stroke();
+      if (prop.impact && working) {
+        ctx.fillStyle = 'rgba(251,191,36,0.9)';
+        for (let i = 0; i < 4; i++) {
+          const a = -Math.PI * 0.15 - i * 0.35;
+          ctx.beginPath();
+          ctx.arc(cx - 12 * s + Math.cos(a) * 5 * s, shY + 11 * s + Math.sin(a) * 5 * s, 1.1 * s, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+    } else if (prop && prop.type === 'bendnail') {
+      ctx.strokeStyle = '#cbd5e1';
+      ctx.lineWidth = 2 * s;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(cx - 22 * s, shY + 12 * s);
+      ctx.lineTo(cx - 12 * s, shY + 12 * s);
+      ctx.lineTo(handR[0] - 1 * s, handR[1] + 1 * s);
+      ctx.stroke();
+      if (Math.abs(prop.pull) > 0.86) {
+        ctx.fillStyle = 'rgba(251,191,36,0.85)';
+        ctx.beginPath(); ctx.arc(cx - 12 * s, shY + 12 * s, 1.6 * s, 0, Math.PI * 2); ctx.fill();
+      }
+    } else if (prop && prop.type === 'iron') {
+      ctx.save();
+      ctx.translate(handR[0], handR[1]);
+      ctx.strokeStyle = '#1d4ed8';
+      ctx.lineWidth = 2.4 * s;
+      ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(1 * s, 1.5 * s); ctx.lineTo(-3.4 * s, -3.6 * s); ctx.stroke();
+      ctx.strokeStyle = '#cbd5e1';
+      ctx.lineWidth = 1.5 * s;
+      ctx.beginPath(); ctx.moveTo(-3.4 * s, -3.6 * s); ctx.lineTo(-7 * s, -7.4 * s); ctx.stroke();
+      ctx.fillStyle = '#fb923c';
+      ctx.beginPath(); ctx.arc(-7 * s, -7.4 * s, 1.2 * s, 0, Math.PI * 2); ctx.fill();
+      const smoke = (t * 0.8) % 1;
+      ctx.fillStyle = `rgba(226,232,240,${0.45 * (1 - smoke)})`;
+      ctx.beginPath();
+      ctx.arc(-7 * s + Math.sin(smoke * 6) * 1.5 * s, -9 * s - smoke * 9 * s, 1.3 * s + smoke * 1.6 * s, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    } else if (prop && prop.type === 'sample') {
+      ctx.strokeStyle = '#a8a29e';
+      ctx.lineWidth = 2.2 * s;
+      ctx.beginPath(); ctx.moveTo(handL[0], handL[1]); ctx.lineTo(handR[0], handR[1]); ctx.stroke();
+      ctx.fillStyle = '#78716c';
+      ctx.beginPath(); ctx.arc((handL[0] + handR[0]) * 0.5, (handL[1] + handR[1]) * 0.5, 2.2 * s, 0, Math.PI * 2); ctx.fill();
+    }
+
+    // Кисти
+    drawHand(handL[0], handL[1], Math.PI * 0.5);
+    drawHand(handR[0], handR[1], -Math.PI * 0.5);
+
+    ctx.shadowBlur = 0;
+
+    if (nameLabel) {
+      ctx.font = `700 ${Math.round(10.5 * Math.max(0.9, Math.min(1.25, s)))}px "Inter","Segoe UI",system-ui,sans-serif`;
+      const tw = ctx.measureText(nameLabel).width + 12;
+      const tagY = headY - headR - 11 * s;
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.9)';
+      this.roundRect(ctx, cx - tw * 0.5, tagY - 7, tw, 15, 5, true, false);
+      ctx.strokeStyle = 'rgba(148,163,184,0.35)';
+      ctx.lineWidth = 1;
+      this.roundRect(ctx, cx - tw * 0.5, tagY - 7, tw, 15, 5, false, true);
+      ctx.fillStyle = '#f8fafc';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'alphabetic';
+      ctx.fillText(nameLabel, cx, tagY + 3.5);
+    }
+
+    ctx.restore();
   }
 
   roundRect(ctx, x, y, w, h, r, fill, stroke) {
